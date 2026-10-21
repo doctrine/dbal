@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Doctrine\DBAL\Schema\Metadata;
 
+use Doctrine\DBAL\Schema\Index\BoundingBox;
 use Doctrine\DBAL\Schema\Index\IndexType;
 use Doctrine\DBAL\Schema\ObjectOrigin;
 use Doctrine\Deprecations\Deprecation;
@@ -33,6 +34,7 @@ final readonly class IndexColumnMetadataRow
         private string $columnName,
         private ?int $columnLength,
         private ObjectOrigin $origin = ObjectOrigin::DECLARED,
+        private ?BoundingBox $boundingBox = null,
     ) {
         if (func_num_args() < 9) {
             Deprecation::trigger(
@@ -93,5 +95,10 @@ final readonly class IndexColumnMetadataRow
     public function getOrigin(): ObjectOrigin
     {
         return $this->origin;
+    }
+
+    public function getBoundingBox(): ?BoundingBox
+    {
+        return $this->boundingBox;
     }
 }

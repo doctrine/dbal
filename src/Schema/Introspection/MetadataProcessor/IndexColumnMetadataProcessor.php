@@ -25,7 +25,8 @@ final readonly class IndexColumnMetadataProcessor
             ->setType($row->getType())
             ->setIsClustered($row->isClustered())
             ->setPredicate($row->getPredicate())
-            ->setOrigin($row->getOrigin());
+            ->setOrigin($row->getOrigin())
+            ->setBoundingBox($row->getBoundingBox());
     }
 
     public function applyRow(IndexEditor $editor, IndexColumnMetadataRow $row): void
