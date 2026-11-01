@@ -37,3 +37,15 @@ tables that they return to each other:
   constraint.
 - On MySQL and MariaDB, ``Index::getDerivedUniqueConstraint()`` returns the
   unique constraint that the database reports for the index.
+
+Foreign key indexes
+-------------------
+
+On MySQL and MariaDB, each foreign key has an index that *supports* it: an
+index whose first columns are the foreign key's columns. If the application
+doesn't declare such an index, the database creates one. The database doesn't
+report that it created the index, so introspection reports the index as
+declared.
+
+When the DBAL alters such a table, each foreign key still has an index that
+supports it afterwards, whether or not the application's schema declares one.
