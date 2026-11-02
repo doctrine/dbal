@@ -1590,8 +1590,6 @@ final class SchemaManagerTest extends FunctionalTestCase
 
     public function testCompareIntrospectedTableWithUniqueConstraint(): void
     {
-        $this->skipUnlessUniqueConstraintIndexIsReportedAsDerived();
-
         $table = $this->declareTableWithEmailUniqueConstraint();
 
         $this->dropTableIfExists('users');

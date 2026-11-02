@@ -330,6 +330,47 @@ class AlterTableTest extends FunctionalTestCase
         });
     }
 
+    public function testReplaceUniqueConstraintWithUniqueIndexOfSameName(): void
+    {
+        $platform = $this->connection->getDatabasePlatform();
+
+        if ($platform instanceof AbstractMySQLPlatform) {
+            self::markTestSkipped('MySQL and MariaDB implement a unique constraint as a unique index.');
+        }
+
+        if ($platform instanceof SQLitePlatform) {
+            self::markTestSkipped('SQLite generates the name of the index that backs a unique constraint.');
+        }
+
+        $table = Table::editor()
+            ->setUnquotedName('alter_uq')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('email')
+                    ->setTypeName(Types::STRING)
+                    ->setLength(64)
+                    ->create(),
+            )
+            ->setUniqueConstraints(
+                UniqueConstraint::editor()
+                    ->setUnquotedName('alter_uq_email')
+                    ->setUnquotedColumnNames('email')
+                    ->create(),
+            )
+            ->create();
+
+        $this->testMigration($table, static function (TableEditor $editor): void {
+            $editor->dropUniqueConstraintByUnquotedName('alter_uq_email')
+                ->addIndex(
+                    Index::editor()
+                        ->setUnquotedName('alter_uq_email')
+                        ->setType(IndexType::UNIQUE)
+                        ->setUnquotedColumnNames('email')
+                        ->create(),
+                );
+        });
+    }
+
     public function testAlterTableKeepsUniqueConstraint(): void
     {
         $this->dropTableIfExists('users');
@@ -695,6 +736,64 @@ class AlterTableTest extends FunctionalTestCase
             ->create();
 
         $this->assertMigrationReachesDesiredTable($oldOrders, $newOrders);
+    }
+
+    public function testReplaceIndexSupportingForeignKeyWithUniqueConstraint(): void
+    {
+        $oldOrders = $this->createOrdersEditor()
+            ->setIndexes(
+                Index::editor()
+                    ->setUnquotedName('orders_article_idx')
+                    ->setUnquotedColumnNames('article_id')
+                    ->create(),
+            );
+
+        $newOrders = $this->createOrdersEditor()
+            ->setUniqueConstraints(
+                UniqueConstraint::editor()
+                    ->setUnquotedName('orders_article_uq')
+                    ->setUnquotedColumnNames('article_id')
+                    ->create(),
+            );
+
+        $this->assertMigrationReachesDesiredTable($oldOrders->create(), $newOrders->create());
+    }
+
+    public function testReplaceIndexSupportingForeignKeyWithUniqueConstraintOfSameName(): void
+    {
+        $oldOrders = $this->createOrdersEditor()
+            ->setIndexes(
+                Index::editor()
+                    ->setUnquotedName('orders_idx')
+                    ->setUnquotedColumnNames('article_id')
+                    ->create(),
+            );
+
+        $newOrders = $this->createOrdersEditor()
+            ->setUniqueConstraints(
+                UniqueConstraint::editor()
+                    ->setUnquotedName('orders_idx')
+                    ->setUnquotedColumnNames('quantity')
+                    ->create(),
+            );
+
+        $this->assertMigrationReachesDesiredTable($oldOrders->create(), $newOrders->create());
+    }
+
+    public function testWithdrawUniqueConstraintSupportingForeignKey(): void
+    {
+        $orders = $this->createOrdersEditor()
+            ->setUniqueConstraints(
+                UniqueConstraint::editor()
+                    ->setUnquotedName('orders_article_uq')
+                    ->setUnquotedColumnNames('article_id')
+                    ->create(),
+            );
+
+        $this->assertMigrationReachesDesiredTable(
+            $orders->create(),
+            $this->createOrdersEditor()->create(),
+        );
     }
 
     public function testDropPrimaryKeySupportingForeignKey(): void
