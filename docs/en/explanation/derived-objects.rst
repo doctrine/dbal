@@ -38,6 +38,9 @@ tables that they return to each other:
 - On MySQL and MariaDB, ``Index::getDerivedUniqueConstraint()`` returns the
   unique constraint that the database reports for the index.
 
+While such an index backs a primary key, the database refuses to drop the
+index, so the comparator doesn't drop it.
+
 Foreign key indexes
 -------------------
 

@@ -189,9 +189,6 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
 
                 $backingIndexes[] = $indexes[$backingIndexName];
                 $editor->setBackingIndex($indexes[$backingIndexName]);
-
-                // For backward compatibility, remove the index that backs the primary key.
-                unset($indexes[$backingIndexName]);
             }
 
             $primaryKeyConstraint = $editor->create();
@@ -344,19 +341,9 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
     #[Override]
     public function getIndexesForTable(?string $schemaName, string $tableName): array
     {
-        $editors = $this->getIndexEditorsForTable($schemaName, $tableName);
-
-        $backingIndexName = $this->getIntrospectedPrimaryKeyConstraintForTable($schemaName, $tableName)
-            ?->getBackingIndexName();
-
-        // For backward compatibility, remove the index that backs the primary key.
-        if ($backingIndexName !== null) {
-            unset($editors[$backingIndexName]);
-        }
-
         return array_map(
             static fn (IndexEditor $e): Index => $e->create(),
-            array_values($editors),
+            array_values($this->getIndexEditorsForTable($schemaName, $tableName)),
         );
     }
 
