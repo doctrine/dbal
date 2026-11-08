@@ -16,12 +16,14 @@ use function func_num_args;
 final readonly class IndexColumnMetadataRow
 {
     /**
-     * @param ?non-empty-string $schemaName
-     * @param non-empty-string  $tableName
-     * @param non-empty-string  $indexName
-     * @param ?non-empty-string $predicate
-     * @param non-empty-string  $columnName
-     * @param ?positive-int     $columnLength
+     * @param ?non-empty-string    $schemaName
+     * @param non-empty-string     $tableName
+     * @param non-empty-string     $indexName
+     * @param ?non-empty-string    $predicate
+     * @param non-empty-string     $columnName
+     * @param ?positive-int        $columnLength
+     * @param ?non-empty-string    $method
+     * @param array<string, mixed> $columnOptions Platform-specific options of the indexed column
      */
     public function __construct(
         private ?string $schemaName,
@@ -33,6 +35,8 @@ final readonly class IndexColumnMetadataRow
         private string $columnName,
         private ?int $columnLength,
         private ObjectOrigin $origin = ObjectOrigin::DECLARED,
+        private ?string $method = null,
+        private array $columnOptions = [],
     ) {
         if (func_num_args() < 9) {
             Deprecation::trigger(
@@ -93,5 +97,17 @@ final readonly class IndexColumnMetadataRow
     public function getOrigin(): ObjectOrigin
     {
         return $this->origin;
+    }
+
+    /** @return ?non-empty-string */
+    public function getMethod(): ?string
+    {
+        return $this->method;
+    }
+
+    /** @return array<string, mixed> */
+    public function getColumnOptions(): array
+    {
+        return $this->columnOptions;
     }
 }
