@@ -24,7 +24,6 @@ use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 
-use function array_filter;
 use function array_map;
 use function array_shift;
 use function array_values;
@@ -250,10 +249,9 @@ SQL;
         $tableNames = $this->createInternalTables();
         $tables     = $this->schemaManager->introspectTables();
 
-        self::assertSame([], array_filter(
-            $tableNames,
-            fn (string $name): bool => $this->findObjectByShortestName($tables, $name) !== null,
-        ));
+        foreach ($tableNames as $tableName) {
+            self::assertNull($this->findObjectByShortestName($tables, $tableName));
+        }
     }
 
     public function testIntrospectSchemaWithInternalTables(): void
@@ -261,31 +259,32 @@ SQL;
         $tableNames = $this->createInternalTables();
         $schema     = $this->schemaManager->introspectSchema();
 
-        self::assertSame([], array_filter($tableNames, $schema->hasTable(...)));
+        foreach ($tableNames as $tableName) {
+            self::assertFalse($schema->hasTable($tableName));
+        }
     }
 
     public function testTablesExistWithInternalTables(): void
     {
         $tableNames = $this->createInternalTables();
 
-        self::assertSame([], array_filter(
-            $tableNames,
-            fn (string $name): bool => $this->schemaManager->tablesExist([$name]),
-        ));
+        foreach ($tableNames as $tableName) {
+            self::assertFalse($this->schemaManager->tablesExist([$tableName]));
+        }
     }
 
     public function testIntrospectColumnsOfInternalTables(): void
     {
         $tableNames = $this->createInternalTables();
 
-        self::assertSame([], array_filter(
-            $tableNames,
-            fn (string $name): bool => $this->schemaManager->introspectTableColumnsByUnquotedName($name) !== [],
-        ));
+        foreach ($tableNames as $tableName) {
+            self::assertSame([], $this->schemaManager->introspectTableColumnsByUnquotedName($tableName));
+        }
     }
 
     /**
      * Runs ANALYZE, which can make SQLite create internal tables, and returns the names of all internal tables.
+     * Skips the test if there are none.
      *
      * @link https://www.sqlite.org/fileformat2.html#intschema
      *
@@ -302,6 +301,10 @@ SQL;
             WHERE type = 'table'
               AND name LIKE 'sqlite\_%' ESCAPE '\'
             SQL);
+
+        if ($tableNames === []) {
+            self::markTestSkipped('SQLite has created no internal tables.');
+        }
 
         return $tableNames;
     }
