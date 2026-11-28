@@ -20,6 +20,7 @@ use Doctrine\DBAL\Schema\Index\IndexType;
 use Doctrine\DBAL\Schema\Name\Identifier;
 use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
+use Doctrine\DBAL\Schema\ObjectOrigin;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use Doctrine\DBAL\Schema\SchemaException;
 use Doctrine\DBAL\Schema\Table;
@@ -300,6 +301,52 @@ class TableTest extends TestCase
 
         $table->renameColumn('c1', 'c1a');
         self::assertSame(['c1a', 'c2'], $table->getUniqueConstraint('uq_c1_c2')->getColumns());
+    }
+
+    public function testRenameColumnInDerivedIndex(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('t')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('c1')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setIndexes(
+                Index::editor()
+                    ->setUnquotedName('idx_c1')
+                    ->setUnquotedColumnNames('c1')
+                    ->setOrigin(ObjectOrigin::DERIVED)
+                    ->create(),
+            )
+            ->create();
+
+        $table->renameColumn('c1', 'c1a');
+        self::assertSame(ObjectOrigin::DERIVED, $table->getIndex('idx_c1')->getOrigin());
+    }
+
+    public function testRenameColumnInDerivedUniqueConstraint(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('t')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('c1')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setUniqueConstraints(
+                UniqueConstraint::editor()
+                    ->setUnquotedName('uq_c1')
+                    ->setUnquotedColumnNames('c1')
+                    ->setOrigin(ObjectOrigin::DERIVED)
+                    ->create(),
+            )
+            ->create();
+
+        $table->renameColumn('c1', 'c1a');
+        self::assertSame(ObjectOrigin::DERIVED, $table->getUniqueConstraint('uq_c1')->getOrigin());
     }
 
     public function testColumnsCaseInsensitive(): void
