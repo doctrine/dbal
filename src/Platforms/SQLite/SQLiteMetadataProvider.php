@@ -237,8 +237,16 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
     /** @link https://www.sqlite.org/autoinc.html#the_autoincrement_keyword */
     private function parseColumnAutoIncrementFromSQL(string $column, string $sql): bool
     {
-        $pattern = '/[(,]\s*' . $this->buildIdentifierTokenPattern($column)
-            . '\s+INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT/i';
+        $sqlWhitespace         = '(?:\s|/\*.*?\*/)+';
+        $optionalSqlWhitespace = '(?:\s|/\*.*?\*/)*';
+        $identifierPattern     = $this->buildIdentifierTokenPattern($column);
+        $unquotedIdentifier    = preg_quote($column, '~');
+
+        $pattern = '~[(,]' . $optionalSqlWhitespace . '(?:'
+            . $identifierPattern . $optionalSqlWhitespace . 'INTEGER'
+            . '|' . $unquotedIdentifier . $sqlWhitespace . 'INTEGER'
+            . ')' . $sqlWhitespace . 'PRIMARY' . $sqlWhitespace . 'KEY'
+            . $sqlWhitespace . 'AUTOINCREMENT~is';
 
         return preg_match($pattern, $sql) === 1;
     }
@@ -278,14 +286,15 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
     private function buildIdentifierTokenPattern(string $identifier): string
     {
         $doubleQuotedIdentifier   = $this->platform->quoteSingleIdentifier($identifier);
+        $singleQuotedIdentifier   = "'" . str_replace("'", "''", $identifier) . "'";
         $backtickQuotedIdentifier = '`' . str_replace('`', '``', $identifier) . '`';
         $bracketQuotedIdentifier  = '[' . $identifier . ']';
 
         return '(?:' . implode('|', array_map(
             static function (string $sql): string {
-                    return preg_quote($sql, '/');
+                    return preg_quote($sql, '~');
             },
-            [$identifier, $doubleQuotedIdentifier, $backtickQuotedIdentifier, $bracketQuotedIdentifier],
+            [$doubleQuotedIdentifier, $singleQuotedIdentifier, $backtickQuotedIdentifier, $bracketQuotedIdentifier],
         )) . ')';
     }
 

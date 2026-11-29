@@ -821,8 +821,11 @@ SQL;
         yield 'line break' => ["id\n    INTEGER PRIMARY KEY AUTOINCREMENT"];
 
         yield 'double-quoted name' => ['"id" INTEGER PRIMARY KEY AUTOINCREMENT'];
+        yield 'single-quoted name' => ["'id' INTEGER PRIMARY KEY AUTOINCREMENT"];
         yield 'backtick-quoted name' => ['`id` INTEGER PRIMARY KEY AUTOINCREMENT'];
         yield 'bracket-quoted name' => ['[id] INTEGER PRIMARY KEY AUTOINCREMENT'];
+        yield 'comment before name' => ['/* key */ id INTEGER PRIMARY KEY AUTOINCREMENT'];
+        yield 'no whitespace after quoted name' => ['"id"INTEGER PRIMARY KEY AUTOINCREMENT'];
     }
 
     public function testIntrospectAutoincrementWithQuotedIdentifierContainingColumnName(): void
