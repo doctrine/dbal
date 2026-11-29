@@ -844,6 +844,22 @@ SQL;
         self::assertTrue($table->getColumn('other id')->getAutoincrement());
     }
 
+    public function testIntrospectAutoincrementDoesNotMatchAcrossCommentedColumns(): void
+    {
+        $this->dropTableIfExists('test_autoincrement_declaration');
+
+        $this->connection->executeStatement(
+            'CREATE TABLE test_autoincrement_declaration ('
+            . 'id /*a*/ INTEGER, '
+            . 'other /*b*/ INTEGER PRIMARY KEY AUTOINCREMENT)',
+        );
+
+        $table = $this->schemaManager->introspectTableByUnquotedName('test_autoincrement_declaration');
+
+        self::assertFalse($table->getColumn('id')->getAutoincrement());
+        self::assertTrue($table->getColumn('other')->getAutoincrement());
+    }
+
     public function testListTableNoSchemaEmulation(): void
     {
         $databasePlatform = $this->connection->getDatabasePlatform();
