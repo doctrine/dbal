@@ -237,7 +237,8 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
     /** @link https://www.sqlite.org/autoinc.html#the_autoincrement_keyword */
     private function parseColumnAutoIncrementFromSQL(string $column, string $sql): bool
     {
-        $pattern = '/' . $this->buildIdentifierPattern($column) . '\s*INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT/i';
+        $pattern = '/[(,]\s*' . $this->buildIdentifierTokenPattern($column)
+            . '\s+INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT/i';
 
         return preg_match($pattern, $sql) === 1;
     }
@@ -269,6 +270,23 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
         assert(is_string($comment));
 
         return $comment;
+    }
+
+    /**
+     * Returns a regular expression pattern that exactly matches the identifier spellings SQLite accepts.
+     */
+    private function buildIdentifierTokenPattern(string $identifier): string
+    {
+        $doubleQuotedIdentifier   = $this->platform->quoteSingleIdentifier($identifier);
+        $backtickQuotedIdentifier = '`' . str_replace('`', '``', $identifier) . '`';
+        $bracketQuotedIdentifier  = '[' . str_replace(']', ']]', $identifier) . ']';
+
+        return '(?:' . implode('|', array_map(
+            static function (string $sql): string {
+                    return preg_quote($sql, '/');
+            },
+            [$identifier, $doubleQuotedIdentifier, $backtickQuotedIdentifier, $bracketQuotedIdentifier],
+        )) . ')';
     }
 
     /**
