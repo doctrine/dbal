@@ -928,6 +928,59 @@ class TableTest extends TestCase
         self::assertEquals($viaMutators->getIndexes(), $viaEditor->getIndexes());
     }
 
+    /** @param non-empty-list<non-empty-string> $uniqueColumns */
+    #[DataProvider('foreignKeyUniqueConstraintCoverageProvider')]
+    public function testUniqueConstraintFulfillsForeignKeyBackingIndex(
+        array $uniqueColumns,
+        int $expectedIndexCount,
+    ): void {
+        $columns = [
+            Column::editor()
+                ->setUnquotedName('id')
+                ->setTypeName(Types::INTEGER)
+                ->create(),
+            Column::editor()
+                ->setUnquotedName('parent_id')
+                ->setTypeName(Types::INTEGER)
+                ->create(),
+            Column::editor()
+                ->setUnquotedName('type')
+                ->setTypeName(Types::INTEGER)
+                ->create(),
+        ];
+
+        $firstUniqueColumn = array_shift($uniqueColumns);
+        self::assertNotNull($firstUniqueColumn);
+
+        $table = Table::editor()
+            ->setUnquotedName('child')
+            ->setColumns(...$columns)
+            ->setUniqueConstraints(
+                UniqueConstraint::editor()
+                    ->setUnquotedColumnNames($firstUniqueColumn, ...$uniqueColumns)
+                    ->create(),
+            )
+            ->setForeignKeyConstraints(
+                ForeignKeyConstraint::editor()
+                    ->setUnquotedReferencingColumnNames('parent_id')
+                    ->setUnquotedReferencedTableName('parent')
+                    ->setUnquotedReferencedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        self::assertCount($expectedIndexCount, $table->getIndexes());
+    }
+
+    /** @return iterable<string, array{non-empty-list<non-empty-string>, int}> */
+    public static function foreignKeyUniqueConstraintCoverageProvider(): iterable
+    {
+        yield 'same columns' => [['parent_id'], 0];
+        yield 'foreign key columns first' => [['parent_id', 'type'], 0];
+        yield 'foreign key column not first' => [['type', 'parent_id'], 1];
+        yield 'different columns' => [['type'], 1];
+    }
+
     public function testAddIndexEditorWithExplicitNameKeepsIt(): void
     {
         $table = Table::editor()
