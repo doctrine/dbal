@@ -613,6 +613,12 @@ abstract class AbstractPlatformTestCase extends TestCase
         ]);
     }
 
+    public function testGetDecimalTypeDeclarationSQLWithoutName(): void
+    {
+        $this->expectException(InvalidColumnDeclaration::class);
+        $this->platform->getDecimalTypeDeclarationSQL(['scale' => 2]);
+    }
+
     public function testGetDecimalTypeDeclarationSQLNoScale(): void
     {
         $this->expectException(InvalidColumnDeclaration::class);

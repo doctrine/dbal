@@ -10,6 +10,7 @@ use Doctrine\DBAL\Schema\Index\IndexedColumn;
 use Doctrine\DBAL\Schema\Index\IndexType;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\Name\UnquotedIdentifierFolding;
+use Doctrine\DBAL\Schema\ObjectOrigin;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -253,5 +254,29 @@ class IndexTest extends TestCase
                 ->setPredicate('is_active = 1')
                 ->create(),
         ];
+    }
+
+    public function testCreateDerivedIndex(): void
+    {
+        $index = Index::editor()
+            ->setUnquotedName('users_email_uq')
+            ->setType(IndexType::UNIQUE)
+            ->setUnquotedColumnNames('email')
+            ->setOrigin(ObjectOrigin::DERIVED)
+            ->create();
+
+        self::assertSame(ObjectOrigin::DERIVED, $index->getOrigin());
+    }
+
+    public function testEditDerivedIndex(): void
+    {
+        $index = Index::editor()
+            ->setUnquotedName('users_email_uq')
+            ->setType(IndexType::UNIQUE)
+            ->setUnquotedColumnNames('email')
+            ->setOrigin(ObjectOrigin::DERIVED)
+            ->create();
+
+        self::assertSame(ObjectOrigin::DECLARED, $index->edit()->create()->getOrigin());
     }
 }

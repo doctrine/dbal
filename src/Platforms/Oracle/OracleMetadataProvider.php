@@ -23,6 +23,7 @@ use Doctrine\DBAL\Schema\Metadata\TableColumnMetadataRow;
 use Doctrine\DBAL\Schema\Metadata\TableMetadataRow;
 use Doctrine\DBAL\Schema\Metadata\UniqueConstraintColumnMetadataRow;
 use Doctrine\DBAL\Schema\Metadata\ViewMetadataRow;
+use Doctrine\DBAL\Schema\ObjectOrigin;
 use Doctrine\DBAL\Types\Exception\TypesException;
 use Override;
 
@@ -292,7 +293,11 @@ final readonly class OracleMetadataProvider implements MetadataProvider
             SELECT I.TABLE_NAME,
                    I.INDEX_NAME,
                    I.UNIQUENESS,
-                   IC.COLUMN_NAME
+                   IC.COLUMN_NAME,
+                   CASE
+                       WHEN C.CONSTRAINT_TYPE = 'U' AND I.CONSTRAINT_INDEX = 'YES' THEN 1
+                       ELSE 0
+                   END
             FROM USER_INDEXES I
                      LEFT JOIN USER_CONSTRAINTS C
                                ON C.INDEX_NAME = I.INDEX_NAME
@@ -308,6 +313,12 @@ final readonly class OracleMetadataProvider implements MetadataProvider
         );
 
         foreach ($this->connection->iterateNumeric($sql, $params) as $row) {
+            if ($row[4]) {
+                $origin = ObjectOrigin::DERIVED;
+            } else {
+                $origin = ObjectOrigin::DECLARED;
+            }
+
             yield new IndexColumnMetadataRow(
                 schemaName: null,
                 tableName: $row[0],
@@ -317,6 +328,7 @@ final readonly class OracleMetadataProvider implements MetadataProvider
                 predicate: null,
                 columnName: $row[3],
                 columnLength: null,
+                origin: $origin,
             );
         }
     }
@@ -429,6 +441,7 @@ final readonly class OracleMetadataProvider implements MetadataProvider
                 name: $row[1],
                 columnName: $row[2],
                 isClustered: false,
+                origin: ObjectOrigin::DECLARED,
             );
         }
     }

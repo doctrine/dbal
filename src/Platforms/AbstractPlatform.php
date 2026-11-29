@@ -33,6 +33,7 @@ use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
 use Doctrine\DBAL\Schema\Name\Parsers;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\Name\UnquotedIdentifierFolding;
+use Doctrine\DBAL\Schema\ObjectOrigin;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use Doctrine\DBAL\Schema\SchemaDiff;
 use Doctrine\DBAL\Schema\Sequence;
@@ -214,7 +215,7 @@ abstract class AbstractPlatform
             try {
                 return $this->getVarcharTypeDeclarationSQLSnippet($length);
             } catch (InvalidColumnType $e) {
-                throw InvalidColumnDeclaration::fromInvalidColumnType($column['name'], $e);
+                throw InvalidColumnDeclaration::fromInvalidColumnType($column['name'] ?? null, $e);
             }
         }
 
@@ -237,7 +238,7 @@ abstract class AbstractPlatform
 
             return $this->getBinaryTypeDeclarationSQLSnippet($length);
         } catch (InvalidColumnType $e) {
-            throw InvalidColumnDeclaration::fromInvalidColumnType($column['name'], $e);
+            throw InvalidColumnDeclaration::fromInvalidColumnType($column['name'] ?? null, $e);
         }
     }
 
@@ -972,11 +973,15 @@ abstract class AbstractPlatform
         $parameters['foreignKeys']       = [];
 
         foreach ($table->getIndexes() as $index) {
-            $parameters['indexes'][] = $index;
+            if ($index->getOrigin() === ObjectOrigin::DECLARED) {
+                $parameters['indexes'][] = $index;
+            }
         }
 
         foreach ($table->getUniqueConstraints() as $uniqueConstraint) {
-            $parameters['uniqueConstraints'][] = $uniqueConstraint;
+            if ($uniqueConstraint->getOrigin() === ObjectOrigin::DECLARED) {
+                $parameters['uniqueConstraints'][] = $uniqueConstraint;
+            }
         }
 
         if ($createForeignKeys) {
@@ -1437,11 +1442,17 @@ abstract class AbstractPlatform
     public function getDecimalTypeDeclarationSQL(array $column): string
     {
         if (! isset($column['precision'])) {
-            throw InvalidColumnDeclaration::fromInvalidColumnType($column['name'], ColumnPrecisionRequired::new());
+            throw InvalidColumnDeclaration::fromInvalidColumnType(
+                $column['name'] ?? null,
+                ColumnPrecisionRequired::new(),
+            );
         }
 
         if (! isset($column['scale'])) {
-            throw InvalidColumnDeclaration::fromInvalidColumnType($column['name'], ColumnScaleRequired::new());
+            throw InvalidColumnDeclaration::fromInvalidColumnType(
+                $column['name'] ?? null,
+                ColumnScaleRequired::new(),
+            );
         }
 
         return 'NUMERIC(' . $column['precision'] . ', ' . $column['scale'] . ')';

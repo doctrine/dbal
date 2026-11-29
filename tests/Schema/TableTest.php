@@ -7,6 +7,7 @@ namespace Doctrine\DBAL\Tests\Schema;
 use Doctrine\DBAL\Platforms\MySQLPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Column;
+use Doctrine\DBAL\Schema\Exception\ColumnDoesNotExist;
 use Doctrine\DBAL\Schema\Exception\ForeignKeyDoesNotExist;
 use Doctrine\DBAL\Schema\Exception\IndexDoesNotExist;
 use Doctrine\DBAL\Schema\Exception\InvalidName;
@@ -1431,6 +1432,59 @@ class TableTest extends TestCase
             ->create();
 
         self::assertSame($uniqueConstraints, $table->getUniqueConstraints());
+    }
+
+    public function testDropColumnUsedByUniqueConstraint(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('foo')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('bar')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setUniqueConstraints(
+                UniqueConstraint::editor()
+                    ->setUnquotedColumnNames('bar')
+                    ->create(),
+            )
+            ->create();
+
+        $editor = $table->edit()
+            ->dropColumnByUnquotedName('bar');
+
+        $this->expectException(ColumnDoesNotExist::class);
+
+        $editor->create();
+    }
+
+    public function testEditKeepsUnnamedIndexOnUniqueConstraintColumns(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('foo')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('bar')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setUniqueConstraints(
+                UniqueConstraint::editor()
+                    ->setUnquotedColumnNames('bar')
+                    ->create(),
+            )
+            ->setIndexes(
+                Index::editor()
+                    ->setUnquotedColumnNames('bar'),
+            )
+            ->create();
+
+        self::assertCount(1, $table->edit()->create()->getIndexes());
     }
 
     public function testAddIndexByColumnsAutoGeneratesName(): void

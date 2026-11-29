@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Doctrine\DBAL\Schema\Metadata;
 
 use Doctrine\DBAL\Exception\InvalidArgumentException;
+use Doctrine\DBAL\Schema\ObjectOrigin;
+use Doctrine\Deprecations\Deprecation;
+
+use function func_num_args;
 
 /**
  * A row of metadata describing a unique constraint column.
@@ -31,7 +35,17 @@ final readonly class UniqueConstraintColumnMetadataRow
         private ?string $name,
         private string $columnName,
         private bool $isClustered,
+        private ObjectOrigin $origin = ObjectOrigin::DECLARED,
     ) {
+        if (func_num_args() < 7) {
+            Deprecation::trigger(
+                'doctrine/dbal',
+                'https://github.com/doctrine/dbal/pull/7620',
+                'Not passing $origin to %s() is deprecated.',
+                __METHOD__,
+            );
+        }
+
         if ($id !== null) {
             $this->id = $id;
         } elseif ($name !== null) {
@@ -76,5 +90,10 @@ final readonly class UniqueConstraintColumnMetadataRow
     public function isClustered(): bool
     {
         return $this->isClustered;
+    }
+
+    public function getOrigin(): ObjectOrigin
+    {
+        return $this->origin;
     }
 }

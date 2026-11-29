@@ -8,6 +8,8 @@ use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Schema\Exception\UnspecifiedConstraintName;
 use Doctrine\DBAL\Schema\Name\UnquotedIdentifierFolding;
 
+use function array_filter;
+use function array_values;
 use function count;
 use function strtolower;
 
@@ -212,15 +214,18 @@ class Comparator
             $addedPrimaryKeyConstraint   = $newPrimaryKeyConstraint;
         }
 
-        $oldIndexes = $oldTable->getIndexes();
-        $newIndexes = $newTable->getIndexes();
+        $oldIndexes = $this->getDeclaredIndexes($oldTable);
+        $newIndexes = $this->getDeclaredIndexes($newTable);
         $folding    = $this->platform->getUnquotedIdentifierFolding();
 
         // See if all the indexes from the old table exist in the new one
         foreach ($newIndexes as $newIndex) {
             $newIndexName = $newIndex->getObjectName();
 
-            if (! $oldTable->hasIndex($newIndexName->toString())) {
+            if (
+                ! $oldTable->hasIndex($newIndexName->toString())
+                || $this->isIndexNameTakenByDifferentDerivedIndex($oldTable, $newIndex, $folding)
+            ) {
                 $addedIndexes[] = $newIndex;
             }
         }
@@ -229,7 +234,7 @@ class Comparator
         foreach ($oldIndexes as $oldIndex) {
             $oldIndexName = $oldIndex->getObjectName();
 
-            if (! $newTable->hasIndex($oldIndexName->toString())) {
+            if (! $this->hasDeclaredIndex($newTable, $oldIndexName->toString())) {
                 $droppedIndexes[] = $oldIndex;
 
                 continue;
@@ -247,7 +252,24 @@ class Comparator
         }
 
         if ($this->config->getDetectRenamedIndexes()) {
-            $indexRenames = $this->detectIndexRenames($addedIndexes, $droppedIndexes, $folding);
+            $renameCandidates = $droppedIndexes;
+
+            foreach ($oldTable->getIndexes() as $oldIndex) {
+                if (
+                    $oldIndex->getOrigin() !== ObjectOrigin::DERIVED
+                    || $newTable->hasIndex($oldIndex->getObjectName()->toString())
+                ) {
+                    continue;
+                }
+
+                $renameCandidates[] = $oldIndex;
+            }
+
+            $indexRenames   = $this->detectIndexRenames($addedIndexes, $renameCandidates, $folding);
+            $droppedIndexes = array_values(array_filter(
+                $renameCandidates,
+                static fn (Index $index): bool => $index->getOrigin() === ObjectOrigin::DECLARED,
+            ));
         }
 
         $oldForeignKeys = $oldTable->getForeignKeys();
@@ -434,5 +456,43 @@ class Comparator
     protected function columnsEqual(Column $column1, Column $column2): bool
     {
         return $this->platform->columnsEqual($column1, $column2);
+    }
+
+    /** @return list<Index> */
+    private function getDeclaredIndexes(Table $table): array
+    {
+        return array_values(array_filter(
+            $table->getIndexes(),
+            static fn (Index $index): bool => $index->getOrigin() === ObjectOrigin::DECLARED,
+        ));
+    }
+
+    private function isIndexNameTakenByDifferentDerivedIndex(
+        Table $oldTable,
+        Index $newIndex,
+        UnquotedIdentifierFolding $folding,
+    ): bool {
+        $name = $newIndex->getObjectName()->toString();
+
+        if (! $oldTable->hasIndex($name)) {
+            return false;
+        }
+
+        $oldIndex = $oldTable->getIndex($name);
+
+        if ($oldIndex->getOrigin() !== ObjectOrigin::DERIVED) {
+            return false;
+        }
+
+        return ! $oldIndex->equals($newIndex, $folding);
+    }
+
+    private function hasDeclaredIndex(Table $table, string $name): bool
+    {
+        if (! $table->hasIndex($name)) {
+            return false;
+        }
+
+        return $table->getIndex($name)->getOrigin() === ObjectOrigin::DECLARED;
     }
 }

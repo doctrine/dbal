@@ -7,6 +7,7 @@ namespace Doctrine\DBAL\Tests\Schema;
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Schema\Exception\InvalidUniqueConstraintDefinition;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
+use Doctrine\DBAL\Schema\ObjectOrigin;
 use Doctrine\DBAL\Schema\UniqueConstraint;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -69,5 +70,27 @@ class UniqueConstraintTest extends TestCase
     {
         yield 'clustered' => [true];
         yield 'not clustered' => [false];
+    }
+
+    public function testCreateDerivedUniqueConstraint(): void
+    {
+        $uniqueConstraint = UniqueConstraint::editor()
+            ->setUnquotedName('users_email_uq')
+            ->setUnquotedColumnNames('email')
+            ->setOrigin(ObjectOrigin::DERIVED)
+            ->create();
+
+        self::assertSame(ObjectOrigin::DERIVED, $uniqueConstraint->getOrigin());
+    }
+
+    public function testEditDerivedUniqueConstraint(): void
+    {
+        $uniqueConstraint = UniqueConstraint::editor()
+            ->setUnquotedName('users_email_uq')
+            ->setUnquotedColumnNames('email')
+            ->setOrigin(ObjectOrigin::DERIVED)
+            ->create();
+
+        self::assertSame(ObjectOrigin::DECLARED, $uniqueConstraint->edit()->create()->getOrigin());
     }
 }

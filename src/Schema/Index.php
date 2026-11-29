@@ -31,6 +31,7 @@ final readonly class Index implements NamedObject
         private array $columns,
         private bool $isClustered,
         private ?string $predicate,
+        private ObjectOrigin $origin = ObjectOrigin::DECLARED,
     ) {
         if (count($columns) < 1) {
             throw InvalidIndexDefinition::columnsNotSet($name);
@@ -98,6 +99,11 @@ final readonly class Index implements NamedObject
     public function isClustered(): bool
     {
         return $this->isClustered;
+    }
+
+    public function getOrigin(): ObjectOrigin
+    {
+        return $this->origin;
     }
 
     /**

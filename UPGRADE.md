@@ -545,6 +545,14 @@ all drivers and middleware.
 * Upgrade to Postgres 15 or later.
 * Upgrade to SQL Server 2019 or later.
 
+# Upgrade to 4.7
+
+## Deprecated not passing `$origin` to the metadata row constructors
+
+Not passing `$origin` to the constructors of `Doctrine\DBAL\Schema\Metadata\IndexColumnMetadataRow` and
+`Doctrine\DBAL\Schema\Metadata\UniqueConstraintColumnMetadataRow` is deprecated. Pass the origin of the index or
+unique constraint. The argument will become required in DBAL 5.0.
+
 # Upgrade to 4.6
 
 ## Deprecated the mutable date/time types

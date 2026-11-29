@@ -17,10 +17,12 @@ use Doctrine\DBAL\Schema\Exception\UnsupportedName;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\Index;
 use Doctrine\DBAL\Schema\Index\IndexType;
+use Doctrine\DBAL\Schema\IndexRename;
 use Doctrine\DBAL\Schema\Metadata\MetadataProvider;
 use Doctrine\DBAL\Schema\Name\Identifier;
 use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
+use Doctrine\DBAL\Schema\ObjectOrigin;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Schema\Sequence;
@@ -32,6 +34,8 @@ use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 
+use function array_filter;
+use function array_map;
 use function array_values;
 
 final class SchemaManagerTest extends FunctionalTestCase
@@ -598,10 +602,6 @@ final class SchemaManagerTest extends FunctionalTestCase
         UniqueConstraint $uniqueConstraint,
         callable $introspect,
     ): void {
-        if ($this->connection->getDatabasePlatform() instanceof AbstractMySQLPlatform) {
-            self::markTestSkipped('MySQL and MariaDB introspect unique constraints as indexes.');
-        }
-
         $this->createTableWithUniqueConstraint($tableName, $uniqueConstraint);
 
         $this->assertUniqueConstraintListEquals(
@@ -710,10 +710,6 @@ final class SchemaManagerTest extends FunctionalTestCase
     {
         if ($this->connection->getDatabasePlatform()->supportsSchemas()) {
             self::markTestSkipped('Platform supports schemas.');
-        }
-
-        if ($this->connection->getDatabasePlatform() instanceof AbstractMySQLPlatform) {
-            self::markTestSkipped('MySQL and MariaDB introspect unique constraints as indexes.');
         }
 
         $uniqueConstraint = $this->createUniqueConstraint();
@@ -1072,5 +1068,286 @@ final class SchemaManagerTest extends FunctionalTestCase
                 return $provider->getTableOptionsForTable($schemaName, $tableName);
             },
         ];
+    }
+
+    public function testUniqueConstraintIntrospectsAsOneDeclaredObject(): void
+    {
+        $this->skipUnlessUniqueConstraintIndexIsReported();
+
+        $table = $this->createTableWithEmailUniqueConstraint();
+
+        $declaredIndexes = array_filter(
+            $table->getIndexes(),
+            static fn (Index $index): bool => $index->getOrigin() === ObjectOrigin::DECLARED,
+        );
+
+        $declaredUniqueConstraints = array_filter(
+            $table->getUniqueConstraints(),
+            static fn (UniqueConstraint $constraint): bool => $constraint->getOrigin() === ObjectOrigin::DECLARED,
+        );
+
+        self::assertCount(1, [...array_values($declaredIndexes), ...array_values($declaredUniqueConstraints)]);
+    }
+
+    public function testRecreateIntrospectedTableWithUniqueConstraint(): void
+    {
+        $this->skipUnlessUniqueConstraintIndexIsReported();
+
+        $table = $this->createTableWithEmailUniqueConstraint();
+
+        $this->dropTableIfExists('users');
+        $this->schemaManager->createTable($table);
+
+        $recreated = $this->schemaManager->introspectTableByUnquotedName('users');
+
+        self::assertTrue(
+            $this->schemaManager->createComparator()
+                ->compareTables($table, $recreated)
+                ->isEmpty(),
+        );
+    }
+
+    public function testIntrospectForeignKeyAndUniqueConstraintSharingName(): void
+    {
+        $platform = $this->connection->getDatabasePlatform();
+
+        if (! $platform instanceof AbstractMySQLPlatform && ! $platform instanceof SQLitePlatform) {
+            self::markTestSkipped('The platform does not let a foreign key and a unique constraint share a name.');
+        }
+
+        $this->dropTableIfExists('invoices');
+
+        $this->dropAndCreateTable(
+            Table::editor()
+                ->setUnquotedName('customers')
+                ->setColumns(
+                    Column::editor()
+                        ->setUnquotedName('id')
+                        ->setTypeName(Types::INTEGER)
+                        ->create(),
+                )
+                ->setPrimaryKeyConstraint(
+                    PrimaryKeyConstraint::editor()
+                        ->setUnquotedColumnNames('id')
+                        ->create(),
+                )
+                ->create(),
+        );
+
+        $this->dropAndCreateTable(
+            Table::editor()
+                ->setUnquotedName('invoices')
+                ->setColumns(
+                    Column::editor()
+                        ->setUnquotedName('customer_id')
+                        ->setTypeName(Types::INTEGER)
+                        ->create(),
+                    Column::editor()
+                        ->setUnquotedName('number')
+                        ->setTypeName(Types::INTEGER)
+                        ->create(),
+                )
+                ->setIndexes(
+                    Index::editor()
+                        ->setUnquotedName('invoices_customer_idx')
+                        ->setUnquotedColumnNames('customer_id')
+                        ->create(),
+                )
+                ->setForeignKeyConstraints(
+                    ForeignKeyConstraint::editor()
+                        ->setUnquotedName('customers_fk')
+                        ->setUnquotedReferencingColumnNames('customer_id')
+                        ->setUnquotedReferencedTableName('customers')
+                        ->setUnquotedReferencedColumnNames('id')
+                        ->create(),
+                )
+                ->setUniqueConstraints(
+                    UniqueConstraint::editor()
+                        ->setUnquotedName('customers_fk')
+                        ->setUnquotedColumnNames('number')
+                        ->create(),
+                )
+                ->create(),
+        );
+
+        $this->assertUnqualifiedNameListEquals(
+            [UnqualifiedName::unquoted('number')],
+            $this->schemaManager->introspectTableByUnquotedName('invoices')
+                ->getUniqueConstraint('customers_fk')
+                ->getColumnNames(),
+        );
+    }
+
+    public function testCompareIntrospectedTableWithUniqueConstraint(): void
+    {
+        $this->skipUnlessUniqueConstraintIndexIsReportedAsDerived();
+
+        $table = $this->declareTableWithEmailUniqueConstraint();
+
+        $this->dropTableIfExists('users');
+        $this->schemaManager->createTable($table);
+
+        self::assertTrue(
+            $this->schemaManager->createComparator()
+                ->compareTables($this->schemaManager->introspectTableByUnquotedName('users'), $table)
+                ->isEmpty(),
+        );
+    }
+
+    public function testDeclareUniqueIndexOnOtherColumnWithNameOfUniqueConstraint(): void
+    {
+        $this->skipUnlessUniqueConstraintIndexIsReportedAsDerived();
+
+        $desired = $this->declareTableWithEmailUniqueConstraint()
+            ->edit()
+            ->setUniqueConstraints()
+            ->setIndexes(
+                Index::editor()
+                    ->setUnquotedName('users_email_uq')
+                    ->setType(IndexType::UNIQUE)
+                    ->setUnquotedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $diff = $this->schemaManager->createComparator()
+            ->compareTables($this->createTableWithEmailUniqueConstraint(), $desired);
+
+        self::assertCount(1, $diff->getAddedIndexes());
+        self::assertCount(0, $diff->getDroppedIndexes());
+    }
+
+    public function testDeclarePrimaryKeyWithNameOfUniqueConstraint(): void
+    {
+        $this->skipUnlessUniqueConstraintIndexIsReportedAsDerived();
+
+        $table = $this->declareTableWithEmailUniqueConstraint()
+            ->edit()
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropTableIfExists('users');
+        $this->schemaManager->createTable($table);
+
+        $desired = $table->edit()
+            ->setUniqueConstraints()
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedName('users_email_uq')
+                    ->setUnquotedColumnNames('email')
+                    ->create(),
+            )
+            ->create();
+
+        $diff = $this->schemaManager->createComparator()
+            ->compareTables($this->schemaManager->introspectTableByUnquotedName('users'), $desired);
+
+        self::assertNotNull($diff->getAddedPrimaryKeyConstraint());
+    }
+
+    public function testRecreateIntrospectedTableAfterRenamingUniqueConstraintColumn(): void
+    {
+        $this->skipUnlessUniqueConstraintIndexIsReported();
+
+        $table = $this->createTableWithEmailUniqueConstraint()
+            ->edit()
+            ->renameColumnByUnquotedName('email', 'login')
+            ->create();
+
+        $this->dropTableIfExists('users');
+        $this->schemaManager->createTable($table);
+
+        self::assertTrue(
+            $this->schemaManager->createComparator()
+                ->compareTables($this->schemaManager->introspectTableByUnquotedName('users'), $table)
+                ->isEmpty(),
+        );
+    }
+
+    public function testRenameIndexBackingUniqueConstraint(): void
+    {
+        $this->skipUnlessUniqueConstraintIndexIsReported();
+
+        $table = $this->createTableWithEmailUniqueConstraint();
+
+        $diff = $this->schemaManager->createComparator()
+            ->compareTables(
+                $table,
+                $table->edit()
+                    ->renameIndexByUnquotedName('users_email_uq', 'users_email_idx')
+                    ->create(),
+            );
+
+        self::assertCount(0, $diff->getAddedIndexes());
+        $this->assertUnqualifiedNameListEquals(
+            [UnqualifiedName::unquoted('users_email_uq')],
+            array_map(
+                static fn (IndexRename $rename): UnqualifiedName => $rename->getOldName(),
+                $diff->getIndexRenames(),
+            ),
+        );
+    }
+
+    /**
+     * Skips the test unless introspection reports the index that backs a unique constraint as a derived object.
+     */
+    private function skipUnlessUniqueConstraintIndexIsReportedAsDerived(): void
+    {
+        $platform = $this->connection->getDatabasePlatform();
+
+        if ($platform instanceof AbstractMySQLPlatform) {
+            self::markTestSkipped('MySQL and MariaDB implement a unique constraint as a unique index.');
+        }
+
+        $this->skipUnlessUniqueConstraintIndexIsReported();
+    }
+
+    /**
+     * Skips the test unless introspection reports the index that backs a unique constraint.
+     */
+    private function skipUnlessUniqueConstraintIndexIsReported(): void
+    {
+        if (! $this->connection->getDatabasePlatform() instanceof SQLitePlatform) {
+            return;
+        }
+
+        self::markTestSkipped('SQLite does not report the index that backs a unique constraint.');
+    }
+
+    private function createTableWithEmailUniqueConstraint(): Table
+    {
+        $this->dropTableIfExists('users');
+
+        $this->schemaManager->createTable($this->declareTableWithEmailUniqueConstraint());
+
+        return $this->schemaManager->introspectTableByUnquotedName('users');
+    }
+
+    private function declareTableWithEmailUniqueConstraint(): Table
+    {
+        return Table::editor()
+            ->setUnquotedName('users')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('email')
+                    ->setTypeName(Types::STRING)
+                    ->setLength(64)
+                    ->create(),
+            )
+            ->setUniqueConstraints(
+                UniqueConstraint::editor()
+                    ->setUnquotedName('users_email_uq')
+                    ->setUnquotedColumnNames('email')
+                    ->create(),
+            )
+            ->create();
     }
 }
