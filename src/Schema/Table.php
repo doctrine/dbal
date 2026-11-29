@@ -27,6 +27,7 @@ use LogicException;
 use function array_diff_key;
 use function array_map;
 use function array_merge;
+use function array_slice;
 use function array_values;
 use function assert;
 use function count;
@@ -1118,6 +1119,16 @@ class Table extends AbstractNamedObject
 
         foreach ($this->_indexes as $existingIndex) {
             if ($indexCandidate->isFulfilledBy($existingIndex)) {
+                return $this;
+            }
+        }
+
+        $foreignKeyColumns = array_map($this->normalizeIdentifier(...), $constraint->getLocalColumns());
+
+        foreach ($this->uniqueConstraints as $uniqueConstraint) {
+            $uniqueColumns = array_map($this->normalizeIdentifier(...), $uniqueConstraint->getColumns());
+
+            if (array_slice($uniqueColumns, 0, count($foreignKeyColumns)) === $foreignKeyColumns) {
                 return $this;
             }
         }
