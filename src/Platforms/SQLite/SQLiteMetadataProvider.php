@@ -279,7 +279,7 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
     {
         $doubleQuotedIdentifier   = $this->platform->quoteSingleIdentifier($identifier);
         $backtickQuotedIdentifier = '`' . str_replace('`', '``', $identifier) . '`';
-        $bracketQuotedIdentifier  = '[' . str_replace(']', ']]', $identifier) . ']';
+        $bracketQuotedIdentifier  = '[' . $identifier . ']';
 
         return '(?:' . implode('|', array_map(
             static function (string $sql): string {
