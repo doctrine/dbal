@@ -34,6 +34,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 use function array_keys;
+use function array_map;
 use function array_shift;
 
 class TableTest extends TestCase
@@ -958,7 +959,7 @@ class TableTest extends TestCase
         $firstUniqueColumn = array_shift($uniqueColumns);
         self::assertNotNull($firstUniqueColumn);
 
-        $referencedColumns = array_map(
+        $referencedColumns     = array_map(
             static fn (string $column): string => 'referenced_' . $column,
             [$firstForeignKeyColumn, ...$foreignKeyColumns],
         );
