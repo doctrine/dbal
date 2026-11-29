@@ -11,6 +11,7 @@ use Doctrine\DBAL\Schema\Name\UnquotedIdentifierFolding;
 use function array_filter;
 use function array_values;
 use function count;
+use function in_array;
 use function strtolower;
 
 /**
@@ -218,12 +219,15 @@ class Comparator
         $newIndexes = $this->getDeclaredIndexes($newTable);
         $folding    = $this->platform->getUnquotedIdentifierFolding();
 
+        $droppedBackingIndexes = $this->getDroppedBackingIndexes($droppedPrimaryKeyConstraint);
+
         // See if all the indexes from the old table exist in the new one
         foreach ($newIndexes as $newIndex) {
             $newIndexName = $newIndex->getObjectName();
 
             if (
                 ! $oldTable->hasIndex($newIndexName->toString())
+                || in_array($oldTable->getIndex($newIndexName->toString()), $droppedBackingIndexes, true)
                 || $this->isIndexNameTakenByDifferentDerivedIndex($oldTable, $newIndex, $folding)
             ) {
                 $addedIndexes[] = $newIndex;
@@ -252,24 +256,7 @@ class Comparator
         }
 
         if ($this->config->getDetectRenamedIndexes()) {
-            $renameCandidates = $droppedIndexes;
-
-            foreach ($oldTable->getIndexes() as $oldIndex) {
-                if (
-                    $oldIndex->getOrigin() !== ObjectOrigin::DERIVED
-                    || $newTable->hasIndex($oldIndex->getObjectName()->toString())
-                ) {
-                    continue;
-                }
-
-                $renameCandidates[] = $oldIndex;
-            }
-
-            $indexRenames   = $this->detectIndexRenames($addedIndexes, $renameCandidates, $folding);
-            $droppedIndexes = array_values(array_filter(
-                $renameCandidates,
-                static fn (Index $index): bool => $index->getOrigin() === ObjectOrigin::DECLARED,
-            ));
+            $indexRenames = $this->detectIndexRenames($addedIndexes, $droppedIndexes, $folding);
         }
 
         $oldForeignKeys = $oldTable->getForeignKeys();
@@ -465,6 +452,26 @@ class Comparator
             $table->getIndexes(),
             static fn (Index $index): bool => $index->getOrigin() === ObjectOrigin::DECLARED,
         ));
+    }
+
+    /**
+     * Returns the indexes that the database drops together with the constraints that the diff drops.
+     *
+     * @return list<Index>
+     */
+    private function getDroppedBackingIndexes(?PrimaryKeyConstraint $droppedPrimaryKeyConstraint): array
+    {
+        if ($droppedPrimaryKeyConstraint === null) {
+            return [];
+        }
+
+        $backingIndex = $droppedPrimaryKeyConstraint->getBackingIndex();
+
+        if ($backingIndex === null || $backingIndex->getOrigin() !== ObjectOrigin::DERIVED) {
+            return [];
+        }
+
+        return [$backingIndex];
     }
 
     private function isIndexNameTakenByDifferentDerivedIndex(

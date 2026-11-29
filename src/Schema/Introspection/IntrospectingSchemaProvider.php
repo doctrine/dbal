@@ -6,6 +6,7 @@ namespace Doctrine\DBAL\Schema\Introspection;
 
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Schema\Column;
+use Doctrine\DBAL\Schema\Exception\DerivedObjectNotAttached;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\ForeignKeyConstraintEditor;
 use Doctrine\DBAL\Schema\Index;
@@ -34,6 +35,7 @@ use Override;
 use function array_map;
 use function array_values;
 use function assert;
+use function in_array;
 
 /**
  * Provides access to the database schema obtained by introspection.
@@ -105,13 +107,14 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
             }
 
             foreach ($schemaTables as $unqualifiedName => $tableColumns) {
+                $name = OptionallyQualifiedName::quoted($unqualifiedName, $schemaName);
+
                 $editor = Table::editor()
-                    ->setName(
-                        OptionallyQualifiedName::quoted($unqualifiedName, $schemaName),
-                    )
+                    ->setName($name)
                     ->setColumns(...$tableColumns);
 
                 [$indexes, $primaryKeyConstraint, $uniqueConstraints] = $this->createIndexesAndConstraints(
+                    $name,
                     $indexesByTable[$schemaNameKey][$unqualifiedName] ?? [],
                     $primaryKeyConstraintsByTable[$schemaNameKey][$unqualifiedName] ?? null,
                     $uniqueConstraintsByTable[$schemaNameKey][$unqualifiedName] ?? [],
@@ -142,40 +145,38 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
     }
 
     /**
-     * Creates the indexes and constraints of a table, attached to each other. The returned indexes don't include the
-     * index that backs the primary key.
+     * Creates the indexes and constraints of a table, attached to each other. The returned indexes and unique
+     * constraints are the declared ones. Each derived object is attached to the object it belongs to.
      *
-     * @param array<non-empty-string, IndexEditor>                 $indexEditors
+     * @param array<non-empty-string, IndexEditor>                 $indexEditors                     By index name.
      * @param ?IntrospectedConstraint<PrimaryKeyConstraintEditor>  $introspectedPrimaryKeyConstraint
      * @param list<IntrospectedConstraint<UniqueConstraintEditor>> $introspectedUniqueConstraints
      *
      * @return array{list<Index>, ?PrimaryKeyConstraint, list<UniqueConstraint>}
+     *
+     * @throws DerivedObjectNotAttached If a derived object cannot be attached.
      */
     private function createIndexesAndConstraints(
+        OptionallyQualifiedName $tableName,
         array $indexEditors,
         ?IntrospectedConstraint $introspectedPrimaryKeyConstraint,
         array $introspectedUniqueConstraints,
     ): array {
-        $derivedUniqueConstraints = [];
+        $declaredUniqueConstraints = [];
 
-        foreach ($introspectedUniqueConstraints as $key => $introspectedUniqueConstraint) {
-            if ($introspectedUniqueConstraint->getOrigin() !== ObjectOrigin::DERIVED) {
-                continue;
-            }
-
-            $derivedUniqueConstraint = $introspectedUniqueConstraint->getEditor()->create();
-            $backingIndexName        = $introspectedUniqueConstraint->getBackingIndexName();
-
-            if ($backingIndexName !== null) {
-                assert(isset($indexEditors[$backingIndexName]));
-
-                $indexEditors[$backingIndexName]->setDerivedUniqueConstraint($derivedUniqueConstraint);
-            }
-
-            $derivedUniqueConstraints[$key] = $derivedUniqueConstraint;
+        foreach ($introspectedUniqueConstraints as $introspectedUniqueConstraint) {
+            match ($introspectedUniqueConstraint->getOrigin()) {
+                ObjectOrigin::DECLARED => $declaredUniqueConstraints[] = $introspectedUniqueConstraint,
+                ObjectOrigin::DERIVED => $this->attachDerivedUniqueConstraint(
+                    $tableName,
+                    $indexEditors,
+                    $introspectedUniqueConstraint,
+                ),
+            };
         }
 
-        $indexes = array_map(static fn (IndexEditor $editor): Index => $editor->create(), $indexEditors);
+        $indexes        = array_map(static fn (IndexEditor $editor): Index => $editor->create(), $indexEditors);
+        $backingIndexes = [];
 
         $primaryKeyConstraint = null;
 
@@ -186,6 +187,7 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
             if ($backingIndexName !== null) {
                 assert(isset($indexes[$backingIndexName]));
 
+                $backingIndexes[] = $indexes[$backingIndexName];
                 $editor->setBackingIndex($indexes[$backingIndexName]);
 
                 // For backward compatibility, remove the index that backs the primary key.
@@ -197,26 +199,57 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
 
         $uniqueConstraints = [];
 
-        foreach ($introspectedUniqueConstraints as $key => $introspectedUniqueConstraint) {
-            if (isset($derivedUniqueConstraints[$key])) {
-                $uniqueConstraints[] = $derivedUniqueConstraints[$key];
-
-                continue;
-            }
-
+        foreach ($declaredUniqueConstraints as $introspectedUniqueConstraint) {
             $editor           = $introspectedUniqueConstraint->getEditor();
             $backingIndexName = $introspectedUniqueConstraint->getBackingIndexName();
 
             if ($backingIndexName !== null) {
                 assert(isset($indexes[$backingIndexName]));
 
+                $backingIndexes[] = $indexes[$backingIndexName];
                 $editor->setBackingIndex($indexes[$backingIndexName]);
             }
 
             $uniqueConstraints[] = $editor->create();
         }
 
-        return [array_values($indexes), $primaryKeyConstraint, $uniqueConstraints];
+        $declaredIndexes = [];
+
+        foreach ($indexes as $index) {
+            match ($index->getOrigin()) {
+                ObjectOrigin::DECLARED => $declaredIndexes[] = $index,
+                ObjectOrigin::DERIVED => in_array($index, $backingIndexes, true)
+                    || throw DerivedObjectNotAttached::fromIndex($tableName, $index->getObjectName()),
+            };
+        }
+
+        return [$declaredIndexes, $primaryKeyConstraint, $uniqueConstraints];
+    }
+
+    /**
+     * Attaches a derived unique constraint to the index that its row names.
+     *
+     * @param array<non-empty-string, IndexEditor>           $indexEditors                 By index name.
+     * @param IntrospectedConstraint<UniqueConstraintEditor> $introspectedUniqueConstraint
+     *
+     * @throws DerivedObjectNotAttached If introspection reports no such index.
+     */
+    private function attachDerivedUniqueConstraint(
+        OptionallyQualifiedName $tableName,
+        array $indexEditors,
+        IntrospectedConstraint $introspectedUniqueConstraint,
+    ): void {
+        $derivedUniqueConstraint = $introspectedUniqueConstraint->getEditor()->create();
+        $backingIndexName        = $introspectedUniqueConstraint->getBackingIndexName();
+
+        if ($backingIndexName === null || ! isset($indexEditors[$backingIndexName])) {
+            throw DerivedObjectNotAttached::fromUniqueConstraint(
+                $tableName,
+                $derivedUniqueConstraint->getObjectName(),
+            );
+        }
+
+        $indexEditors[$backingIndexName]->setDerivedUniqueConstraint($derivedUniqueConstraint);
     }
 
     #[Override]
@@ -228,14 +261,17 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
             return null;
         }
 
+        $name = OptionallyQualifiedName::quoted($tableName, $schemaName);
+
         [$indexes, $primaryKeyConstraint, $uniqueConstraints] = $this->createIndexesAndConstraints(
+            $name,
             $this->getIndexEditorsForTable($schemaName, $tableName),
             $this->getIntrospectedPrimaryKeyConstraintForTable($schemaName, $tableName),
             $this->getIntrospectedUniqueConstraintsForTable($schemaName, $tableName),
         );
 
         $editor = Table::editor()
-            ->setName(OptionallyQualifiedName::quoted($tableName, $schemaName))
+            ->setName($name)
             ->setColumns(...$columns)
             ->setIndexes(...$indexes)
             ->setPrimaryKeyConstraint($primaryKeyConstraint)

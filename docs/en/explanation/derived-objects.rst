@@ -19,9 +19,11 @@ The DBAL emits DDL only for declared objects. The database maintains the
 derived ones itself.
 
 Only introspection produces derived objects. An index or unique constraint that
-the application creates or changes is declared. Renaming a column changes the
-column, not the objects that cover it, so a derived object that covers the
-column stays derived.
+the application creates or changes is declared.
+
+A table created from ``Table::edit()`` may not contain the derived objects that
+the edits affect. Only a table that was just introspected reports all of its
+derived objects.
 
 How constraints and indexes are attached
 ---------------------------------------

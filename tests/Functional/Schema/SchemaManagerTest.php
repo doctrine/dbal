@@ -20,7 +20,6 @@ use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\Index;
 use Doctrine\DBAL\Schema\Index\IndexedColumn;
 use Doctrine\DBAL\Schema\Index\IndexType;
-use Doctrine\DBAL\Schema\IndexRename;
 use Doctrine\DBAL\Schema\Metadata\MetadataProvider;
 use Doctrine\DBAL\Schema\Name\Identifier;
 use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
@@ -38,7 +37,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 
 use function array_filter;
-use function array_map;
 use function array_values;
 
 final class SchemaManagerTest extends FunctionalTestCase
@@ -1204,6 +1202,46 @@ final class SchemaManagerTest extends FunctionalTestCase
         );
     }
 
+    public function testDroppingUniqueIndexDropsItsDerivedUniqueConstraint(): void
+    {
+        if (! $this->connection->getDatabasePlatform() instanceof AbstractMySQLPlatform) {
+            self::markTestSkipped('Only MySQL and MariaDB expose a unique index as a unique constraint.');
+        }
+
+        $this->dropTableIfExists('accounts');
+
+        $this->schemaManager->createTable(
+            Table::editor()
+                ->setUnquotedName('accounts')
+                ->setColumns(
+                    Column::editor()
+                        ->setUnquotedName('email')
+                        ->setTypeName(Types::STRING)
+                        ->setLength(64)
+                        ->create(),
+                )
+                ->setIndexes(
+                    Index::editor()
+                        ->setUnquotedName('accounts_email_uq')
+                        ->setType(IndexType::UNIQUE)
+                        ->setUnquotedColumnNames('email')
+                        ->create(),
+                )
+                ->create(),
+        );
+
+        $table = $this->schemaManager->introspectTableByUnquotedName('accounts');
+
+        self::assertCount(1, $table->getUniqueConstraints());
+        self::assertSame(ObjectOrigin::DERIVED, $table->getUniqueConstraints()[0]->getOrigin());
+
+        $table = $table->edit()
+            ->dropIndexByUnquotedName('accounts_email_uq')
+            ->create();
+
+        self::assertSame([], $table->getUniqueConstraints());
+    }
+
     public function testUniqueConstraintReferencesAdoptedIndex(): void
     {
         $platform = $this->connection->getDatabasePlatform();
@@ -1236,6 +1274,12 @@ final class SchemaManagerTest extends FunctionalTestCase
             $table->getIndex('accounts_email_idx'),
             $table->getUniqueConstraint('accounts_email_uq')->getBackingIndex(),
         );
+
+        $table = $table->edit()
+            ->dropUniqueConstraintByUnquotedName('accounts_email_uq')
+            ->create();
+
+        self::assertTrue($table->hasIndex('accounts_email_idx'));
     }
 
     public function testRecreateIntrospectedTableWithUniqueConstraint(): void
@@ -1414,30 +1458,6 @@ final class SchemaManagerTest extends FunctionalTestCase
             $this->schemaManager->createComparator()
                 ->compareTables($this->schemaManager->introspectTableByUnquotedName('users'), $table)
                 ->isEmpty(),
-        );
-    }
-
-    public function testRenameIndexBackingUniqueConstraint(): void
-    {
-        $this->skipUnlessUniqueConstraintIndexIsReported();
-
-        $table = $this->createTableWithEmailUniqueConstraint();
-
-        $diff = $this->schemaManager->createComparator()
-            ->compareTables(
-                $table,
-                $table->edit()
-                    ->renameIndexByUnquotedName('users_email_uq', 'users_email_idx')
-                    ->create(),
-            );
-
-        self::assertCount(0, $diff->getAddedIndexes());
-        $this->assertUnqualifiedNameListEquals(
-            [UnqualifiedName::unquoted('users_email_uq')],
-            array_map(
-                static fn (IndexRename $rename): UnqualifiedName => $rename->getOldName(),
-                $diff->getIndexRenames(),
-            ),
         );
     }
 
