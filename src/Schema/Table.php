@@ -1275,6 +1275,7 @@ class Table extends AbstractNamedObject
                     $index->isPrimary(),
                     $index->getFlags(),
                     $index->getOptions(),
+                    $index->getOrigin(),
                 );
             }
         }
@@ -1334,6 +1335,7 @@ class Table extends AbstractNamedObject
                     $columns, // @phpstan-ignore argument.type
                     $constraint->getFlags(),
                     $constraint->getOptions(),
+                    $constraint->getOrigin(),
                 );
             }
         }
