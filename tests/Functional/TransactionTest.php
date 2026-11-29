@@ -6,9 +6,14 @@ namespace Doctrine\DBAL\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\ConnectionLost;
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
+use Doctrine\DBAL\Platforms\OraclePlatform;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Column;
+use Doctrine\DBAL\Schema\ForeignKeyConstraint;
+use Doctrine\DBAL\Schema\ForeignKeyConstraint\Deferrability;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
@@ -68,6 +73,63 @@ class TransactionTest extends FunctionalTestCase
                 });
             },
         );
+    }
+
+    public function testBeginTransactionAfterRefusedCommit(): void
+    {
+        $platform = $this->connection->getDatabasePlatform();
+
+        if (
+            ! $platform instanceof OraclePlatform
+            && ! $platform instanceof PostgreSQLPlatform
+            && ! $platform instanceof SQLitePlatform
+        ) {
+            self::markTestSkipped('Only databases supporting deferrable constraints are eligible for this test.');
+        }
+
+        $this->dropAndCreateTable(
+            Table::editor()
+                ->setUnquotedName('refused_commit')
+                ->setColumns(
+                    Column::editor()
+                        ->setUnquotedName('id')
+                        ->setTypeName(Types::INTEGER)
+                        ->create(),
+                    Column::editor()
+                        ->setUnquotedName('parent_id')
+                        ->setTypeName(Types::INTEGER)
+                        ->create(),
+                )
+                ->setPrimaryKeyConstraint(
+                    PrimaryKeyConstraint::editor()
+                        ->setUnquotedColumnNames('id')
+                        ->create(),
+                )
+                ->setForeignKeyConstraints(
+                    ForeignKeyConstraint::editor()
+                        ->setUnquotedReferencingColumnNames('parent_id')
+                        ->setUnquotedReferencedTableName('refused_commit')
+                        ->setUnquotedReferencedColumnNames('id')
+                        ->setDeferrability(Deferrability::DEFERRED)
+                        ->create(),
+                )
+                ->create(),
+        );
+
+        $this->connection->beginTransaction();
+        $this->connection->insert('refused_commit', ['id' => 1, 'parent_id' => 2]);
+
+        try {
+            $this->connection->commit();
+            self::fail('The commit should have been refused.');
+        } catch (DriverException) {
+        }
+
+        $this->connection->beginTransaction();
+        $this->connection->insert('refused_commit', ['id' => 3, 'parent_id' => 3]);
+        $this->connection->commit();
+
+        self::assertEquals([3], $this->connection->fetchFirstColumn('SELECT id FROM refused_commit'));
     }
 
     private function expectConnectionLoss(callable $scenario): void
