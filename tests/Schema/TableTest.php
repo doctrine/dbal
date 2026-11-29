@@ -928,9 +928,13 @@ class TableTest extends TestCase
         self::assertEquals($viaMutators->getIndexes(), $viaEditor->getIndexes());
     }
 
-    /** @param non-empty-list<non-empty-string> $uniqueColumns */
+    /**
+     * @param non-empty-list<non-empty-string> $foreignKeyColumns
+     * @param non-empty-list<non-empty-string> $uniqueColumns
+     */
     #[DataProvider('foreignKeyUniqueConstraintCoverageProvider')]
     public function testUniqueConstraintFulfillsForeignKeyBackingIndex(
+        array $foreignKeyColumns,
         array $uniqueColumns,
         int $expectedIndexCount,
     ): void {
@@ -949,8 +953,17 @@ class TableTest extends TestCase
                 ->create(),
         ];
 
+        $firstForeignKeyColumn = array_shift($foreignKeyColumns);
+        self::assertNotNull($firstForeignKeyColumn);
         $firstUniqueColumn = array_shift($uniqueColumns);
         self::assertNotNull($firstUniqueColumn);
+
+        $referencedColumns = array_map(
+            static fn (string $column): string => 'referenced_' . $column,
+            [$firstForeignKeyColumn, ...$foreignKeyColumns],
+        );
+        $firstReferencedColumn = array_shift($referencedColumns);
+        self::assertNotNull($firstReferencedColumn);
 
         $table = Table::editor()
             ->setUnquotedName('child')
@@ -962,9 +975,9 @@ class TableTest extends TestCase
             )
             ->setForeignKeyConstraints(
                 ForeignKeyConstraint::editor()
-                    ->setUnquotedReferencingColumnNames('parent_id')
+                    ->setUnquotedReferencingColumnNames($firstForeignKeyColumn, ...$foreignKeyColumns)
                     ->setUnquotedReferencedTableName('parent')
-                    ->setUnquotedReferencedColumnNames('id')
+                    ->setUnquotedReferencedColumnNames($firstReferencedColumn, ...$referencedColumns)
                     ->create(),
             )
             ->create();
@@ -972,13 +985,16 @@ class TableTest extends TestCase
         self::assertCount($expectedIndexCount, $table->getIndexes());
     }
 
-    /** @return iterable<string, array{non-empty-list<non-empty-string>, int}> */
+    /** @return iterable<string, array{non-empty-list<non-empty-string>, non-empty-list<non-empty-string>, int}> */
     public static function foreignKeyUniqueConstraintCoverageProvider(): iterable
     {
-        yield 'same columns' => [['parent_id'], 0];
-        yield 'foreign key columns first' => [['parent_id', 'type'], 0];
-        yield 'foreign key column not first' => [['type', 'parent_id'], 1];
-        yield 'different columns' => [['type'], 1];
+        yield 'same column' => [['parent_id'], ['parent_id'], 0];
+        yield 'foreign key column first' => [['parent_id'], ['parent_id', 'type'], 0];
+        yield 'foreign key column not first' => [['parent_id'], ['type', 'parent_id'], 1];
+        yield 'different column' => [['parent_id'], ['type'], 1];
+        yield 'composite foreign key columns in order' => [['parent_id', 'type'], ['parent_id', 'type', 'id'], 0];
+        yield 'composite foreign key columns reversed' => [['parent_id', 'type'], ['type', 'parent_id'], 1];
+        yield 'unique constraint shorter than composite foreign key' => [['parent_id', 'type'], ['parent_id'], 1];
     }
 
     public function testAddIndexEditorWithExplicitNameKeepsIt(): void
