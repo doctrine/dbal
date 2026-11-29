@@ -799,6 +799,67 @@ SQL;
         self::assertFalse($autoincrement3, 'Non-integer PKs cannot autoincrement');
     }
 
+    #[DataProvider('explicitAutoincrementDeclarationProvider')]
+    public function testIntrospectExplicitAutoincrementPrimaryKey(string $declaration): void
+    {
+        $this->dropTableIfExists('test_autoincrement_declaration');
+
+        $this->connection->executeStatement(
+            'CREATE TABLE test_autoincrement_declaration (' . $declaration . ' NOT NULL)',
+        );
+
+        $table = $this->schemaManager->introspectTableByUnquotedName('test_autoincrement_declaration');
+
+        self::assertTrue($table->getColumn('id')->getAutoincrement());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function explicitAutoincrementDeclarationProvider(): iterable
+    {
+        yield 'unquoted name' => ['id INTEGER PRIMARY KEY AUTOINCREMENT'];
+        yield 'extra whitespace' => ['id  INTEGER PRIMARY KEY AUTOINCREMENT'];
+        yield 'line break' => ["id\n    INTEGER PRIMARY KEY AUTOINCREMENT"];
+
+        yield 'double-quoted name' => ['"id" INTEGER PRIMARY KEY AUTOINCREMENT'];
+        yield 'single-quoted name' => ["'id' INTEGER PRIMARY KEY AUTOINCREMENT"];
+        yield 'backtick-quoted name' => ['`id` INTEGER PRIMARY KEY AUTOINCREMENT'];
+        yield 'bracket-quoted name' => ['[id] INTEGER PRIMARY KEY AUTOINCREMENT'];
+        yield 'comment before name' => ['/* key */ id INTEGER PRIMARY KEY AUTOINCREMENT'];
+        yield 'no whitespace after quoted name' => ['"id"INTEGER PRIMARY KEY AUTOINCREMENT'];
+    }
+
+    public function testIntrospectAutoincrementWithQuotedIdentifierContainingColumnName(): void
+    {
+        $this->dropTableIfExists('test_autoincrement_declaration');
+
+        $this->connection->executeStatement(
+            'CREATE TABLE test_autoincrement_declaration ('
+            . 'id INTEGER, '
+            . '"other id" INTEGER PRIMARY KEY AUTOINCREMENT)',
+        );
+
+        $table = $this->schemaManager->introspectTableByUnquotedName('test_autoincrement_declaration');
+
+        self::assertFalse($table->getColumn('id')->getAutoincrement());
+        self::assertTrue($table->getColumn('other id')->getAutoincrement());
+    }
+
+    public function testIntrospectAutoincrementDoesNotMatchAcrossCommentedColumns(): void
+    {
+        $this->dropTableIfExists('test_autoincrement_declaration');
+
+        $this->connection->executeStatement(
+            'CREATE TABLE test_autoincrement_declaration ('
+            . 'id /*a*/ INTEGER, '
+            . 'other /*b*/ INTEGER PRIMARY KEY AUTOINCREMENT)',
+        );
+
+        $table = $this->schemaManager->introspectTableByUnquotedName('test_autoincrement_declaration');
+
+        self::assertFalse($table->getColumn('id')->getAutoincrement());
+        self::assertTrue($table->getColumn('other')->getAutoincrement());
+    }
+
     public function testListTableNoSchemaEmulation(): void
     {
         $databasePlatform = $this->connection->getDatabasePlatform();
