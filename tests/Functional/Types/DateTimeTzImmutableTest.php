@@ -6,7 +6,6 @@ namespace Doctrine\DBAL\Tests\Functional\Types;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Doctrine\DBAL\Platforms\OraclePlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\Table;
@@ -36,10 +35,6 @@ final class DateTimeTzImmutableTest extends FunctionalTestCase
 
         if ($platform->getDateTimeTzFormatString() === $platform->getDateTimeFormatString()) {
             self::markTestSkipped('This test requires the platform to support DateTime with timezone.');
-        }
-
-        if ($platform instanceof OraclePlatform) {
-            self::markTestSkipped('Oracle driver have a bug in DateTimeTz format string.');
         }
 
         $this->createDatabase();
