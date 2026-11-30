@@ -22,3 +22,16 @@ Only introspection produces derived objects. An index or unique constraint that
 the application creates or changes is declared. Renaming a column changes the
 column, not the objects that cover it, so a derived object that covers the
 column stays derived.
+
+How constraints and indexes are attached
+---------------------------------------
+
+``introspectTables()``, ``introspectTableByUnquotedName()`` and
+``introspectTableByQuotedName()`` attach the constraints and indexes of the
+tables that they return to each other:
+
+- ``PrimaryKeyConstraint::getBackingIndex()`` and
+  ``UniqueConstraint::getBackingIndex()`` return the index that backs the
+  constraint.
+- On MySQL and MariaDB, ``Index::getDerivedUniqueConstraint()`` returns the
+  unique constraint that the database reports for the index.

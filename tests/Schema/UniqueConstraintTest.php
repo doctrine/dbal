@@ -7,6 +7,9 @@ namespace Doctrine\DBAL\Tests\Schema;
 use Closure;
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Schema\Exception\InvalidState;
+use Doctrine\DBAL\Schema\Exception\InvalidUniqueConstraintDefinition;
+use Doctrine\DBAL\Schema\Index;
+use Doctrine\DBAL\Schema\Index\IndexType;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\ObjectOrigin;
 use Doctrine\DBAL\Schema\UniqueConstraint;
@@ -95,6 +98,25 @@ class UniqueConstraintTest extends TestCase
         yield 'not clustered' => [[], false];
     }
 
+    public function testDerivedConstraintCannotHaveBackingIndex(): void
+    {
+        $editor = UniqueConstraint::editor()
+            ->setUnquotedName('users_email_uq')
+            ->setUnquotedColumnNames('email')
+            ->setOrigin(ObjectOrigin::DERIVED)
+            ->setBackingIndex(
+                Index::editor()
+                    ->setUnquotedName('users_email_uq')
+                    ->setType(IndexType::UNIQUE)
+                    ->setUnquotedColumnNames('email')
+                    ->create(),
+            );
+
+        $this->expectException(InvalidUniqueConstraintDefinition::class);
+
+        $editor->create();
+    }
+
     public function testCreateDerivedUniqueConstraintWithFlag(): void
     {
         $uniqueConstraint = UniqueConstraint::editor()
@@ -119,6 +141,27 @@ class UniqueConstraintTest extends TestCase
             ->create();
 
         self::assertSame(ObjectOrigin::DECLARED, $modify($uniqueConstraint)->getOrigin());
+    }
+
+    /** @param Closure(UniqueConstraint): UniqueConstraint $modify */
+    #[DataProvider('derivedUniqueConstraintModificationProvider')]
+    public function testModifyUniqueConstraintWithBackingIndex(bool $isClustered, Closure $modify): void
+    {
+        $uniqueConstraint = UniqueConstraint::editor()
+            ->setUnquotedName('users_email_uq')
+            ->setUnquotedColumnNames('email')
+            ->setIsClustered($isClustered)
+            ->setBackingIndex(
+                Index::editor()
+                    ->setUnquotedName('users_email_uq')
+                    ->setType(IndexType::UNIQUE)
+                    ->setUnquotedColumnNames('email')
+                    ->setOrigin(ObjectOrigin::DERIVED)
+                    ->create(),
+            )
+            ->create();
+
+        self::assertNull($modify($uniqueConstraint)->getBackingIndex());
     }
 
     /** @return iterable<string, array{bool, Closure(UniqueConstraint): UniqueConstraint}> */

@@ -30,4 +30,12 @@ final class InvalidIndexDefinition extends LogicException implements SchemaExcep
             $columnName->toString(),
         ));
     }
+
+    public static function fromDerivedIndexWithDerivedUniqueConstraint(UnqualifiedName $name): self
+    {
+        return new self(sprintf(
+            'Index %s is derived and cannot hold a derived unique constraint.',
+            $name->toString(),
+        ));
+    }
 }
