@@ -8,6 +8,11 @@ awareness about deprecated code.
 
 # Upgrade to 5.0
 
+## BC BREAK: `$origin` is required in the metadata row constructors
+
+The `$origin` parameter of the `Doctrine\DBAL\Schema\Metadata\IndexColumnMetadataRow` and
+`Doctrine\DBAL\Schema\Metadata\UniqueConstraintColumnMetadataRow` constructors is now required.
+
 ## BC BREAK: Removed the mutable date/time types
 
 The mutable date/time types deprecated in 4.6 have been removed in favor of their immutable
