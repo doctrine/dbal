@@ -7,6 +7,8 @@ namespace Doctrine\DBAL\Tests\Functional;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Platforms\MariaDBPlatform;
+use Doctrine\DBAL\Platforms\MySQLPlatform;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\Index;
@@ -268,6 +270,64 @@ class ExceptionTest extends FunctionalTestCase
         $this->expectExceptionCode(1020);
 
         $this->connection->update('snapshot_isolation_table', ['val' => 3], ['id' => 1]);
+    }
+
+    public function testMaxExecutionTimeExceeded(): void
+    {
+        if (! $this->connection->getDatabasePlatform() instanceof MySQLPlatform) {
+            self::markTestSkipped('Restricted to MySQL.');
+        }
+
+        $this->createStatementTimeoutTable();
+
+        $this->expectException(Exception\StatementTimeoutException::class);
+        $this->connection->fetchOne(
+            'SELECT /*+ MAX_EXECUTION_TIME(1) */ id FROM statement_timeout_table WHERE SLEEP(1) = 0',
+        );
+    }
+
+    public function testMaxStatementTimeExceeded(): void
+    {
+        if (! $this->connection->getDatabasePlatform() instanceof MariaDBPlatform) {
+            self::markTestSkipped('Restricted to MariaDB.');
+        }
+
+        $this->createStatementTimeoutTable();
+
+        $this->expectException(Exception\StatementTimeoutException::class);
+        $this->connection->fetchOne(
+            'SET STATEMENT max_statement_time = 0.001 FOR SELECT id FROM statement_timeout_table WHERE SLEEP(1) = 0',
+        );
+    }
+
+    public function testStatementTimeoutExceeded(): void
+    {
+        if (! $this->connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+            self::markTestSkipped('Restricted to PostgreSQL.');
+        }
+
+        $this->connection->beginTransaction();
+        $this->connection->executeStatement('SET LOCAL statement_timeout = 1');
+
+        $this->expectException(Exception\StatementTimeoutException::class);
+        $this->connection->fetchOne('SELECT pg_sleep(1)');
+    }
+
+    private function createStatementTimeoutTable(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('statement_timeout_table')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        $this->connection->insert('statement_timeout_table', ['id' => 1]);
     }
 
     public function testConnectionExceptionSqLite(): void

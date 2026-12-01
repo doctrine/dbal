@@ -16,6 +16,7 @@ use Doctrine\DBAL\Exception\InvalidFieldNameException;
 use Doctrine\DBAL\Exception\NonUniqueFieldNameException;
 use Doctrine\DBAL\Exception\NotNullConstraintViolationException;
 use Doctrine\DBAL\Exception\SchemaDoesNotExist;
+use Doctrine\DBAL\Exception\StatementTimeoutException;
 use Doctrine\DBAL\Exception\SyntaxErrorException;
 use Doctrine\DBAL\Exception\TableExistsException;
 use Doctrine\DBAL\Exception\TableNotFoundException;
@@ -77,6 +78,15 @@ final class ExceptionConverter implements ExceptionConverterInterface
 
             case '08006':
                 return new ConnectionException($exception, $query);
+
+            case '57014':
+                // Query cancellations are reported with the same SQLSTATE whether they are caused
+                // by statement_timeout or by a cancel request.
+                if (str_contains($exception->getMessage(), 'statement timeout')) {
+                    return new StatementTimeoutException($exception, $query);
+                }
+
+                break;
         }
 
         if (
