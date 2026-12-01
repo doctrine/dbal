@@ -313,6 +313,23 @@ class ExceptionTest extends FunctionalTestCase
         $this->connection->fetchOne('SELECT pg_sleep(1)');
     }
 
+    public function testStatementCanceledByRequest(): void
+    {
+        if (! $this->connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+            self::markTestSkipped('Restricted to PostgreSQL.');
+        }
+
+        try {
+            $this->connection->fetchOne('SELECT pg_cancel_backend(pg_backend_pid())');
+        } catch (Exception\DriverException $e) {
+            self::assertNotInstanceOf(Exception\StatementTimeoutException::class, $e);
+
+            return;
+        }
+
+        self::fail('The statement was not canceled.');
+    }
+
     private function createStatementTimeoutTable(): void
     {
         $table = Table::editor()
