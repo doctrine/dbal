@@ -163,6 +163,15 @@ final class DsnParserTest extends TestCase
                     'driver'   => 'mysqli',
                 ],
             ],
+            'query params with percent encoding' => [
+                'mysql://localhost/baz?unix_socket=%2Ftmp%2Fa%2Bb%26c%25d.sock',
+                [
+                    'host'        => 'localhost',
+                    'dbname'      => 'baz',
+                    'unix_socket' => '/tmp/a+b&c%d.sock',
+                    'driver'      => 'mysqli',
+                ],
+            ],
             'URL without scheme' => [
                 '//foo:bar@localhost/baz',
                 [
