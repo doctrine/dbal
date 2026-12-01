@@ -105,14 +105,17 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
             }
 
             foreach ($schemaTables as $unqualifiedName => $tableColumns) {
+                $indexes = UniqueConstraintIndexFilter::filter(
+                    $indexesByTable[$schemaNameKey][$unqualifiedName] ?? [],
+                    $uniqueConstraintsByTable[$schemaNameKey][$unqualifiedName] ?? [],
+                );
+
                 $editor = Table::editor()
                     ->setName(
                         OptionallyQualifiedName::quoted($unqualifiedName, $schemaName),
                     )
                     ->setColumns(...$tableColumns)
-                    ->setIndexes(
-                        ...$indexesByTable[$schemaNameKey][$unqualifiedName] ?? [],
-                    );
+                    ->setIndexes(...$indexes);
 
                 if (isset($primaryKeyConstraintsByTable[$schemaNameKey][$unqualifiedName])) {
                     $editor->setPrimaryKeyConstraint(
