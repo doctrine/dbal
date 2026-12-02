@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Doctrine\DBAL\Tests\Schema;
 
 use Closure;
+use Doctrine\DBAL\Schema\Exception\InvalidIndexDefinition;
 use Doctrine\DBAL\Schema\Exception\InvalidState;
 use Doctrine\DBAL\Schema\Index;
 use Doctrine\DBAL\Schema\Index\IndexedColumn;
@@ -12,6 +13,7 @@ use Doctrine\DBAL\Schema\Index\IndexType;
 use Doctrine\DBAL\Schema\Name\Identifier;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\ObjectOrigin;
+use Doctrine\DBAL\Schema\UniqueConstraint;
 use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -349,6 +351,25 @@ class IndexTest extends TestCase
         new Index('idx_user_name', ['user_id'], false, false, [$flag], ['where' => 'is_active = 1']);
     }
 
+    public function testDerivedIndexCannotHaveDerivedUniqueConstraintAttached(): void
+    {
+        $editor = Index::editor()
+            ->setUnquotedName('users_email_uq')
+            ->setType(IndexType::UNIQUE)
+            ->setUnquotedColumnNames('email')
+            ->setOrigin(ObjectOrigin::DERIVED)
+            ->setDerivedUniqueConstraint(
+                UniqueConstraint::editor()
+                    ->setUnquotedName('users_email_uq')
+                    ->setUnquotedColumnNames('email')
+                    ->create(),
+            );
+
+        $this->expectException(InvalidIndexDefinition::class);
+
+        $editor->create();
+    }
+
     public function testCreateDerivedIndexWithFlag(): void
     {
         $index = Index::editor()
@@ -375,6 +396,27 @@ class IndexTest extends TestCase
             ->create();
 
         self::assertSame(ObjectOrigin::DECLARED, $modify($index)->getOrigin());
+    }
+
+    /** @param Closure(Index): Index $modify */
+    #[DataProvider('derivedIndexModificationProvider')]
+    public function testModifyIndexWithDerivedUniqueConstraint(bool $isClustered, Closure $modify): void
+    {
+        $index = Index::editor()
+            ->setUnquotedName('users_email_uq')
+            ->setType(IndexType::UNIQUE)
+            ->setUnquotedColumnNames('email')
+            ->setIsClustered($isClustered)
+            ->setDerivedUniqueConstraint(
+                UniqueConstraint::editor()
+                    ->setUnquotedName('users_email_uq')
+                    ->setUnquotedColumnNames('email')
+                    ->setOrigin(ObjectOrigin::DERIVED)
+                    ->create(),
+            )
+            ->create();
+
+        self::assertNull($modify($index)->getDerivedUniqueConstraint());
     }
 
     /** @return iterable<string, array{bool, Closure(Index): Index}> */

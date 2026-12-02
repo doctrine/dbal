@@ -93,6 +93,7 @@ class Index extends AbstractNamedObject
         array $flags = [],
         private readonly array $options = [],
         private ObjectOrigin $origin = ObjectOrigin::DECLARED,
+        private ?UniqueConstraint $derivedUniqueConstraint = null,
     ) {
         parent::__construct($name ?? '');
 
@@ -357,6 +358,14 @@ class Index extends AbstractNamedObject
     }
 
     /**
+     * Returns the unique constraint that the database reports for this index, if introspection attached one.
+     */
+    public function getDerivedUniqueConstraint(): ?UniqueConstraint
+    {
+        return $this->derivedUniqueConstraint;
+    }
+
+    /**
      * Checks if this index exactly spans the given column names in the correct order.
      *
      * @internal
@@ -489,8 +498,9 @@ class Index extends AbstractNamedObject
 
         $this->validateFlags();
 
-        $this->type   = $this->inferType();
-        $this->origin = ObjectOrigin::DECLARED;
+        $this->type                    = $this->inferType();
+        $this->origin                  = ObjectOrigin::DECLARED;
+        $this->derivedUniqueConstraint = null;
 
         return $this;
     }
@@ -528,8 +538,9 @@ class Index extends AbstractNamedObject
 
         unset($this->_flags[strtolower($flag)]);
 
-        $this->type   = $this->inferType();
-        $this->origin = ObjectOrigin::DECLARED;
+        $this->type                    = $this->inferType();
+        $this->origin                  = ObjectOrigin::DECLARED;
+        $this->derivedUniqueConstraint = null;
     }
 
     /** @deprecated Use {@see getIndexedColumns()} and {@see getPredicate()} instead. */
