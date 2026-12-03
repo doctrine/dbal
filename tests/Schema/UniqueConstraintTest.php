@@ -6,6 +6,8 @@ namespace Doctrine\DBAL\Tests\Schema;
 
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Schema\Exception\InvalidUniqueConstraintDefinition;
+use Doctrine\DBAL\Schema\Index;
+use Doctrine\DBAL\Schema\Index\IndexType;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\ObjectOrigin;
 use Doctrine\DBAL\Schema\UniqueConstraint;
@@ -52,6 +54,25 @@ class UniqueConstraintTest extends TestCase
 
         /** @phpstan-ignore argument.type */
         new UniqueConstraint(null, [], false);
+    }
+
+    public function testDerivedConstraintCannotHaveBackingIndex(): void
+    {
+        $editor = UniqueConstraint::editor()
+            ->setUnquotedName('users_email_uq')
+            ->setUnquotedColumnNames('email')
+            ->setOrigin(ObjectOrigin::DERIVED)
+            ->setBackingIndex(
+                Index::editor()
+                    ->setUnquotedName('users_email_uq')
+                    ->setType(IndexType::UNIQUE)
+                    ->setUnquotedColumnNames('email')
+                    ->create(),
+            );
+
+        $this->expectException(InvalidUniqueConstraintDefinition::class);
+
+        $editor->create();
     }
 
     #[DataProvider('isClusteredProvider')]

@@ -7,7 +7,9 @@ namespace Doctrine\DBAL\Tests\Functional\Schema;
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Exception\TableExistsException;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
+use Doctrine\DBAL\Platforms\DB2Platform;
 use Doctrine\DBAL\Platforms\Exception\NotSupported;
+use Doctrine\DBAL\Platforms\OraclePlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\AbstractSchemaManager;
 use Doctrine\DBAL\Schema\Column;
@@ -16,6 +18,7 @@ use Doctrine\DBAL\Schema\Exception\InvalidName;
 use Doctrine\DBAL\Schema\Exception\UnsupportedName;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\Index;
+use Doctrine\DBAL\Schema\Index\IndexedColumn;
 use Doctrine\DBAL\Schema\Index\IndexType;
 use Doctrine\DBAL\Schema\IndexRename;
 use Doctrine\DBAL\Schema\Metadata\MetadataProvider;
@@ -1087,6 +1090,152 @@ final class SchemaManagerTest extends FunctionalTestCase
         );
 
         self::assertCount(1, [...array_values($declaredIndexes), ...array_values($declaredUniqueConstraints)]);
+    }
+
+    /** @param callable(self): Table $introspect */
+    #[DataProvider('tableIntrospectionScopeProvider')]
+    public function testUniqueConstraintReferencesItsBackingIndex(callable $introspect): void
+    {
+        $this->skipUnlessUniqueConstraintIndexIsReportedAsDerived();
+
+        $this->dropTableIfExists('users');
+        $this->schemaManager->createTable($this->declareTableWithEmailUniqueConstraint());
+
+        $table = $introspect($this);
+
+        $backingIndex = $table->getUniqueConstraint('users_email_uq')->getBackingIndex();
+        self::assertNotNull($backingIndex);
+
+        self::assertSame(ObjectOrigin::DERIVED, $backingIndex->getOrigin());
+        $this->assertIndexedColumnListEquals([
+            new IndexedColumn(UnqualifiedName::unquoted('email'), null),
+        ], $backingIndex->getIndexedColumns());
+    }
+
+    /** @param callable(self): Table $introspect */
+    #[DataProvider('tableIntrospectionScopeProvider')]
+    public function testUniqueIndexReferencesItsDerivedUniqueConstraint(callable $introspect): void
+    {
+        if (! $this->connection->getDatabasePlatform() instanceof AbstractMySQLPlatform) {
+            self::markTestSkipped('Only MySQL and MariaDB report a unique index as a unique constraint.');
+        }
+
+        $this->dropTableIfExists('users');
+        $this->schemaManager->createTable($this->declareTableWithEmailUniqueConstraint());
+
+        $table = $introspect($this);
+
+        self::assertSame(
+            $table->getUniqueConstraint('users_email_uq'),
+            $table->getIndex('users_email_uq')->getDerivedUniqueConstraint(),
+        );
+    }
+
+    /** @return iterable<string, array{callable(self): Table}> */
+    public static function tableIntrospectionScopeProvider(): iterable
+    {
+        yield 'one table' => [
+            static fn (self $test): Table => $test->schemaManager->introspectTableByUnquotedName('users'),
+        ];
+
+        yield 'all tables' => [
+            static function (self $test): Table {
+                $table = $test->findTable(
+                    $test->schemaManager->introspectTables(),
+                    OptionallyQualifiedName::unquoted('users'),
+                );
+                self::assertNotNull($table);
+
+                return $table;
+            },
+        ];
+    }
+
+    public function testIntrospectedIndexesDoNotIncludePrimaryKeyIndex(): void
+    {
+        $this->createTableWithCompositePrimaryKey();
+
+        self::assertSame([], $this->schemaManager->introspectTableIndexesByUnquotedName('users'));
+    }
+
+    /** @param callable(self): Table $introspect */
+    #[DataProvider('tableIntrospectionScopeProvider')]
+    public function testPrimaryKeyReferencesItsBackingIndex(callable $introspect): void
+    {
+        $this->createTableWithCompositePrimaryKey();
+
+        $table = $introspect($this);
+
+        $primaryKeyConstraint = $table->getPrimaryKeyConstraint();
+        self::assertNotNull($primaryKeyConstraint);
+
+        $backingIndex = $primaryKeyConstraint->getBackingIndex();
+        self::assertNotNull($backingIndex);
+
+        self::assertSame(ObjectOrigin::DERIVED, $backingIndex->getOrigin());
+        $this->assertIndexedColumnListEquals([
+            new IndexedColumn(UnqualifiedName::unquoted('id'), null),
+            new IndexedColumn(UnqualifiedName::unquoted('code'), null),
+        ], $backingIndex->getIndexedColumns());
+    }
+
+    private function createTableWithCompositePrimaryKey(): void
+    {
+        $this->dropAndCreateTable(
+            Table::editor()
+                ->setUnquotedName('users')
+                ->setColumns(
+                    Column::editor()
+                        ->setUnquotedName('id')
+                        ->setTypeName(Types::INTEGER)
+                        ->create(),
+                    Column::editor()
+                        ->setUnquotedName('code')
+                        ->setTypeName(Types::STRING)
+                        ->setLength(16)
+                        ->create(),
+                )
+                ->setPrimaryKeyConstraint(
+                    PrimaryKeyConstraint::editor()
+                        ->setUnquotedColumnNames('id', 'code')
+                        ->create(),
+                )
+                ->create(),
+        );
+    }
+
+    public function testUniqueConstraintReferencesAdoptedIndex(): void
+    {
+        $platform = $this->connection->getDatabasePlatform();
+
+        if (! $platform instanceof OraclePlatform && ! $platform instanceof DB2Platform) {
+            self::markTestSkipped('Only Oracle and Db2 let a constraint adopt an existing index.');
+        }
+
+        $this->dropTableIfExists('accounts');
+
+        $this->schemaManager->createTable(
+            Table::editor()
+                ->setUnquotedName('accounts')
+                ->setColumns(
+                    Column::editor()
+                        ->setUnquotedName('email')
+                        ->setTypeName(Types::STRING)
+                        ->setLength(64)
+                        ->create(),
+                )
+                ->create(),
+        );
+
+        $this->connection->executeStatement('CREATE UNIQUE INDEX accounts_email_idx ON accounts (email)');
+        $this->connection->executeStatement('ALTER TABLE accounts ADD CONSTRAINT accounts_email_uq UNIQUE (email)');
+
+        $table = $this->schemaManager->introspectTableByUnquotedName('accounts');
+
+        self::assertSame(
+            $table->getIndex('accounts_email_idx'),
+            $table->getUniqueConstraint('accounts_email_uq')->getBackingIndex(),
+        );
     }
 
     public function testRecreateIntrospectedTableWithUniqueConstraint(): void

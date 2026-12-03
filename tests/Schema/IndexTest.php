@@ -11,6 +11,7 @@ use Doctrine\DBAL\Schema\Index\IndexType;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\Name\UnquotedIdentifierFolding;
 use Doctrine\DBAL\Schema\ObjectOrigin;
+use Doctrine\DBAL\Schema\UniqueConstraint;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -254,6 +255,25 @@ class IndexTest extends TestCase
                 ->setPredicate('is_active = 1')
                 ->create(),
         ];
+    }
+
+    public function testDerivedIndexCannotHaveDerivedUniqueConstraintAttached(): void
+    {
+        $editor = Index::editor()
+            ->setUnquotedName('users_email_uq')
+            ->setType(IndexType::UNIQUE)
+            ->setUnquotedColumnNames('email')
+            ->setOrigin(ObjectOrigin::DERIVED)
+            ->setDerivedUniqueConstraint(
+                UniqueConstraint::editor()
+                    ->setUnquotedName('users_email_uq')
+                    ->setUnquotedColumnNames('email')
+                    ->create(),
+            );
+
+        $this->expectException(InvalidIndexDefinition::class);
+
+        $editor->create();
     }
 
     public function testCreateDerivedIndex(): void

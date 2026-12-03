@@ -552,6 +552,12 @@ all drivers and middleware.
 
 # Upgrade to 4.7
 
+## Deprecated not passing `$backingIndexName` to the constraint metadata row constructors
+
+Not passing `$backingIndexName` to the constructors of `Doctrine\DBAL\Schema\Metadata\PrimaryKeyConstraintColumnRow`
+and `Doctrine\DBAL\Schema\Metadata\UniqueConstraintColumnMetadataRow` is deprecated. Pass the name of the index that
+backs the constraint, or `null` if the database doesn't report one. The argument will become required in DBAL 5.0.
+
 ## Deprecated not passing `$origin` to the metadata row constructors
 
 Not passing `$origin` to the constructors of `Doctrine\DBAL\Schema\Metadata\IndexColumnMetadataRow` and

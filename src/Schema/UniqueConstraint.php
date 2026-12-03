@@ -32,6 +32,7 @@ final readonly class UniqueConstraint implements OptionallyNamedObject
         private array $columnNames,
         private bool $isClustered,
         private ObjectOrigin $origin = ObjectOrigin::DECLARED,
+        private ?Index $backingIndex = null,
     ) {
         if (count($columnNames) < 1) {
             throw InvalidUniqueConstraintDefinition::columnNamesAreNotSet($name);
@@ -65,6 +66,14 @@ final readonly class UniqueConstraint implements OptionallyNamedObject
     public function getOrigin(): ObjectOrigin
     {
         return $this->origin;
+    }
+
+    /**
+     * Returns the index that backs this constraint, if introspection reported one.
+     */
+    public function getBackingIndex(): ?Index
+    {
+        return $this->backingIndex;
     }
 
     /**

@@ -319,12 +319,13 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
             SELECT t.name,
                    i.name,
                    i."unique",
-                   c.name
+                   c.name,
+                   i.origin
             FROM sqlite_master t
                      JOIN pragma_index_list(t.name) i
                      JOIN pragma_index_info(i.name) c
             WHERE %s
-              AND i.name NOT LIKE 'sqlite_%%'
+              AND (i.name NOT LIKE 'sqlite_%%' OR i.origin = 'pk')
             ORDER BY t.name,
                      i.name,
                      c.seqno
@@ -333,6 +334,12 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
         );
 
         foreach ($this->connection->iterateNumeric($sql, $params) as $row) {
+            if ($row[4] === 'pk') {
+                $origin = ObjectOrigin::DERIVED;
+            } else {
+                $origin = ObjectOrigin::DECLARED;
+            }
+
             yield new IndexColumnMetadataRow(
                 schemaName: null,
                 tableName: $row[0],
@@ -342,7 +349,7 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
                 predicate: null,
                 columnName: $row[3],
                 columnLength: null,
-                origin: ObjectOrigin::DECLARED,
+                origin: $origin,
             );
         }
     }
@@ -367,6 +374,7 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
 
     /**
      * @link https://www.sqlite.org/pragma.html#pragma_table_info
+     * @link https://www.sqlite.org/pragma.html#pragma_index_list
      *
      * @return iterable<PrimaryKeyConstraintColumnRow>
      *
@@ -379,9 +387,12 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
         $sql = sprintf(
             <<<'SQL'
             SELECT t.name,
-                   c.name
+                   c.name,
+                   i.name
             FROM sqlite_master t
                      JOIN pragma_table_info(t.name) c
+                     LEFT JOIN pragma_index_list(t.name) i
+                               ON i.origin = 'pk'
             WHERE %s
               AND c.pk > 0
             ORDER BY t.name,
@@ -397,6 +408,7 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
                 constraintName: null,
                 isClustered: true,
                 columnName: $row[1],
+                backingIndexName: $row[2],
             );
         }
     }
@@ -469,6 +481,7 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
                 columnName: $row[2],
                 isClustered: false,
                 origin: ObjectOrigin::DECLARED,
+                backingIndexName: null,
             );
         }
     }

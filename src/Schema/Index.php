@@ -32,6 +32,7 @@ final readonly class Index implements NamedObject
         private bool $isClustered,
         private ?string $predicate,
         private ObjectOrigin $origin = ObjectOrigin::DECLARED,
+        private ?UniqueConstraint $derivedUniqueConstraint = null,
     ) {
         if (count($columns) < 1) {
             throw InvalidIndexDefinition::columnsNotSet($name);
@@ -114,6 +115,14 @@ final readonly class Index implements NamedObject
     public function getPredicate(): ?string
     {
         return $this->predicate;
+    }
+
+    /**
+     * Returns the unique constraint that the database reports for this index, if introspection attached one.
+     */
+    public function getDerivedUniqueConstraint(): ?UniqueConstraint
+    {
+        return $this->derivedUniqueConstraint;
     }
 
     /**
