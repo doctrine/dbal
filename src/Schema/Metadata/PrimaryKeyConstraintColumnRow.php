@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Doctrine\DBAL\Schema\Metadata;
 
-use Doctrine\Deprecations\Deprecation;
-
-use function func_num_args;
-
 /**
  * A row of metadata describing a primary key constraint column.
  */
@@ -26,16 +22,8 @@ final readonly class PrimaryKeyConstraintColumnRow
         private ?string $constraintName,
         private bool $isClustered,
         private string $columnName,
-        private ?string $backingIndexName = null,
+        private ?string $backingIndexName,
     ) {
-        if (func_num_args() < 6) {
-            Deprecation::trigger(
-                'doctrine/dbal',
-                'https://github.com/doctrine/dbal/pull/7658',
-                'Not passing $backingIndexName to %s() is deprecated.',
-                __METHOD__,
-            );
-        }
     }
 
     /** @return ?non-empty-string */

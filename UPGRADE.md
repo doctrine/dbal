@@ -8,6 +8,11 @@ awareness about deprecated code.
 
 # Upgrade to 5.0
 
+## BC BREAK: `$backingIndexName` is required in the constraint metadata row constructors
+
+The `$backingIndexName` parameter of the `Doctrine\DBAL\Schema\Metadata\PrimaryKeyConstraintColumnRow` and
+`Doctrine\DBAL\Schema\Metadata\UniqueConstraintColumnMetadataRow` constructors is now required.
+
 ## BC BREAK: `$origin` is required in the metadata row constructors
 
 The `$origin` parameter of the `Doctrine\DBAL\Schema\Metadata\IndexColumnMetadataRow` and

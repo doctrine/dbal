@@ -6,9 +6,6 @@ namespace Doctrine\DBAL\Schema\Metadata;
 
 use Doctrine\DBAL\Exception\InvalidArgumentException;
 use Doctrine\DBAL\Schema\ObjectOrigin;
-use Doctrine\Deprecations\Deprecation;
-
-use function func_num_args;
 
 /**
  * A row of metadata describing a unique constraint column.
@@ -38,17 +35,8 @@ final readonly class UniqueConstraintColumnMetadataRow
         private string $columnName,
         private bool $isClustered,
         private ObjectOrigin $origin,
-        private ?string $backingIndexName = null,
+        private ?string $backingIndexName,
     ) {
-        if (func_num_args() < 8) {
-            Deprecation::trigger(
-                'doctrine/dbal',
-                'https://github.com/doctrine/dbal/pull/7658',
-                'Not passing $backingIndexName to %s() is deprecated.',
-                __METHOD__,
-            );
-        }
-
         if ($id !== null) {
             $this->id = $id;
         } elseif ($name !== null) {
