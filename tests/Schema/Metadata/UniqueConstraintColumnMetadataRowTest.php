@@ -27,6 +27,7 @@ class UniqueConstraintColumnMetadataRowTest extends TestCase
             columnName: 'user_id',
             isClustered: false,
             origin: ObjectOrigin::DECLARED,
+            backingIndexName: null,
         );
     }
 
@@ -69,6 +70,21 @@ class UniqueConstraintColumnMetadataRowTest extends TestCase
             columnName: 'user_id',
             /** @phpstan-ignore argument.type */
             isClustered: null,
+        );
+    }
+
+    public function testCreateWithoutBackingIndexName(): void
+    {
+        $this->expectDeprecationWithIdentifier('https://github.com/doctrine/dbal/pull/7658');
+
+        new UniqueConstraintColumnMetadataRow(
+            schemaName: null,
+            tableName: 'orders',
+            id: null,
+            name: 'orders_user_id_uq',
+            columnName: 'user_id',
+            isClustered: false,
+            origin: ObjectOrigin::DECLARED,
         );
     }
 }
