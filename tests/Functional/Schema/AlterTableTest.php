@@ -11,6 +11,7 @@ use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ColumnEditor;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\Index;
+use Doctrine\DBAL\Schema\Index\IndexType;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Schema\TableEditor;
@@ -285,6 +286,44 @@ class AlterTableTest extends FunctionalTestCase
                 ->addPrimaryKeyConstraint(
                     PrimaryKeyConstraint::editor()
                         ->setUnquotedColumnNames('id1', 'id2')
+                        ->create(),
+                );
+        });
+    }
+
+    public function testReplacePrimaryKeyWithUniqueIndexOfSameName(): void
+    {
+        $platform = $this->connection->getDatabasePlatform();
+
+        if ($platform instanceof AbstractMySQLPlatform || $platform instanceof SQLitePlatform) {
+            self::markTestSkipped(
+                'The current database platform does not support named primary key constraints.',
+            );
+        }
+
+        $table = Table::editor()
+            ->setUnquotedName('alter_pk')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedName('alter_pk_id')
+                    ->setUnquotedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $this->testMigration($table, static function (TableEditor $editor): void {
+            $editor->dropPrimaryKeyConstraint()
+                ->addIndex(
+                    Index::editor()
+                        ->setUnquotedName('alter_pk_id')
+                        ->setType(IndexType::UNIQUE)
+                        ->setUnquotedColumnNames('id')
                         ->create(),
                 );
         });
