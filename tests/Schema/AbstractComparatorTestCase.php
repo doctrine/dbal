@@ -567,6 +567,41 @@ abstract class AbstractComparatorTestCase extends TestCase
         );
     }
 
+    public function testDropPrimaryKeyConstraintBackedByDeclaredIndex(): void
+    {
+        $index = Index::editor()
+            ->setUnquotedName('foo_id_idx')
+            ->setUnquotedColumnNames('id')
+            ->create();
+
+        $oldTable = Table::editor()
+            ->setUnquotedName('foo')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setIndexes($index)
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedName('foo_pk')
+                    ->setUnquotedColumnNames('id')
+                    ->setBackingIndex($index)
+                    ->create(),
+            )
+            ->create();
+
+        $newTable = $oldTable->edit()
+            ->dropPrimaryKeyConstraint()
+            ->create();
+
+        self::assertEquals(
+            new TableDiff($oldTable, droppedPrimaryKeyConstraint: $oldTable->getPrimaryKeyConstraint()),
+            $this->comparator->compareTables($oldTable, $newTable),
+        );
+    }
+
     public function testRenamedForeignKeyIsDroppedAndAddedBack(): void
     {
         $tableDiff = $this->comparator->compareTables(
