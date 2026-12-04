@@ -70,4 +70,12 @@ final class InvalidIndexDefinition extends LogicException implements SchemaExcep
     {
         return new self(sprintf('Index %s has empty predicate.', $name->toString()));
     }
+
+    public static function fromDerivedIndexWithDerivedUniqueConstraint(UnqualifiedName $name): self
+    {
+        return new self(sprintf(
+            'Index %s is derived and cannot hold a derived unique constraint.',
+            $name->toString(),
+        ));
+    }
 }

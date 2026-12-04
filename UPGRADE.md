@@ -8,6 +8,33 @@ awareness about deprecated code.
 
 # Upgrade to 5.0
 
+## BC BREAK: The comparator compares unique constraints
+
+`Comparator::compareTables()` now reports the unique constraints to add and drop, which
+`TableDiff::getAddedUniqueConstraints()` and `TableDiff::getDroppedUniqueConstraintNames()` return. Dropping one that
+has no name raises `Doctrine\DBAL\Schema\Exception\UnspecifiedConstraintName`. On SQLite, that includes a unique
+constraint declared without a name in the database.
+
+## BC BREAK: Introspection reports the indexes that back primary keys
+
+`AbstractSchemaManager::introspectTableIndexes()` and `Table::getIndexes()` on an introspected table now return the
+index that the database created to back the table's primary key. On SQLite, they also return the indexes that it
+created to back unique constraints. `Index::getOrigin()` returns `ObjectOrigin::DERIVED` for such an index.
+
+On Oracle and IBM Db2, they also return an index that was created separately and then used to back the primary
+key. `Index::getOrigin()` returns `ObjectOrigin::DECLARED` for such an index.
+
+## BC BREAK: No index is created for a foreign key constraint
+
+Declaring a foreign key constraint no longer adds an index over its referencing columns. On every platform except
+MySQL and MariaDB, the next schema migration drops the indexes earlier versions created this way. To keep one, declare
+it explicitly.
+
+## BC BREAK: `$backingIndexName` is required in the constraint metadata row constructors
+
+The `$backingIndexName` parameter of the `Doctrine\DBAL\Schema\Metadata\PrimaryKeyConstraintColumnRow` and
+`Doctrine\DBAL\Schema\Metadata\UniqueConstraintColumnMetadataRow` constructors is now required.
+
 ## BC BREAK: `$origin` is required in the metadata row constructors
 
 The `$origin` parameter of the `Doctrine\DBAL\Schema\Metadata\IndexColumnMetadataRow` and
@@ -315,10 +342,7 @@ The following conflicting index configurations are no longer allowed:
 
 ## BC BREAK: Changes in features related to primary key constraints
 
-1. The `Index` class can no longer represent a primary key constraint. As a result:
-    1. The `Table::getIndexes()` and `AbstractSchemaManager::listTableIndexes()` methods no longer return the index that  
-       backs the primary key constraint.
-    2. The index that backs the primary key constraint is no longer considered during implicit index management.
+1. The `Index` class can no longer represent a primary key constraint.
 2. The `Table::getPrimaryKey()` and `Table::setPrimaryKey()` methods have been removed.
 3. The `Table::renameIndex()` method can no longer be used to rename a primary key constraint.
 4. The `AbstractPlatform::getCreatePrimaryKeySQL()` method has been removed.
@@ -551,6 +575,12 @@ all drivers and middleware.
 * Upgrade to SQL Server 2019 or later.
 
 # Upgrade to 4.7
+
+## Deprecated not passing `$backingIndexName` to the constraint metadata row constructors
+
+Not passing `$backingIndexName` to the constructors of `Doctrine\DBAL\Schema\Metadata\PrimaryKeyConstraintColumnRow`
+and `Doctrine\DBAL\Schema\Metadata\UniqueConstraintColumnMetadataRow` is deprecated. Pass the name of the index that
+backs the constraint, or `null` if the database doesn't report one. The argument will become required in DBAL 5.0.
 
 ## Deprecated not passing `$origin` to the metadata row constructors
 

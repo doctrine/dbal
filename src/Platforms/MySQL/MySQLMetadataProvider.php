@@ -410,7 +410,6 @@ final readonly class MySQLMetadataProvider implements MetadataProvider
                    SUB_PART
             FROM information_schema.STATISTICS
             WHERE %s
-              AND INDEX_NAME != 'PRIMARY'
             ORDER BY TABLE_NAME,
                 INDEX_NAME,
                 SEQ_IN_INDEX
@@ -419,6 +418,12 @@ final readonly class MySQLMetadataProvider implements MetadataProvider
         );
 
         foreach ($this->connection->iterateNumeric($sql, $params) as $row) {
+            if ($row[1] === 'PRIMARY') {
+                $origin = ObjectOrigin::DERIVED;
+            } else {
+                $origin = ObjectOrigin::DECLARED;
+            }
+
             if ($row[5] !== null) {
                 $length = (int) $row[5];
                 assert($length > 0);
@@ -449,7 +454,7 @@ final readonly class MySQLMetadataProvider implements MetadataProvider
                 predicate: null,
                 columnName: $row[4],
                 columnLength: $length,
-                origin: ObjectOrigin::DECLARED,
+                origin: $origin,
             );
         }
     }
@@ -519,6 +524,7 @@ final readonly class MySQLMetadataProvider implements MetadataProvider
                 constraintName: $row[1],
                 isClustered: true,
                 columnName: $row[2],
+                backingIndexName: $row[1],
             );
         }
     }
@@ -587,6 +593,7 @@ final readonly class MySQLMetadataProvider implements MetadataProvider
                 columnName: $row[2],
                 isClustered: false,
                 origin: ObjectOrigin::DERIVED,
+                backingIndexName: $row[1],
             );
         }
     }

@@ -11,6 +11,7 @@ use Doctrine\DBAL\Schema\Index\IndexType;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\Name\UnquotedIdentifierFolding;
 use Doctrine\DBAL\Schema\ObjectOrigin;
+use Doctrine\DBAL\Schema\UniqueConstraint;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -47,6 +48,14 @@ class IndexTest extends TestCase
             ->setUnquotedColumnNames('USER_ID')
             ->create();
 
+        $otherColumnIndex = $regularIndex->edit()
+            ->setUnquotedColumnNames('account_id')
+            ->create();
+
+        $twoColumnIndex = $regularIndex->edit()
+            ->setUnquotedColumnNames('user_id', 'account_id')
+            ->create();
+
         yield 'regular-by-regular' => [$regularIndex, $regularIndex, true];
         yield 'regular-by-unique' => [$regularIndex, $uniqueIndex, true];
         yield 'unique-by-regular' => [$uniqueIndex, $regularIndex, false];
@@ -57,6 +66,9 @@ class IndexTest extends TestCase
         yield 'partial-by-partial' => [$regularIndex, $upperCaseIndex, true];
 
         yield 'upper-case-by-lower-case' => [$upperCaseIndex, $regularIndex, true];
+
+        yield 'different-column' => [$regularIndex, $otherColumnIndex, false];
+        yield 'different-column-count' => [$regularIndex, $twoColumnIndex, false];
     }
 
     /**
@@ -254,6 +266,25 @@ class IndexTest extends TestCase
                 ->setPredicate('is_active = 1')
                 ->create(),
         ];
+    }
+
+    public function testDerivedIndexCannotHaveDerivedUniqueConstraintAttached(): void
+    {
+        $editor = Index::editor()
+            ->setUnquotedName('users_email_uq')
+            ->setType(IndexType::UNIQUE)
+            ->setUnquotedColumnNames('email')
+            ->setOrigin(ObjectOrigin::DERIVED)
+            ->setDerivedUniqueConstraint(
+                UniqueConstraint::editor()
+                    ->setUnquotedName('users_email_uq')
+                    ->setUnquotedColumnNames('email')
+                    ->create(),
+            );
+
+        $this->expectException(InvalidIndexDefinition::class);
+
+        $editor->create();
     }
 
     public function testCreateDerivedIndex(): void
