@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace Doctrine\DBAL\Tests;
 
+use BadMethodCallException;
+use Closure;
 use Doctrine\DBAL\Cache\QueryCacheProfile;
 use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\DBAL\Driver;
+use Doctrine\DBAL\Driver\API\ExceptionConverter;
 use Doctrine\DBAL\Driver\Connection as DriverConnection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception;
+use Doctrine\DBAL\Exception\DeadlockRolledBackTransaction;
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
+use Doctrine\DBAL\Query;
 use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Schema\AbstractSchemaManager;
 use Doctrine\DBAL\Schema\SchemaManagerFactory;
@@ -26,6 +32,10 @@ use PHPUnit\Framework\TestCase;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use RuntimeException;
+use WeakReference;
+
+use function array_shift;
+use function gc_collect_cycles;
 
 /**
  * @phpstan-import-type Params from DriverManager
@@ -755,5 +765,272 @@ class ConnectionTest extends TestCase
         $this->expectExceptionMessage('Rollback got triggered');
         $connection->transactional(static function (): void {
         });
+    }
+
+    /** @param Closure(Connection): void $nestedTransaction */
+    #[DataProvider('savepointDeadlockProvider')]
+    public function testDeadlockOnSavepoint(string $deadlockingStatement, Closure $nestedTransaction): void
+    {
+        $driverConnection = self::createStub(DriverConnection::class);
+        $driverConnection->method('exec')
+            ->willReturnCallback(static function (string $sql) use ($deadlockingStatement): int {
+                if ($sql === $deadlockingStatement) {
+                    throw self::createStub(Driver\Exception::class);
+                }
+
+                return 0;
+            });
+
+        $connection = new Connection([], self::createDriverReportingDeadlocks($driverConnection));
+        $connection->beginTransaction();
+
+        $this->expectException(DeadlockRolledBackTransaction::class);
+
+        try {
+            $nestedTransaction($connection);
+        } finally {
+            self::assertSame(1, $connection->getTransactionNestingLevel());
+        }
+    }
+
+    /** @return iterable<string, array{string, Closure(Connection): void}> */
+    public static function savepointDeadlockProvider(): iterable
+    {
+        yield 'creating the savepoint' => [
+            'SAVEPOINT',
+            static function (Connection $connection): void {
+                $connection->beginTransaction();
+            },
+        ];
+
+        yield 'rolling back to the savepoint' => [
+            'ROLLBACK TO SAVEPOINT',
+            static function (Connection $connection): void {
+                $connection->beginTransaction();
+                $connection->rollBack();
+            },
+        ];
+    }
+
+    public function testDeadlockOnCommit(): void
+    {
+        $driverConnection = $this->createMock(DriverConnection::class);
+        $driverConnection->expects(self::once())
+            ->method('beginTransaction');
+        $driverConnection->method('commit')
+            ->willThrowException(self::createStub(Driver\Exception::class));
+        $driverConnection->expects(self::once())
+            ->method('rollBack');
+
+        $connection = new Connection([], self::createDriverReportingDeadlocks($driverConnection));
+        $connection->beginTransaction();
+
+        $this->expectException(DeadlockRolledBackTransaction::class);
+
+        try {
+            $connection->commit();
+        } finally {
+            self::assertFalse($connection->isTransactionActive());
+        }
+    }
+
+    public function testDeadlockWithFailingTransactionReplacement(): void
+    {
+        $driverConnection = self::createStub(DriverConnection::class);
+        $driverConnection->method('exec')
+            ->willThrowException(self::createStub(Driver\Exception::class));
+        $driverConnection->method('rollBack')
+            ->willThrowException(self::createStub(Driver\Exception::class));
+        $driverConnection->method('beginTransaction')
+            ->willReturnOnConsecutiveCalls(null, self::throwException(new BadMethodCallException()));
+
+        $connection = new Connection([], self::createDriverReportingDeadlocks($driverConnection));
+        $connection->beginTransaction();
+
+        $this->expectException(DeadlockRolledBackTransaction::class);
+
+        $connection->executeStatement('UPDATE deadlock_test SET val = 1');
+    }
+
+    public function testRollbackFailureAfterDeadlock(): void
+    {
+        $driverConnection = self::createStub(DriverConnection::class);
+        $driverConnection->method('exec')
+            ->willThrowException(self::createStub(Driver\Exception::class));
+        $driverConnection->method('rollBack')
+            ->willReturnOnConsecutiveCalls(null, self::throwException(self::createStub(Driver\Exception::class)));
+
+        $connection = new Connection([], self::createDriverReportingDeadlocks($driverConnection));
+        $connection->beginTransaction();
+
+        try {
+            $connection->executeStatement('UPDATE deadlock_test SET val = 1');
+        } catch (DeadlockRolledBackTransaction) {
+        }
+
+        $connection->rollBack();
+
+        self::assertFalse($connection->isConnected());
+    }
+
+    public function testCloseWhileStatementAndResultAreInUse(): void
+    {
+        $driverConnection          = self::createStub(DriverConnection::class);
+        $driverConnectionReference = WeakReference::create($driverConnection);
+
+        $connection = new Connection([], self::createDriverReportingErrors($driverConnection));
+        unset($driverConnection);
+
+        $statement = $connection->prepare('SELECT 1');
+        $result    = $connection->executeQuery('SELECT 1');
+        $connection->close();
+
+        self::assertNull($driverConnectionReference->get());
+
+        unset($statement, $result);
+    }
+
+    /** @param Closure(Connection): (Closure(): mixed) $open */
+    #[DataProvider('closedConnectionDeadlockProvider')]
+    public function testDeadlockOnClosedConnection(Closure $open): void
+    {
+        $driverResult = self::createStub(Driver\Result::class);
+        $driverResult->method('fetchAssociative')
+            ->willThrowException(self::createStub(Driver\Exception::class));
+
+        $driverStatement = self::createStub(Driver\Statement::class);
+        $driverStatement->method('execute')
+            ->willThrowException(self::createStub(Driver\Exception::class));
+
+        $closedConnection = self::createStub(DriverConnection::class);
+        $closedConnection->method('prepare')
+            ->willReturn($driverStatement);
+        $closedConnection->method('query')
+            ->willReturn($driverResult);
+
+        $currentConnection = $this->createMock(DriverConnection::class);
+        $currentConnection->expects(self::never())
+            ->method('rollBack');
+
+        $connection = new Connection([], self::createDriverReportingDeadlocks($closedConnection, $currentConnection));
+        unset($closedConnection);
+
+        $use = $open($connection);
+        $connection->close();
+        // Recorded calls reference the test double, so only the cycle collector frees it.
+        gc_collect_cycles();
+        $connection->beginTransaction();
+
+        $this->expectException(DeadlockRolledBackTransaction::class);
+
+        try {
+            $use();
+        } finally {
+            self::assertFalse($connection->isRollbackOnly());
+        }
+    }
+
+    /** @return iterable<string, array{Closure(Connection): (Closure(): mixed)}> */
+    public static function closedConnectionDeadlockProvider(): iterable
+    {
+        yield 'statement' => [
+            static function (Connection $connection): Closure {
+                $statement = $connection->prepare('UPDATE deadlock_test SET val = 1');
+
+                return static fn (): int|string => $statement->executeStatement();
+            },
+        ];
+
+        yield 'result' => [
+            static function (Connection $connection): Closure {
+                $result = $connection->executeQuery('SELECT val FROM deadlock_test');
+
+                return static fn (): mixed => $result->fetchAssociative();
+            },
+        ];
+    }
+
+    public function testBeginTransactionFailure(): void
+    {
+        $driverConnection = self::createStub(DriverConnection::class);
+        $driverConnection->method('beginTransaction')
+            ->willThrowException(self::createStub(Driver\Exception::class));
+
+        $connection = new Connection([], self::createDriverReportingErrors($driverConnection));
+
+        $this->expectException(DriverException::class);
+
+        try {
+            $connection->beginTransaction();
+        } finally {
+            self::assertFalse($connection->isTransactionActive());
+        }
+    }
+
+    public function testTransactionalWithCommitFailure(): void
+    {
+        $driverConnection = $this->createMock(DriverConnection::class);
+        $driverConnection->method('commit')
+            ->willThrowException(self::createStub(Driver\Exception::class));
+        $driverConnection->expects(self::once())
+            ->method('rollBack');
+
+        $connection = new Connection([], self::createDriverReportingErrors($driverConnection));
+
+        $this->expectException(DriverException::class);
+
+        $connection->transactional(static function (): void {
+        });
+    }
+
+    private static function createDriverReportingDeadlocks(DriverConnection ...$connections): Driver
+    {
+        return self::createDriver(
+            static function (Driver\Exception $exception, ?Query $query): DriverException {
+                return new DeadlockRolledBackTransaction($exception, $query);
+            },
+            ...$connections,
+        );
+    }
+
+    private static function createDriverReportingErrors(DriverConnection $connection): Driver
+    {
+        return self::createDriver(
+            static function (Driver\Exception $exception, ?Query $query): DriverException {
+                return new DriverException($exception, $query);
+            },
+            $connection,
+        );
+    }
+
+    /** @param Closure(Driver\Exception, ?Query): DriverException $convert */
+    private static function createDriver(Closure $convert, DriverConnection ...$connections): Driver
+    {
+        $platform = self::createStub(AbstractPlatform::class);
+        $platform->method('supportsSavepoints')
+            ->willReturn(true);
+        $platform->method('createSavePoint')
+            ->willReturn('SAVEPOINT');
+        $platform->method('rollbackSavePoint')
+            ->willReturn('ROLLBACK TO SAVEPOINT');
+
+        $exceptionConverter = self::createStub(ExceptionConverter::class);
+        $exceptionConverter->method('convert')
+            ->willReturnCallback($convert);
+
+        $driver = self::createStub(Driver::class);
+        $driver->method('connect')
+            ->willReturnCallback(static function () use (&$connections): DriverConnection {
+                $connection = array_shift($connections);
+                self::assertNotNull($connection);
+
+                return $connection;
+            });
+        $driver->method('getDatabasePlatform')
+            ->willReturn($platform);
+        $driver->method('getExceptionConverter')
+            ->willReturn($exceptionConverter);
+
+        return $driver;
     }
 }

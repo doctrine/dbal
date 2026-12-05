@@ -14,16 +14,14 @@ use Doctrine\DBAL\Driver\API\ExceptionConverter;
 use Doctrine\DBAL\Driver\Connection as DriverConnection;
 use Doctrine\DBAL\Driver\Exception as TheDriverException;
 use Doctrine\DBAL\Driver\Statement as DriverStatement;
+use Doctrine\DBAL\Exception\CommitFailedAfterDeadlock;
 use Doctrine\DBAL\Exception\CommitFailedRollbackOnly;
 use Doctrine\DBAL\Exception\ConnectionLost;
-use Doctrine\DBAL\Exception\DeadlockException;
+use Doctrine\DBAL\Exception\DeadlockRolledBackTransaction;
 use Doctrine\DBAL\Exception\DriverException;
-use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\NoActiveTransaction;
 use Doctrine\DBAL\Exception\ParseError;
 use Doctrine\DBAL\Exception\SavepointsNotSupported;
-use Doctrine\DBAL\Exception\TransactionRolledBack;
-use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Query\Expression\ExpressionBuilder;
 use Doctrine\DBAL\Query\QueryBuilder;
@@ -37,6 +35,7 @@ use InvalidArgumentException;
 use SensitiveParameter;
 use Throwable;
 use Traversable;
+use WeakReference;
 
 use function array_key_exists;
 use function array_merge;
@@ -46,6 +45,7 @@ use function is_array;
 use function is_int;
 use function is_string;
 use function key;
+use function min;
 use function sprintf;
 
 /**
@@ -104,6 +104,16 @@ class Connection implements ServerVersionProvider
      * Flag that indicates whether the current transaction is marked for rollback only.
      */
     private bool $isRollbackOnly = false;
+
+    /**
+     * The deadlock after which the database has rolled back the current transaction, including its savepoints.
+     */
+    private ?DeadlockRolledBackTransaction $deadlock = null;
+
+    /**
+     * Nesting level up to which the nested transactions have lost their savepoints in that rollback.
+     */
+    private int $savepointsLostUpToLevel = 0;
 
     private SchemaManagerFactory $schemaManagerFactory;
 
@@ -412,6 +422,9 @@ class Connection implements ServerVersionProvider
     {
         $this->_conn                   = null;
         $this->transactionNestingLevel = 0;
+        $this->isRollbackOnly          = false;
+        $this->deadlock                = null;
+        $this->savepointsLostUpToLevel = 0;
     }
 
     /**
@@ -765,7 +778,7 @@ class Connection implements ServerVersionProvider
             throw $this->convertExceptionDuringQuery($e, $sql);
         }
 
-        return new Statement($this, $statement, $sql);
+        return new Statement($this, $statement, $sql, WeakReference::create($connection));
     }
 
     /**
@@ -803,7 +816,7 @@ class Connection implements ServerVersionProvider
                 $result = $connection->query($sql);
             }
 
-            return new Result($result, $this);
+            return new Result($result, $this, WeakReference::create($connection));
         } catch (Driver\Exception $e) {
             throw $this->convertExceptionDuringQuery($e, $sql, $params, $types);
         }
@@ -977,13 +990,8 @@ class Connection implements ServerVersionProvider
 
             $shouldRollback = false;
         } catch (TheDriverException $t) {
-            $shouldRollback = ! (
-                $t instanceof TransactionRolledBack
-                || $t instanceof UniqueConstraintViolationException
-                || $t instanceof ForeignKeyConstraintViolationException
-                || $t instanceof DeadlockException
-                || $t instanceof ConnectionLost
-            );
+            // commit() has lowered the nesting level before throwing this.
+            $shouldRollback = false;
 
             throw $t;
         } finally {
@@ -1055,10 +1063,20 @@ class Connection implements ServerVersionProvider
             try {
                 $connection->beginTransaction();
             } catch (Driver\Exception $e) {
+                $this->transactionNestingLevel = 0;
+
                 throw $this->convertException($e);
             }
         } else {
-            $this->createSavepoint($this->_getNestedTransactionSavePointName());
+            $this->savepointsLostUpToLevel = min($this->savepointsLostUpToLevel, $this->transactionNestingLevel - 1);
+
+            try {
+                $this->createSavepoint($this->_getNestedTransactionSavePointName());
+            } catch (DeadlockRolledBackTransaction $e) {
+                --$this->transactionNestingLevel;
+
+                throw $e;
+            }
         }
     }
 
@@ -1067,6 +1085,10 @@ class Connection implements ServerVersionProvider
     {
         if ($this->transactionNestingLevel === 0) {
             throw NoActiveTransaction::new();
+        }
+
+        if ($this->deadlock !== null) {
+            throw CommitFailedAfterDeadlock::new($this->deadlock);
         }
 
         if ($this->isRollbackOnly) {
@@ -1080,7 +1102,16 @@ class Connection implements ServerVersionProvider
                 try {
                     $connection->commit();
                 } catch (Driver\Exception $e) {
-                    throw $this->convertException($e);
+                    $this->transactionNestingLevel = 0;
+
+                    $exception = $this->convertException($e);
+
+                    // Some drivers consider the transaction active after a failed COMMIT, and some databases keep it.
+                    if ($this->_conn !== null) {
+                        $this->rollBackIgnoringFailures($this->_conn);
+                    }
+
+                    throw $exception;
                 }
             } else {
                 $this->releaseSavepoint($this->_getNestedTransactionSavePointName());
@@ -1137,16 +1168,35 @@ class Connection implements ServerVersionProvider
             try {
                 $connection->rollBack();
             } catch (Driver\Exception $e) {
-                throw $this->convertException($e);
+                $deadlock  = $this->deadlock;
+                $exception = $this->convertException($e);
+
+                if ($deadlock === null) {
+                    throw $exception;
+                }
+
+                // The caller gets the deadlock instead, and closing the connection discards what may still be open.
+                $this->close();
             } finally {
-                $this->isRollbackOnly = false;
+                $this->isRollbackOnly          = false;
+                $this->deadlock                = null;
+                $this->savepointsLostUpToLevel = 0;
 
                 if ($this->autoCommit === false) {
                     $this->beginTransaction();
                 }
             }
+        } elseif ($this->transactionNestingLevel <= $this->savepointsLostUpToLevel) {
+            --$this->transactionNestingLevel;
         } else {
-            $this->rollbackSavepoint($this->_getNestedTransactionSavePointName());
+            try {
+                $this->rollbackSavepoint($this->_getNestedTransactionSavePointName());
+            } catch (DeadlockRolledBackTransaction $e) {
+                --$this->transactionNestingLevel;
+
+                throw $e;
+            }
+
             --$this->transactionNestingLevel;
         }
     }
@@ -1254,6 +1304,10 @@ class Connection implements ServerVersionProvider
     {
         if ($this->transactionNestingLevel === 0) {
             throw NoActiveTransaction::new();
+        }
+
+        if ($this->deadlock !== null) {
+            return true;
         }
 
         return $this->isRollbackOnly;
@@ -1380,7 +1434,9 @@ class Connection implements ServerVersionProvider
     /**
      * @internal
      *
-     * @param list<mixed>|array<string,mixed> $params
+     * @param list<mixed>|array<string,mixed>      $params
+     * @param WeakReference<DriverConnection>|null $connection The driver connection that reported the error, if it
+     *                                                         can differ from the current one.
      * @phpstan-param WrapperParameterTypeArray $types
      */
     final public function convertExceptionDuringQuery(
@@ -1388,14 +1444,20 @@ class Connection implements ServerVersionProvider
         string $sql,
         array $params = [],
         array $types = [],
+        ?WeakReference $connection = null,
     ): DriverException {
-        return $this->handleDriverException($e, new Query($sql, $params, $types));
+        return $this->handleDriverException($e, new Query($sql, $params, $types), $connection);
     }
 
-    /** @internal */
-    final public function convertException(Driver\Exception $e): DriverException
+    /**
+     * @internal
+     *
+     * @param WeakReference<DriverConnection>|null $connection The driver connection that reported the error, if it
+     *                                                         can differ from the current one.
+     */
+    final public function convertException(Driver\Exception $e, ?WeakReference $connection = null): DriverException
     {
-        return $this->handleDriverException($e, null);
+        return $this->handleDriverException($e, null, $connection);
     }
 
     /**
@@ -1448,17 +1510,53 @@ class Connection implements ServerVersionProvider
         ];
     }
 
+    /** @param WeakReference<DriverConnection>|null $connection */
     private function handleDriverException(
         Driver\Exception $driverException,
         ?Query $query,
+        ?WeakReference $connection,
     ): DriverException {
         $this->exceptionConverter ??= $this->driver->getExceptionConverter();
         $exception                  = $this->exceptionConverter->convert($driverException, $query);
 
         if ($exception instanceof ConnectionLost) {
             $this->close();
+        } elseif (
+            $exception instanceof DeadlockRolledBackTransaction
+            && $this->transactionNestingLevel > 0
+            && $this->_conn !== null
+            && ($connection === null || $connection->get() === $this->_conn)
+        ) {
+            $this->deadlock                = $exception;
+            $this->savepointsLostUpToLevel = $this->transactionNestingLevel;
+
+            $this->replaceTransactionRolledBackByDatabase($this->_conn);
         }
 
         return $exception;
+    }
+
+    /**
+     * Starts a transaction in place of the one the database has rolled back, so that the statements executed until the
+     * outermost rollBack() don't autocommit. Failures are ignored, so that the caller gets the deadlock, and the
+     * statements autocommit then.
+     */
+    private function replaceTransactionRolledBackByDatabase(DriverConnection $connection): void
+    {
+        // A driver can consider the transaction active after the database has rolled it back.
+        $this->rollBackIgnoringFailures($connection);
+
+        try {
+            $connection->beginTransaction();
+        } catch (Throwable) {
+        }
+    }
+
+    private function rollBackIgnoringFailures(DriverConnection $connection): void
+    {
+        try {
+            $connection->rollBack();
+        } catch (Throwable) {
+        }
     }
 }
