@@ -1095,6 +1095,35 @@ class ConnectionTest extends TestCase
         }
     }
 
+    public function testConnectFromSubclass(): void
+    {
+        $connection = new class (['memory' => true], new Driver\SQLite3\Driver()) extends Connection {
+            public bool $opened = false;
+
+            public function connect(): bool
+            {
+                $this->opened = parent::connect();
+
+                return $this->opened;
+            }
+        };
+
+        $this->expectNoDeprecationWithIdentifier('https://github.com/doctrine/dbal/issues/4966');
+
+        $connection->executeQuery('SELECT 1');
+
+        self::assertTrue($connection->opened);
+    }
+
+    public function testConnectFromOutside(): void
+    {
+        $connection = new Connection(['memory' => true], new Driver\SQLite3\Driver());
+
+        $this->expectDeprecationWithIdentifier('https://github.com/doctrine/dbal/issues/4966');
+
+        $connection->connect();
+    }
+
     /**
      * We are not sure if this can happen in real life scenario
      */

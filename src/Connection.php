@@ -40,14 +40,18 @@ use Traversable;
 use function array_key_exists;
 use function assert;
 use function count;
+use function debug_backtrace;
 use function get_class;
 use function implode;
+use function is_a;
 use function is_array;
 use function is_int;
 use function is_string;
 use function key;
 use function method_exists;
 use function sprintf;
+
+use const DEBUG_BACKTRACE_IGNORE_ARGS;
 
 /**
  * A database abstraction-level connection that implements features like events, transaction isolation levels,
@@ -369,11 +373,17 @@ class Connection
      */
     public function connect()
     {
-        Deprecation::triggerIfCalledFromOutside(
-            'doctrine/dbal',
-            'https://github.com/doctrine/dbal/issues/4966',
-            'Public access to Connection::connect() is deprecated.',
-        );
+        // Subclasses may keep calling connect() once it becomes protected.
+        $calledFromSubclass = static::class !== self::class
+            && is_a(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2)[1]['class'] ?? '', self::class, true);
+
+        if (! $calledFromSubclass) {
+            Deprecation::triggerIfCalledFromOutside(
+                'doctrine/dbal',
+                'https://github.com/doctrine/dbal/issues/4966',
+                'Public access to Connection::connect() is deprecated.',
+            );
+        }
 
         if ($this->_conn !== null) {
             return false;
