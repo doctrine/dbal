@@ -22,6 +22,7 @@ use Doctrine\DBAL\Schema\SchemaDiff;
 use Doctrine\DBAL\Schema\Sequence;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Schema\TableDiff;
+use Doctrine\DBAL\Schema\UniqueConstraint;
 use Doctrine\DBAL\Tests\Functional\Platform\RenameColumnTest;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
@@ -770,6 +771,46 @@ abstract class AbstractComparatorTestCase extends TestCase
         self::assertEquals(['baz'], $this->getObjectNames($tableDiff->getAddedColumns()));
         self::assertEquals(['foo', 'bar'], $this->getObjectNames($tableDiff->getDroppedColumns()));
         self::assertCount(0, RenameColumnTest::getRenamedColumns($tableDiff));
+    }
+
+    public function testUniqueConstraintBackingIndexIsNotReportedAsAddedOrDropped(): void
+    {
+        $prototype = Table::editor()
+            ->setUnquotedName('foo')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('foo')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->create();
+
+        $tableWithConstraint = $prototype->edit()
+            ->setUniqueConstraints(
+                UniqueConstraint::editor()
+                    ->setUnquotedName('uq_foo')
+                    ->setUnquotedColumnNames('foo')
+                    ->create(),
+            )
+            ->create();
+
+        $tableWithIndex = $prototype->edit()
+            ->setIndexes(
+                Index::editor()
+                    ->setUnquotedName('uq_foo')
+                    ->setUnquotedColumnNames('foo')
+                    ->setType(IndexType::UNIQUE)
+                    ->create(),
+            )
+            ->create();
+
+        $constraintToIndexDiff = $this->comparator->compareTables($tableWithConstraint, $tableWithIndex);
+        self::assertCount(0, $constraintToIndexDiff->getAddedIndexes());
+        self::assertCount(0, $constraintToIndexDiff->getDroppedIndexes());
+
+        $indexToConstraintDiff = $this->comparator->compareTables($tableWithIndex, $tableWithConstraint);
+        self::assertCount(0, $indexToConstraintDiff->getAddedIndexes());
+        self::assertCount(0, $indexToConstraintDiff->getDroppedIndexes());
     }
 
     public function testDetectRenameIndex(): void

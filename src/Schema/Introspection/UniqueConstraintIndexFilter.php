@@ -6,10 +6,12 @@ namespace Doctrine\DBAL\Schema\Introspection;
 
 use Doctrine\DBAL\Schema\Exception\InvalidState;
 use Doctrine\DBAL\Schema\Index;
+use Doctrine\DBAL\Schema\Index\IndexType;
 use Doctrine\DBAL\Schema\UniqueConstraint;
 
-use function array_filter;
 use function array_values;
+use function count;
+use function strtolower;
 
 /**
  * Filters indexes that represent unique constraints in a complete table definition.
@@ -30,29 +32,59 @@ final class UniqueConstraintIndexFilter
      */
     public static function filter(array $indexes, array $uniqueConstraints): array
     {
-        $constraintNames = [];
-
         foreach ($uniqueConstraints as $uniqueConstraint) {
-            try {
-                $name = $uniqueConstraint->getObjectName();
-            } catch (InvalidState) {
-                continue;
-            }
+            foreach ($indexes as $indexKey => $index) {
+                if (! self::representsUniqueConstraint($index, $uniqueConstraint)) {
+                    continue;
+                }
 
-            if ($name === null) {
-                continue;
+                unset($indexes[$indexKey]);
             }
-
-            $constraintNames[$name->toString()] = true;
         }
 
-        if ($constraintNames === []) {
-            return $indexes;
+        return array_values($indexes);
+    }
+
+    /**
+     * Returns whether the index has the same name and columns as the unique constraint.
+     *
+     * @internal
+     */
+    public static function representsUniqueConstraint(Index $index, UniqueConstraint $uniqueConstraint): bool
+    {
+        try {
+            $constraintName = $uniqueConstraint->getObjectName();
+
+            if ($constraintName === null) {
+                return false;
+            }
+
+            if ($constraintName->toString() !== $index->getObjectName()->toString()) {
+                return false;
+            }
+
+            if ($index->getType() !== IndexType::UNIQUE) {
+                return false;
+            }
+
+            $constraintColumns = $uniqueConstraint->getColumnNames();
+            $indexedColumns    = $index->getIndexedColumns();
+        } catch (InvalidState) {
+            return false;
         }
 
-        return array_values(array_filter(
-            $indexes,
-            static fn (Index $index): bool => ! isset($constraintNames[$index->getObjectName()->toString()]),
-        ));
+        if (count($constraintColumns) !== count($indexedColumns)) {
+            return false;
+        }
+
+        foreach ($constraintColumns as $position => $constraintColumn) {
+            $indexedColumnName = $indexedColumns[$position]->getColumnName();
+
+            if (strtolower($constraintColumn->toString()) !== strtolower($indexedColumnName->toString())) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
