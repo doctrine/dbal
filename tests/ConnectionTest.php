@@ -15,6 +15,7 @@ use Doctrine\DBAL\Driver\API\ExceptionConverter;
 use Doctrine\DBAL\Driver\Connection as DriverConnection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception;
+use Doctrine\DBAL\Exception\CommitFailedAfterDeadlock;
 use Doctrine\DBAL\Exception\DeadlockRolledBackTransaction;
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\ParameterType;
@@ -32,6 +33,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use RuntimeException;
+use Throwable;
 use WeakReference;
 
 use function array_shift;
@@ -850,6 +852,65 @@ class ConnectionTest extends TestCase
         $this->expectException(DeadlockRolledBackTransaction::class);
 
         $connection->executeStatement('UPDATE deadlock_test SET val = 1');
+    }
+
+    /**
+     * @param Closure(Connection): void $callback
+     * @param class-string<Throwable>   $exception
+     */
+    #[DataProvider('failedTransactionReplacementProvider')]
+    public function testNestedTransactionAfterFailedTransactionReplacement(Closure $callback, string $exception): void
+    {
+        $deadlock = self::createStub(Driver\Exception::class);
+
+        $driverConnection = self::createStub(DriverConnection::class);
+        $driverConnection->method('beginTransaction')
+            ->willReturnOnConsecutiveCalls(null, self::throwException(self::createStub(Driver\Exception::class)));
+        $driverConnection->method('exec')
+            ->willReturnOnConsecutiveCalls(
+                self::throwException($deadlock),
+                0,
+                self::throwException(self::createStub(Driver\Exception::class)),
+            );
+
+        $connection = new Connection([], self::createDriver(
+            static fn (Driver\Exception $e, ?Query $query): DriverException => match ($e) {
+                $deadlock => new DeadlockRolledBackTransaction($e, $query),
+                default => new DriverException($e, $query),
+            },
+            $driverConnection,
+        ));
+        $connection->beginTransaction();
+
+        try {
+            $connection->executeStatement('UPDATE deadlock_test SET val = 1');
+        } catch (DeadlockRolledBackTransaction) {
+        }
+
+        $this->expectException($exception);
+
+        try {
+            $connection->transactional($callback);
+        } finally {
+            self::assertSame(1, $connection->getTransactionNestingLevel());
+        }
+    }
+
+    /** @return iterable<string, array{Closure(Connection): void, class-string<Throwable>}> */
+    public static function failedTransactionReplacementProvider(): iterable
+    {
+        yield 'failure' => [
+            static function (): void {
+                throw new RuntimeException();
+            },
+            RuntimeException::class,
+        ];
+
+        yield 'success' => [
+            static function (): void {
+            },
+            CommitFailedAfterDeadlock::class,
+        ];
     }
 
     public function testRollbackFailureAfterDeadlock(): void

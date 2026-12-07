@@ -115,6 +115,12 @@ class Connection implements ServerVersionProvider
      */
     private int $savepointsLostUpToLevel = 0;
 
+    /**
+     * Whether no transaction could be started in place of the one rolled back by the deadlock, so that the savepoints
+     * of nested transactions begun since then aren't kept either.
+     */
+    private bool $isTransactionMissing = false;
+
     private SchemaManagerFactory $schemaManagerFactory;
 
     /**
@@ -425,6 +431,7 @@ class Connection implements ServerVersionProvider
         $this->isRollbackOnly          = false;
         $this->deadlock                = null;
         $this->savepointsLostUpToLevel = 0;
+        $this->isTransactionMissing    = false;
     }
 
     /**
@@ -1181,12 +1188,13 @@ class Connection implements ServerVersionProvider
                 $this->isRollbackOnly          = false;
                 $this->deadlock                = null;
                 $this->savepointsLostUpToLevel = 0;
+                $this->isTransactionMissing    = false;
 
                 if ($this->autoCommit === false) {
                     $this->beginTransaction();
                 }
             }
-        } elseif ($this->transactionNestingLevel <= $this->savepointsLostUpToLevel) {
+        } elseif ($this->isTransactionMissing || $this->transactionNestingLevel <= $this->savepointsLostUpToLevel) {
             --$this->transactionNestingLevel;
         } else {
             try {
@@ -1538,8 +1546,8 @@ class Connection implements ServerVersionProvider
 
     /**
      * Starts a transaction in place of the one the database has rolled back, so that the statements executed until the
-     * outermost rollBack() don't autocommit. Failures are ignored, so that the caller gets the deadlock, and the
-     * statements autocommit then.
+     * outermost rollBack() don't autocommit. Failures are ignored, so that the caller gets the deadlock. The statements
+     * autocommit then, and nested transactions begun since then lose their savepoints.
      */
     private function replaceTransactionRolledBackByDatabase(DriverConnection $connection): void
     {
@@ -1549,7 +1557,12 @@ class Connection implements ServerVersionProvider
         try {
             $connection->beginTransaction();
         } catch (Throwable) {
+            $this->isTransactionMissing = true;
+
+            return;
         }
+
+        $this->isTransactionMissing = false;
     }
 
     private function rollBackIgnoringFailures(DriverConnection $connection): void
