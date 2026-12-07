@@ -6,6 +6,7 @@ namespace Doctrine\DBAL;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
+use WeakReference;
 
 use function is_string;
 
@@ -38,9 +39,10 @@ class Statement
      *
      * @internal The statement can be only instantiated by {@see Connection}.
      *
-     * @param Connection       $conn The connection for handling statement errors.
-     * @param Driver\Statement $stmt The underlying driver-level statement.
-     * @param string           $sql  The SQL of the statement.
+     * @param Connection                            $conn       The connection for handling statement errors.
+     * @param Driver\Statement                      $stmt       The underlying driver-level statement.
+     * @param string                                $sql        The SQL of the statement.
+     * @param WeakReference<Driver\Connection>|null $connection The driver connection that prepared the statement.
      *
      * @throws Exception
      */
@@ -48,6 +50,7 @@ class Statement
         protected Connection $conn,
         protected Driver\Statement $stmt,
         protected string $sql,
+        private readonly ?WeakReference $connection = null,
     ) {
         $this->platform = $conn->getDatabasePlatform();
     }
@@ -105,7 +108,13 @@ class Statement
                 $this->conn,
             );
         } catch (Driver\Exception $ex) {
-            throw $this->conn->convertExceptionDuringQuery($ex, $this->sql, $this->params, $this->types);
+            throw $this->conn->convertExceptionDuringQuery(
+                $ex,
+                $this->sql,
+                $this->params,
+                $this->types,
+                $this->connection,
+            );
         }
     }
 

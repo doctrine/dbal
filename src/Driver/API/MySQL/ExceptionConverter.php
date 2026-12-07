@@ -9,7 +9,6 @@ use Doctrine\DBAL\Driver\Exception;
 use Doctrine\DBAL\Exception\ConnectionException;
 use Doctrine\DBAL\Exception\ConnectionLost;
 use Doctrine\DBAL\Exception\DatabaseDoesNotExist;
-use Doctrine\DBAL\Exception\DeadlockException;
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\InvalidFieldNameException;
@@ -19,6 +18,7 @@ use Doctrine\DBAL\Exception\NotNullConstraintViolationException;
 use Doctrine\DBAL\Exception\SyntaxErrorException;
 use Doctrine\DBAL\Exception\TableExistsException;
 use Doctrine\DBAL\Exception\TableNotFoundException;
+use Doctrine\DBAL\Exception\TransactionRolledBackOnDeadlock;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\Query;
 
@@ -45,7 +45,7 @@ final class ExceptionConverter implements ExceptionConverterInterface
         return match ($exception->getCode()) {
             1008 => new DatabaseDoesNotExist($exception, $query),
             1020,
-            1213 => new DeadlockException($exception, $query),
+            1213 => new TransactionRolledBackOnDeadlock($exception, $query),
             1205,
             3572 => new LockWaitTimeoutException($exception, $query),
             1050 => new TableExistsException($exception, $query),

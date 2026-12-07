@@ -105,7 +105,8 @@ Let's examine what happens with an example
 
 Everything is handled at the SQL level: the main transaction is not
 marked for rollback only, but the inner emulated transaction is rolled
-back to the savepoint.
+back to the savepoint. Deadlocks on MySQL and MariaDB are an exception,
+see "Error handling" below.
 
 If ``beginTransaction()`` throws an exception, no transaction has been
 started. Call it before the ``try`` block, as above, so that
@@ -252,3 +253,12 @@ If you need stricter control, you can catch the concrete exceptions directly:
   a transaction has to wait a considerable amount of time to obtain a lock, even if
   a deadlock is not involved.
 
+On MySQL and MariaDB, a deadlock rolls back the whole transaction, including the
+savepoints of nested transactions. So does a write conflict under MariaDB's
+snapshot isolation, which is reported as a deadlock as well. If executing a statement
+fails with such a deadlock, the connection starts a new transaction in its place and
+marks it for rollback only, so that the statements up to the outermost ``rollBack()``
+don't run in auto-commit mode, and ``commit()`` fails. If the database refuses to start
+the new transaction, these statements do run in auto-commit mode. Roll back the
+transactions as usual and retry the outermost one, not only the nested transaction in
+which the deadlock occurred.

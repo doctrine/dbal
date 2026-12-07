@@ -23,6 +23,7 @@ use Doctrine\DBAL\Exception\NoActiveTransaction;
 use Doctrine\DBAL\Exception\ParseError;
 use Doctrine\DBAL\Exception\SavepointsNotSupported;
 use Doctrine\DBAL\Exception\TransactionRolledBack;
+use Doctrine\DBAL\Exception\TransactionRolledBackOnDeadlock;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Query\Expression\ExpressionBuilder;
@@ -37,9 +38,11 @@ use InvalidArgumentException;
 use SensitiveParameter;
 use Throwable;
 use Traversable;
+use WeakReference;
 
 use function array_key_exists;
 use function array_merge;
+use function assert;
 use function count;
 use function implode;
 use function is_array;
@@ -104,6 +107,18 @@ class Connection implements ServerVersionProvider
      * Flag that indicates whether the current transaction is marked for rollback only.
      */
     private bool $isRollbackOnly = false;
+
+    /**
+     * The savepoints of the nested transactions up to this nesting level were rolled back by the database together
+     * with the transaction.
+     */
+    private int $discardedSavepointLevel = 0;
+
+    /**
+     * The database has rolled back the transaction, and no transaction could be started in its place, so the savepoints
+     * of nested transactions begun since then aren't kept either.
+     */
+    private bool $isTransactionMissing = false;
 
     private SchemaManagerFactory $schemaManagerFactory;
 
@@ -766,7 +781,7 @@ class Connection implements ServerVersionProvider
             throw $this->convertExceptionDuringQuery($e, $sql);
         }
 
-        return new Statement($this, $statement, $sql);
+        return new Statement($this, $statement, $sql, WeakReference::create($connection));
     }
 
     /**
@@ -1063,6 +1078,8 @@ class Connection implements ServerVersionProvider
         $successful = false;
 
         if ($this->transactionNestingLevel === 1) {
+            $this->isTransactionMissing = false;
+
             try {
                 $connection->beginTransaction();
 
@@ -1089,6 +1106,10 @@ class Connection implements ServerVersionProvider
                 if (! $successful) {
                     $this->leaveNestedTransaction($rollbackOnly);
                 }
+            }
+
+            if ($this->discardedSavepointLevel >= $this->transactionNestingLevel) {
+                $this->discardedSavepointLevel = $this->transactionNestingLevel - 1;
             }
         }
     }
@@ -1205,7 +1226,13 @@ class Connection implements ServerVersionProvider
             try {
                 $connection->rollBack();
             } catch (Driver\Exception $e) {
-                throw $this->convertException($e);
+                $exception = $this->convertException($e);
+
+                // Without a transaction, this only resets the driver's state, which pdo_mysql refuses if it doesn't
+                // consider a transaction active.
+                if (! $this->isTransactionMissing || $exception instanceof ConnectionLost) {
+                    throw $exception;
+                }
             } finally {
                 $this->isRollbackOnly = false;
 
@@ -1213,6 +1240,8 @@ class Connection implements ServerVersionProvider
                     $this->beginTransaction();
                 }
             }
+        } elseif ($this->transactionNestingLevel <= $this->discardedSavepointLevel || $this->isTransactionMissing) {
+            --$this->transactionNestingLevel;
         } else {
             $rollbackOnly = true;
 
@@ -1453,9 +1482,15 @@ class Connection implements ServerVersionProvider
     }
 
     /**
+     * Converts an exception that occurred while executing a query. If the database has rolled back the transaction
+     * with it, starts a transaction in its place, marked for rollback only, and returns the ConnectionLost exception
+     * instead if the connection has been lost meanwhile.
+     *
      * @internal
      *
-     * @param list<mixed>|array<string,mixed> $params
+     * @param list<mixed>|array<string,mixed>      $params
+     * @param WeakReference<DriverConnection>|null $connection The driver connection that executed the query, if it
+     *                                                        may not be the current one.
      * @phpstan-param WrapperParameterTypeArray $types
      */
     final public function convertExceptionDuringQuery(
@@ -1463,8 +1498,19 @@ class Connection implements ServerVersionProvider
         string $sql,
         array $params = [],
         array $types = [],
+        ?WeakReference $connection = null,
     ): DriverException {
-        return $this->handleDriverException($e, new Query($sql, $params, $types));
+        $exception = $this->handleDriverException($e, new Query($sql, $params, $types));
+
+        if (
+            $exception instanceof TransactionRolledBackOnDeadlock
+            && $this->transactionNestingLevel > 0
+            && ($connection === null || $connection->get() === $this->_conn)
+        ) {
+            return $this->replaceRolledBackTransaction($exception);
+        }
+
+        return $exception;
     }
 
     /** @internal */
@@ -1532,6 +1578,50 @@ class Connection implements ServerVersionProvider
 
         if ($exception instanceof ConnectionLost) {
             $this->close();
+        }
+
+        return $exception;
+    }
+
+    /**
+     * Starts a transaction in place of the one that the database has rolled back, so that the statements up to the
+     * outermost rollBack() don't run in auto-commit mode, and marks it for rollback only.
+     *
+     * Returns the exception to throw: the ConnectionLost exception if the connection has been lost meanwhile, otherwise
+     * the exception that reported the rollback. If the transaction can't be started for another reason, the statements
+     * run in auto-commit mode until the outermost rollBack().
+     */
+    private function replaceRolledBackTransaction(TransactionRolledBackOnDeadlock $exception): DriverException
+    {
+        $connection = $this->_conn;
+        assert($connection !== null);
+
+        $this->discardedSavepointLevel = $this->transactionNestingLevel;
+        $this->isRollbackOnly          = true;
+
+        // pdo_mysql refuses to roll back if it doesn't consider a transaction active, so begin one in any case.
+        try {
+            $connection->rollBack();
+        } catch (Driver\Exception $e) {
+            $failure = $this->convertException($e);
+
+            if ($failure instanceof ConnectionLost) {
+                return $failure;
+            }
+        }
+
+        try {
+            $connection->beginTransaction();
+
+            $this->isTransactionMissing = false;
+        } catch (Driver\Exception $e) {
+            $failure = $this->convertException($e);
+
+            if ($failure instanceof ConnectionLost) {
+                return $failure;
+            }
+
+            $this->isTransactionMissing = true;
         }
 
         return $exception;
