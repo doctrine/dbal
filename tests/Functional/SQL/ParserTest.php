@@ -4,11 +4,46 @@ declare(strict_types=1);
 
 namespace Doctrine\DBAL\Tests\Functional\SQL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Tests\TestUtil;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class ParserTest extends FunctionalTestCase
 {
+    #[DataProvider('quotedIdentifierProvider')]
+    public function testNamedParameterWithQuotedIdentifier(string $identifier): void
+    {
+        $platform = $this->connection->getDatabasePlatform();
+        $sql      = $platform->getDummySelectSQL("'value' AS " . $platform->quoteSingleIdentifier($identifier));
+
+        self::assertSame('value', $this->connection->fetchOne($sql . " WHERE :value = 'value'", ['value' => 'value']));
+    }
+
+    #[DataProvider('quotedIdentifierProvider')]
+    public function testArrayParameterWithQuotedIdentifier(string $identifier): void
+    {
+        $platform = $this->connection->getDatabasePlatform();
+        $sql      = $platform->getDummySelectSQL("'value' AS " . $platform->quoteSingleIdentifier($identifier));
+
+        self::assertSame('value', $this->connection->fetchOne(
+            $sql . " WHERE 'value' IN (?)",
+            [['value']],
+            [ArrayParameterType::STRING],
+        ));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function quotedIdentifierProvider(): iterable
+    {
+        yield 'named placeholder after closing bracket' => ['column]:missing'];
+        yield 'positional placeholder after closing bracket' => ['column]?'];
+        yield 'consecutive closing brackets' => ['column]]:missing?'];
+        yield 'separated closing brackets' => ['column]name]:missing?'];
+        yield 'closing bracket at end' => ['column]:missing?]'];
+        yield 'placeholder before closing bracket' => ['column:missing?]'];
+    }
+
     public function testMySQLEscaping(): void
     {
         if (! TestUtil::isDriverOneOf('mysqli', 'pdo_mysql')) {
