@@ -81,4 +81,16 @@ class ParserTest extends FunctionalTestCase
             self::assertTrue($result);
         }
     }
+
+    public function testPostgreSQLArraySubscriptWithNamedParameter(): void
+    {
+        if (! TestUtil::isDriverOneOf('pgsql', 'pdo_pgsql')) {
+            self::markTestSkipped('This test requires a PostgreSQL driver.');
+        }
+
+        self::assertSame(['{1}', 'value', '{2}'], $this->connection->fetchNumeric(
+            'SELECT ARRAY[foo[1]], :value, ARRAY[2] FROM (SELECT ARRAY[1] AS foo) t',
+            ['value' => 'value'],
+        ));
+    }
 }

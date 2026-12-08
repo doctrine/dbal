@@ -31,7 +31,7 @@ final class Parser
     private const SPECIAL_CHARS = ':\?\'"`\\[\\-\\/';
 
     private const BACKTICK_IDENTIFIER  = '`[^`]*`';
-    private const BRACKET_IDENTIFIER   = '(?<!\b(?i:ARRAY))\[[^\]]*+(?:\]\][^\]]*+)*+\]';
+    private const BRACKET_IDENTIFIER   = '(?<!\b(?i:ARRAY))\[[^\]]*+\]';
     private const MULTICHAR            = ':{2,}';
     private const NAMED_PARAMETER      = ':[a-zA-Z0-9_]+';
     private const POSITIONAL_PARAMETER = '(?<!\\?)\\?(?!\\?)';
@@ -40,13 +40,15 @@ final class Parser
     private const SPECIAL              = '[' . self::SPECIAL_CHARS . ']';
     private const OTHER                = '[^' . self::SPECIAL_CHARS . ']++';
 
+    private const ESCAPED_BRACKET_IDENTIFIER = '(?<!\b(?i:ARRAY))\[[^\]]*+(?:\]\][^\]]*+)*+\]';
+
     // An unbounded run exhausts pcre.backtrack_limit on multi-megabyte statements.
     private const MAX_TOKENS_PER_MATCH = 64;
 
     private readonly string $sqlPattern;
     private readonly string $tokenPattern;
 
-    public function __construct(bool $mySQLStringEscaping)
+    public function __construct(bool $mySQLStringEscaping, bool $sqlServerBracketEscaping = false)
     {
         if ($mySQLStringEscaping) {
             $patterns = [
@@ -60,9 +62,14 @@ final class Parser
             ];
         }
 
+        $bracketPattern = self::BRACKET_IDENTIFIER;
+        if ($sqlServerBracketEscaping) {
+            $bracketPattern = self::ESCAPED_BRACKET_IDENTIFIER;
+        }
+
         $patterns = array_merge($patterns, [
             self::BACKTICK_IDENTIFIER,
-            self::BRACKET_IDENTIFIER,
+            $bracketPattern,
             self::MULTICHAR,
             self::ONE_LINE_COMMENT,
             self::MULTI_LINE_COMMENT,
