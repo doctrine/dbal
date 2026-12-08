@@ -358,6 +358,24 @@ abstract class AbstractMySQLPlatformTestCase extends AbstractPlatformTestCase
         parent::testGetVariableLengthBinaryTypeDeclarationSQLNoLength();
     }
 
+    public function testCreateTableWithInvalidColumnTypeReportsTableName(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('products')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('visibility')
+                    ->setTypeName(Types::STRING)
+                    ->create(),
+            )
+            ->create();
+
+        $this->expectException(InvalidColumnDeclaration::class);
+        $this->expectExceptionMessage('Column "visibility" has invalid type (table "products")');
+
+        $this->platform->getCreateTableSQL($table);
+    }
+
     /** @return string[] */
     protected function getAlterTableRenameIndexSQL(): array
     {

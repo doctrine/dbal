@@ -1017,7 +1017,11 @@ abstract class AbstractPlatform
             $columns[] = $this->columnToArray($column);
         }
 
-        $sql = $this->_getCreateTableSQL($tableName, $columns, $options);
+        try {
+            $sql = $this->_getCreateTableSQL($tableName, $columns, $options);
+        } catch (InvalidColumnDeclaration $e) {
+            throw InvalidColumnDeclaration::fromTable($table->getName(), $e);
+        }
 
         if ($this->supportsCommentOnStatement()) {
             if ($table->hasOption('comment')) {
