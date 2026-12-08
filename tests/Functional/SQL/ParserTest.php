@@ -36,12 +36,24 @@ class ParserTest extends FunctionalTestCase
     /** @return iterable<string, array{string}> */
     public static function quotedIdentifierProvider(): iterable
     {
-        yield 'named placeholder after closing bracket' => ['column]:missing'];
         yield 'positional placeholder after closing bracket' => ['column]?'];
-        yield 'consecutive closing brackets' => ['column]]:missing?'];
-        yield 'separated closing brackets' => ['column]name]:missing?'];
-        yield 'closing bracket at end' => ['column]:missing?]'];
+        yield 'consecutive closing brackets' => ['column]]?'];
+        yield 'separated closing brackets' => ['column]name]?'];
+        yield 'closing bracket at end' => ['column]?]'];
+        yield 'named placeholder before closing bracket' => ['column:missing]?'];
         yield 'placeholder before closing bracket' => ['column:missing?]'];
+    }
+
+    public function testColonAfterClosingBracketInQuotedIdentifier(): void
+    {
+        if (TestUtil::isDriverOneOf('pdo_sqlsrv')) {
+            self::markTestSkipped('pdo_sqlsrv misinterprets colons after escaped closing brackets in identifiers.');
+        }
+
+        $platform = $this->connection->getDatabasePlatform();
+        $sql      = $platform->getDummySelectSQL("'value' AS " . $platform->quoteSingleIdentifier('column]:missing'));
+
+        self::assertSame('value', $this->connection->fetchOne($sql . " WHERE :value = 'value'", ['value' => 'value']));
     }
 
     public function testMySQLEscaping(): void
