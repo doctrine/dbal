@@ -237,7 +237,7 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
     /** @link https://www.sqlite.org/autoinc.html#the_autoincrement_keyword */
     private function parseColumnAutoIncrementFromSQL(string $column, string $sql): bool
     {
-        $sqlComment            = '/\*(?:(?!\*/).)*\*/';
+        $sqlComment            = '(?:/\*(?:(?!\*/).)*\*/|--[^\n]*)';
         $sqlWhitespace         = '(?:\s|' . $sqlComment . ')+';
         $optionalSqlWhitespace = '(?:\s|' . $sqlComment . ')*';
         $identifierPattern     = $this->buildIdentifierTokenPattern($column);

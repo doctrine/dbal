@@ -825,6 +825,9 @@ SQL;
         yield 'backtick-quoted name' => ['`id` INTEGER PRIMARY KEY AUTOINCREMENT'];
         yield 'bracket-quoted name' => ['[id] INTEGER PRIMARY KEY AUTOINCREMENT'];
         yield 'comment before name' => ['/* key */ id INTEGER PRIMARY KEY AUTOINCREMENT'];
+        yield 'block comment before type' => ['id /* key */ INTEGER PRIMARY KEY AUTOINCREMENT'];
+        yield 'line comment before type' => ["id -- key\nINTEGER PRIMARY KEY AUTOINCREMENT"];
+        yield 'line comment before primary key' => ["id INTEGER -- key\nPRIMARY KEY AUTOINCREMENT"];
         yield 'no whitespace after quoted name' => ['"id"INTEGER PRIMARY KEY AUTOINCREMENT'];
     }
 
