@@ -27,4 +27,9 @@ final class InvalidColumnDeclaration extends LogicException implements Exception
             $columnName,
         ));
     }
+
+    public static function fromTable(string $tableName, self $e): self
+    {
+        return new self(sprintf('%s (table "%s")', $e->getMessage(), $tableName), 0, $e);
+    }
 }
