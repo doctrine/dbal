@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Doctrine\DBAL\Tests\Query;
 
+use Closure;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Cache\QueryCacheProfile;
 use Doctrine\DBAL\Connection;
@@ -18,6 +19,7 @@ use Doctrine\DBAL\SQL\Builder\DefaultSelectSQLBuilder;
 use Doctrine\DBAL\SQL\Builder\DefaultUnionSQLBuilder;
 use Doctrine\DBAL\SQL\Builder\WithSQLBuilder;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -27,6 +29,10 @@ use function hex2bin;
 /** @phpstan-import-type WrapperParameterTypeArray from Connection */
 class QueryBuilderTest extends TestCase
 {
+    use VerifyDeprecations;
+
+    private const WHERE_DEPRECATION = 'https://github.com/doctrine/dbal/pull/7672';
+
     protected Connection&MockObject $conn;
 
     protected function setUp(): void
@@ -96,6 +102,49 @@ class QueryBuilderTest extends TestCase
            ->where($expr->and($expr->eq('u.nickname', '?')));
 
         self::assertEquals('SELECT u.id FROM users u WHERE u.nickname = ?', (string) $qb);
+    }
+
+    #[DataProvider('whereMethods')]
+    public function testReplacingWhereCondition(Closure $setCondition): void
+    {
+        $qb = (new QueryBuilder($this->conn))->select('*')->from('users');
+        $setCondition($qb);
+        self::assertSame('SELECT * FROM users WHERE id = :id', $qb->getSQL());
+
+        $this->expectDeprecationWithIdentifier(self::WHERE_DEPRECATION);
+        $qb->where('status = :status');
+
+        self::assertSame('SELECT * FROM users WHERE status = :status', $qb->getSQL());
+    }
+
+    /** @return iterable<string, array{Closure(QueryBuilder): QueryBuilder}> */
+    public static function whereMethods(): iterable
+    {
+        yield 'where' => [static fn (QueryBuilder $qb) => $qb->where('id = :id')];
+        yield 'andWhere' => [static fn (QueryBuilder $qb) => $qb->andWhere('id = :id')];
+        yield 'orWhere' => [static fn (QueryBuilder $qb) => $qb->orWhere('id = :id')];
+    }
+
+    #[DataProvider('whereMethods')]
+    public function testInitialWhereCondition(Closure $setCondition): void
+    {
+        $this->expectNoDeprecationWithIdentifier(self::WHERE_DEPRECATION);
+        $qb = (new QueryBuilder($this->conn))->select('*')->from('users');
+        $setCondition($qb);
+
+        self::assertSame('SELECT * FROM users WHERE id = :id', $qb->getSQL());
+    }
+
+    public function testReplaceWhereAfterReset(): void
+    {
+        $this->expectNoDeprecationWithIdentifier(self::WHERE_DEPRECATION);
+        $qb = (new QueryBuilder($this->conn))->select('*')->from('users')->where('id = :id');
+        self::assertSame('SELECT * FROM users WHERE id = :id', $qb->getSQL());
+
+        $qb->resetWhere();
+        self::assertSame('SELECT * FROM users', $qb->getSQL());
+        $qb->where('status = :status');
+        self::assertSame('SELECT * FROM users WHERE status = :status', $qb->getSQL());
     }
 
     public function testSelectWithLeftJoin(): void
@@ -936,7 +985,7 @@ class QueryBuilderTest extends TestCase
             'name' => ParameterType::STRING,
         ], $qb->getParameterTypes());
 
-        $qb->where('is_active = :isActive');
+        $qb->andWhere('is_active = :isActive');
         $qb->setParameter('isActive', true, ParameterType::BOOLEAN);
 
         self::assertSame([
