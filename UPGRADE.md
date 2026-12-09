@@ -8,6 +8,32 @@ awareness about deprecated code.
 
 # Upgrade to 4.7
 
+## Deprecated implicit replacement of WHERE conditions
+
+Calling `QueryBuilder::where()` when a WHERE clause already exists is deprecated. It still replaces the existing
+condition in DBAL 4.
+
+Before:
+
+```php
+$qb->where('id = :id');
+$qb->where('status = :status');
+```
+
+To replace the condition intentionally:
+
+```php
+$qb->where('id = :id');
+$qb->resetWhere()->where('status = :status');
+```
+
+To require both conditions:
+
+```php
+$qb->where('id = :id');
+$qb->andWhere('status = :status');
+```
+
 ## Deprecated not passing `$origin` to the metadata row constructors
 
 Not passing `$origin` to the constructors of `Doctrine\DBAL\Schema\Metadata\IndexColumnMetadataRow` and
