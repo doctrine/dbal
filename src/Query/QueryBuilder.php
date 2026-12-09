@@ -953,7 +953,7 @@ class QueryBuilder
 
     /**
      * Specifies one or more restrictions to the query result.
-     * Replaces any previously specified restrictions, if any.
+     * Use andWhere() or orWhere() to add restrictions, or resetWhere() to replace them.
      *
      * <code>
      *     $qb = $conn->createQueryBuilder()
@@ -977,9 +977,18 @@ class QueryBuilder
      * @param string|CompositeExpression ...$predicates Additional WHERE clause predicates.
      *
      * @return $this This QueryBuilder instance.
+     *
+     * @throws QueryException If restrictions have already been specified.
      */
     public function where(string|CompositeExpression $predicate, string|CompositeExpression ...$predicates): self
     {
+        if ($this->where !== null) {
+            throw new QueryException(
+                'The WHERE clause is already defined. Use andWhere() or orWhere() to append conditions, '
+                . 'or resetWhere() before replacing the existing condition.',
+            );
+        }
+
         $this->where = $this->createPredicate($predicate, ...$predicates);
 
         $this->sql = null;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Doctrine\DBAL\Tests\Query;
 
+use Closure;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Cache\QueryCacheProfile;
 use Doctrine\DBAL\Connection;
@@ -100,6 +101,67 @@ class QueryBuilderTest extends TestCase
            ->where($expr->and($expr->eq('u.nickname', '?')));
 
         self::assertEquals('SELECT u.id FROM users u WHERE u.nickname = ?', (string) $qb);
+    }
+
+    #[DataProvider('whereMethods')]
+    public function testWhereCannotReplaceExistingCondition(Closure $setCondition): void
+    {
+        $qb = (new QueryBuilder($this->conn))->select('*')->from('users');
+        $setCondition($qb);
+
+        $this->expectException(QueryException::class);
+        $this->expectExceptionMessage('The WHERE clause is already defined.');
+        $qb->where('status = :status');
+    }
+
+    /** @return iterable<string, array{Closure(QueryBuilder): QueryBuilder}> */
+    public static function whereMethods(): iterable
+    {
+        yield 'where' => [static fn (QueryBuilder $qb) => $qb->where('id = :id')];
+        yield 'andWhere' => [static fn (QueryBuilder $qb) => $qb->andWhere('id = :id')];
+        yield 'orWhere' => [static fn (QueryBuilder $qb) => $qb->orWhere('id = :id')];
+    }
+
+    public function testRejectedWherePreservesConditionAndCachedSql(): void
+    {
+        $qb  = (new QueryBuilder($this->conn))->select('*')->from('users')->where('id = :id');
+        $sql = $qb->getSQL();
+
+        try {
+            $qb->where('status = :status');
+            self::fail('Replacing an existing WHERE condition must fail.');
+        } catch (QueryException) {
+            self::assertSame($sql, $qb->getSQL());
+            $qb->andWhere('active = 1');
+            self::assertSame('SELECT * FROM users WHERE (id = :id) AND (active = 1)', $qb->getSQL());
+        }
+    }
+
+    public function testReplaceWhereAfterReset(): void
+    {
+        $qb = (new QueryBuilder($this->conn))->select('*')->from('users')->where('id = :id');
+        self::assertSame('SELECT * FROM users WHERE id = :id', $qb->getSQL());
+
+        $qb->resetWhere();
+        self::assertSame('SELECT * FROM users', $qb->getSQL());
+        $qb->where('status = :status');
+        self::assertSame('SELECT * FROM users WHERE status = :status', $qb->getSQL());
+    }
+
+    #[DataProvider('initialAppendMethods')]
+    public function testAppendWhereWithoutExistingCondition(Closure $setCondition): void
+    {
+        $qb = (new QueryBuilder($this->conn))->select('*')->from('users');
+        $setCondition($qb);
+
+        self::assertSame('SELECT * FROM users WHERE id = :id', $qb->getSQL());
+    }
+
+    /** @return iterable<string, array{Closure(QueryBuilder): QueryBuilder}> */
+    public static function initialAppendMethods(): iterable
+    {
+        yield 'andWhere' => [static fn (QueryBuilder $qb) => $qb->andWhere('id = :id')];
+        yield 'orWhere' => [static fn (QueryBuilder $qb) => $qb->orWhere('id = :id')];
     }
 
     public function testSelectWithLeftJoin(): void
@@ -940,7 +1002,7 @@ class QueryBuilderTest extends TestCase
             'name' => ParameterType::STRING,
         ], $qb->getParameterTypes());
 
-        $qb->where('is_active = :isActive');
+        $qb->andWhere('is_active = :isActive');
         $qb->setParameter('isActive', true, ParameterType::BOOLEAN);
 
         self::assertSame([
