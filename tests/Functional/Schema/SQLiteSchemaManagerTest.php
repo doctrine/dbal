@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Doctrine\DBAL\Tests\Functional\Schema;
 
+use Closure;
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
+use Doctrine\DBAL\Schema\AbstractSchemaManager;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ColumnDiff;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
+use Doctrine\DBAL\Schema\ForeignKeyConstraint\Deferrability;
 use Doctrine\DBAL\Schema\Index;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
@@ -567,6 +570,102 @@ SQL;
 
         self::assertSame(['artist_id'], $foreignKey2->getLocalColumns());
         self::assertSame(['id'], $foreignKey2->getForeignColumns());
+    }
+
+    /**
+     * @param Closure(AbstractSchemaManager<AbstractPlatform>): Table $introspectTable
+     *
+     * @throws Exception
+     */
+    #[DataProvider('tableIntrospectionProvider')]
+    public function testIntrospectDeferrableForeignKeyAfterReferenceWithoutWhitespace(Closure $introspectTable): void
+    {
+        $this->dropTableIfExists('song');
+        $this->dropTableIfExists('album');
+        $this->dropTableIfExists('artist');
+
+        $this->connection->executeStatement(<<<'DDL'
+        CREATE TABLE artist(
+          id INTEGER PRIMARY KEY
+        );
+
+        CREATE TABLE album(
+          id INTEGER PRIMARY KEY
+        );
+
+        CREATE TABLE song(
+          album_id INTEGER,
+          artist_id INTEGER,
+          FOREIGN KEY(album_id) REFERENCES album(id),
+          FOREIGN KEY(artist_id) REFERENCES artist(id) DEFERRABLE INITIALLY DEFERRED
+        );
+        DDL);
+
+        $song = $introspectTable($this->schemaManager);
+
+        /** @var list<ForeignKeyConstraint> $foreignKeys */
+        $foreignKeys = array_values($song->getForeignKeys());
+        self::assertCount(2, $foreignKeys);
+
+        self::assertUnqualifiedNameListEquals(
+            [UnqualifiedName::unquoted('album_id')],
+            $foreignKeys[0]->getReferencingColumnNames(),
+        );
+        self::assertSame(Deferrability::NOT_DEFERRABLE, $foreignKeys[0]->getDeferrability());
+
+        self::assertUnqualifiedNameListEquals(
+            [UnqualifiedName::unquoted('artist_id')],
+            $foreignKeys[1]->getReferencingColumnNames(),
+        );
+        self::assertSame(Deferrability::DEFERRED, $foreignKeys[1]->getDeferrability());
+    }
+
+    /**
+     * @param Closure(AbstractSchemaManager<AbstractPlatform>): Table $introspectTable
+     *
+     * @throws Exception
+     */
+    #[DataProvider('tableIntrospectionProvider')]
+    public function testIntrospectDeferrableForeignKeyReferencingQuotedNameWithParenthesis(
+        Closure $introspectTable,
+    ): void {
+        $this->dropTableIfExists('song');
+        $this->dropTableIfExists('"a(b),c"');
+
+        $this->connection->executeStatement(<<<'DDL'
+        CREATE TABLE "a(b),c"(
+          id INTEGER PRIMARY KEY
+        );
+
+        CREATE TABLE song(
+          parent_id INTEGER,
+          FOREIGN KEY (parent_id) REFERENCES "a(b),c" (id) DEFERRABLE INITIALLY DEFERRED
+        );
+        DDL);
+
+        $song = $introspectTable($this->schemaManager);
+
+        /** @var list<ForeignKeyConstraint> $foreignKeys */
+        $foreignKeys = array_values($song->getForeignKeys());
+        self::assertCount(1, $foreignKeys);
+
+        self::assertUnqualifiedNameListEquals(
+            [UnqualifiedName::unquoted('parent_id')],
+            $foreignKeys[0]->getReferencingColumnNames(),
+        );
+        self::assertSame(Deferrability::DEFERRED, $foreignKeys[0]->getDeferrability());
+    }
+
+    /** @return iterable<string, array{Closure(AbstractSchemaManager<AbstractPlatform>): Table}> */
+    public static function tableIntrospectionProvider(): iterable
+    {
+        yield 'introspectTable' => [
+            static fn (AbstractSchemaManager $manager): Table => $manager->introspectTable('song'),
+        ];
+
+        yield 'introspectTableByUnquotedName' => [
+            static fn (AbstractSchemaManager $manager): Table => $manager->introspectTableByUnquotedName('song'),
+        ];
     }
 
     /** @throws Exception */
