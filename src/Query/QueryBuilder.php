@@ -984,7 +984,7 @@ class QueryBuilder
         if ($this->where !== null) {
             Deprecation::trigger(
                 'doctrine/dbal',
-                'https://github.com/doctrine/dbal/pull/PULL_REQUEST_NUMBER',
+                'https://github.com/doctrine/dbal/pull/7672',
                 'Replacing an existing WHERE clause with where() is deprecated. Use andWhere() or orWhere() '
                 . 'to append conditions, or resetWhere() before replacing the existing condition.',
             );

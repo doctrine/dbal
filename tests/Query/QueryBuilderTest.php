@@ -31,7 +31,7 @@ class QueryBuilderTest extends TestCase
 {
     use VerifyDeprecations;
 
-    private const WHERE_DEPRECATION = 'https://github.com/doctrine/dbal/pull/PULL_REQUEST_NUMBER';
+    private const WHERE_DEPRECATION = 'https://github.com/doctrine/dbal/pull/7672';
 
     protected Connection&MockObject $conn;
 
