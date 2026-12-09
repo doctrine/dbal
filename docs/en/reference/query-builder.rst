@@ -118,9 +118,11 @@ clauses with the following API:
         ->where('email = ?')
     ;
 
-Calling ``where()`` overwrites the previous clause and you can prevent
-this by combining expressions with ``andWhere()`` and ``orWhere()`` methods.
-You can alternatively use expressions to generate the where clause.
+Calling ``where()`` when a WHERE clause already exists throws a ``QueryException``.
+Use ``andWhere()`` or ``orWhere()`` to append conditions, or call
+``resetWhere()->where()`` to replace the existing clause. Both ``andWhere()``
+and ``orWhere()`` can also establish the first condition. You can alternatively
+use expressions to generate the where clause.
 
 Table alias
 ~~~~~~~~~~~
@@ -142,8 +144,8 @@ GROUP BY and HAVING Clause
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The ``SELECT`` statement can be specified with ``GROUP BY`` and ``HAVING`` clauses.
-Using ``having()`` works exactly like using ``where()`` and there are
-corresponding ``andHaving()`` and ``orHaving()`` methods to combine predicates.
+Calling ``having()`` replaces any previous HAVING clause; use ``andHaving()``
+and ``orHaving()`` to combine predicates.
 For the ``GROUP BY`` you can use the methods ``groupBy()`` which replaces
 previous expressions or ``addGroupBy()`` which adds to them:
 

@@ -8,6 +8,31 @@ awareness about deprecated code.
 
 # Upgrade to 5.0
 
+## BC BREAK: `QueryBuilder::where()` no longer replaces an existing WHERE clause
+
+Calling `where()` when a WHERE clause already exists now throws a `QueryException`.
+
+Before:
+
+```php
+$qb->where('id = :id');
+$qb->where('status = :status');
+```
+
+To replace the condition intentionally:
+
+```php
+$qb->where('id = :id');
+$qb->resetWhere()->where('status = :status');
+```
+
+To require both conditions:
+
+```php
+$qb->where('id = :id');
+$qb->andWhere('status = :status');
+```
+
 ## BC BREAK: `$origin` is required in the metadata row constructors
 
 The `$origin` parameter of the `Doctrine\DBAL\Schema\Metadata\IndexColumnMetadataRow` and
