@@ -620,6 +620,42 @@ SQL;
         self::assertSame(Deferrability::DEFERRED, $foreignKeys[1]->getDeferrability());
     }
 
+    /**
+     * @param Closure(AbstractSchemaManager<AbstractPlatform>): Table $introspectTable
+     *
+     * @throws Exception
+     */
+    #[DataProvider('tableIntrospectionProvider')]
+    public function testIntrospectDeferrableForeignKeyReferencingQuotedNameWithParenthesis(
+        Closure $introspectTable,
+    ): void {
+        $this->dropTableIfExists('song');
+        $this->dropTableIfExists('"a(b),c"');
+
+        $this->connection->executeStatement(<<<'DDL'
+        CREATE TABLE "a(b),c"(
+          id INTEGER PRIMARY KEY
+        );
+
+        CREATE TABLE song(
+          parent_id INTEGER,
+          FOREIGN KEY (parent_id) REFERENCES "a(b),c" (id) DEFERRABLE INITIALLY DEFERRED
+        );
+        DDL);
+
+        $song = $introspectTable($this->schemaManager);
+
+        /** @var list<ForeignKeyConstraint> $foreignKeys */
+        $foreignKeys = array_values($song->getForeignKeys());
+        self::assertCount(1, $foreignKeys);
+
+        self::assertUnqualifiedNameListEquals(
+            [UnqualifiedName::unquoted('parent_id')],
+            $foreignKeys[0]->getReferencingColumnNames(),
+        );
+        self::assertSame(Deferrability::DEFERRED, $foreignKeys[0]->getDeferrability());
+    }
+
     /** @return iterable<string, array{Closure(AbstractSchemaManager<AbstractPlatform>): Table}> */
     public static function tableIntrospectionProvider(): iterable
     {
