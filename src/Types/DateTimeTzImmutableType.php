@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Doctrine\DBAL\Types;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Exception\InvalidFormat;
 use Doctrine\DBAL\Types\Exception\InvalidType;
+
+use function preg_match;
 
 /**
  * DateTimeImmutable type accepting additional information about timezone offsets.
@@ -50,7 +53,17 @@ class DateTimeTzImmutableType extends Type implements PhpDateTimeMappingType
         }
 
         if ($value instanceof DateTimeImmutable) {
-            return $value->format($platform->getDateTimeTzFormatString());
+            $format = $platform->getDateTimeTzFormatString();
+
+            // The O and P format specifiers only carry whole minutes of the
+            // offset. An offset with a seconds part, as time zones had before
+            // standard time, would shift the stored moment, so such a value
+            // is written in UTC instead.
+            if ($value->getOffset() % 60 !== 0 && preg_match('/(?<!\\\\)[OP]/', $format) === 1) {
+                $value = $value->setTimezone(new DateTimeZone('UTC'));
+            }
+
+            return $value->format($format);
         }
 
         throw InvalidType::new(
