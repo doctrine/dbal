@@ -445,7 +445,10 @@ If you know that the data to be stored always is a scalar value based one-dimens
 array, you should consider using this type as it uses simple PHP imploding and
 exploding techniques to serialize and deserialize your data.
 Values retrieved from the database are always converted to PHP's ``array`` type
-using comma delimited ``explode()`` or ``null`` if no data is present.
+using comma delimited ``explode()``. If no data is present (the database value
+is ``NULL``), an empty array is returned instead of ``null``. Conversely, an
+empty array (or a non-array value) is stored as ``NULL`` in the database, so
+an empty array and ``null`` cannot be distinguished with this type.
 
 .. note::
 
