@@ -22,10 +22,12 @@ use Doctrine\DBAL\Exception\InvalidArgumentException;
 use Doctrine\DBAL\Logging\DebugStack;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
+use Doctrine\DBAL\Platforms\MySQLPlatform;
 use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Schema\AbstractSchemaManager;
 use Doctrine\DBAL\Schema\SchemaManagerFactory;
 use Doctrine\DBAL\Schema\SqliteSchemaManager;
+use Doctrine\DBAL\TransactionIsolationLevel;
 use Doctrine\DBAL\VersionAwarePlatformDriver;
 use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -807,6 +809,22 @@ class ConnectionTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $conn->delete('kittens', []);
+    }
+
+    public function testCloseResetsTheTransactionIsolationLevel(): void
+    {
+        $driver = $this->createStub(Driver::class);
+        $driver->method('connect')
+            ->willReturn($this->createStub(DriverConnection::class));
+
+        $conn = new Connection(['platform' => new MySQLPlatform()], $driver);
+        $conn->setTransactionIsolation(TransactionIsolationLevel::SERIALIZABLE);
+
+        self::assertSame(TransactionIsolationLevel::SERIALIZABLE, $conn->getTransactionIsolation());
+
+        $conn->close();
+
+        self::assertSame(TransactionIsolationLevel::REPEATABLE_READ, $conn->getTransactionIsolation());
     }
 
     public function testCallConnectOnce(): void

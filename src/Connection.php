@@ -714,8 +714,9 @@ class Connection
      */
     public function close()
     {
-        $this->_conn                   = null;
-        $this->transactionNestingLevel = 0;
+        $this->_conn                     = null;
+        $this->transactionNestingLevel   = 0;
+        $this->transactionIsolationLevel = null;
     }
 
     /**
