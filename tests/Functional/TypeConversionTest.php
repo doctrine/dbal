@@ -24,6 +24,7 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use function date_default_timezone_get;
 use function date_default_timezone_set;
 use function implode;
+use function str_contains;
 use function str_repeat;
 
 class TypeConversionTest extends FunctionalTestCase
@@ -292,6 +293,21 @@ class TypeConversionTest extends FunctionalTestCase
                 new DateTimeImmutable($utcTime, new DateTimeZone('UTC')),
             ];
         }
+    }
+
+    public function testDateTimeTzWithOffsetSecondsPart(): void
+    {
+        $format = $this->connection->getDatabasePlatform()->getDateTimeTzFormatString();
+        if (! str_contains($format, 'O') && ! str_contains($format, 'P')) {
+            self::markTestSkipped('The platform does not store the time zone offset.');
+        }
+
+        // Europe/Amsterdam was UTC+00:19:32 in 1900, before standard time.
+        $originalValue = new DateTimeImmutable('1900-01-01 12:00:00', new DateTimeZone('Europe/Amsterdam'));
+        $dbValue       = $this->processValue(Types::DATETIMETZ_IMMUTABLE, $originalValue);
+
+        self::assertInstanceOf(DateTimeImmutable::class, $dbValue);
+        self::assertSame($originalValue->getTimestamp(), $dbValue->getTimestamp());
     }
 
     public function testDecimal(): void

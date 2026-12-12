@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Doctrine\DBAL\Tests\Types;
 
 use DateTime;
+use DateTimeZone;
+use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\ConversionException;
 use Doctrine\DBAL\Types\DateTimeTzType;
 use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
@@ -32,6 +34,22 @@ class DateTimeTzTest extends BaseDateTypeTestCase
         $actual   = $this->type->convertToDatabaseValue($date, $this->platform);
 
         self::assertEquals($expected, $actual);
+    }
+
+    public function testConvertsOffsetWithSecondsPartToDatabaseValueInUtc(): void
+    {
+        // Europe/Amsterdam was UTC+00:19:32 in 1900, before standard time.
+        $date = new DateTime('1900-01-01 12:00:00', new DateTimeZone('Europe/Amsterdam'));
+
+        $platform = self::createStub(AbstractPlatform::class);
+        $platform->method('getDateTimeTzFormatString')
+            ->willReturn('Y-m-d H:i:sO');
+
+        self::assertSame(
+            '1900-01-01 11:40:28+0000',
+            $this->type->convertToDatabaseValue($date, $platform),
+        );
+        self::assertSame('1900-01-01 12:00:00', $date->format('Y-m-d H:i:s'));
     }
 
     public function testDateTimeConvertsToPHPValue(): void
