@@ -217,6 +217,98 @@ SQL;
         self::assertSame(Type::getType(Types::TEXT), $bar->getType());
     }
 
+    public function testIntrospectTableColumnsWithUntypedColumn(): void
+    {
+        $this->createTableWithUntypedColumn();
+
+        $columns = $this->schemaManager->introspectTableColumnsByUnquotedName('untyped_column');
+
+        self::assertCount(1, $columns);
+        self::assertSame(Types::BLOB, $columns[0]->getTypeName());
+    }
+
+    public function testIntrospectSchemaWithUntypedColumn(): void
+    {
+        $this->createTableWithUntypedColumn();
+
+        $column = $this->schemaManager->introspectSchema()
+            ->getTable('untyped_column')
+            ->getColumn('untyped');
+
+        self::assertSame(Types::BLOB, $column->getTypeName());
+    }
+
+    private function createTableWithUntypedColumn(): void
+    {
+        $this->dropTableIfExists('untyped_column');
+        $this->connection->executeStatement('CREATE TABLE untyped_column (untyped)');
+    }
+
+    public function testIntrospectTablesWithInternalTables(): void
+    {
+        $tableNames = $this->createInternalTables();
+        $tables     = $this->schemaManager->introspectTables();
+
+        foreach ($tableNames as $tableName) {
+            self::assertNull($this->findObjectByShortestName($tables, $tableName));
+        }
+    }
+
+    public function testIntrospectSchemaWithInternalTables(): void
+    {
+        $tableNames = $this->createInternalTables();
+        $schema     = $this->schemaManager->introspectSchema();
+
+        foreach ($tableNames as $tableName) {
+            self::assertFalse($schema->hasTable($tableName));
+        }
+    }
+
+    public function testTablesExistWithInternalTables(): void
+    {
+        $tableNames = $this->createInternalTables();
+
+        foreach ($tableNames as $tableName) {
+            self::assertFalse($this->schemaManager->tablesExist([$tableName]));
+        }
+    }
+
+    public function testIntrospectColumnsOfInternalTables(): void
+    {
+        $tableNames = $this->createInternalTables();
+
+        foreach ($tableNames as $tableName) {
+            self::assertSame([], $this->schemaManager->introspectTableColumnsByUnquotedName($tableName));
+        }
+    }
+
+    /**
+     * Runs ANALYZE, which can make SQLite create internal tables, and returns the names of all internal tables.
+     * Skips the test if there are none.
+     *
+     * @link https://www.sqlite.org/fileformat2.html#intschema
+     *
+     * @return list<non-empty-string>
+     */
+    private function createInternalTables(): array
+    {
+        $this->connection->executeStatement('ANALYZE');
+
+        /** @var list<non-empty-string> $tableNames */
+        $tableNames = $this->connection->fetchFirstColumn(<<<'SQL'
+            SELECT name
+            FROM sqlite_master
+            WHERE type = 'table'
+              AND name LIKE 'sqlite\_%' ESCAPE '\'
+            SQL);
+
+        if ($tableNames === []) {
+            self::markTestSkipped('SQLite has created no internal tables.');
+        }
+
+        return $tableNames;
+    }
+
     public function testPrimaryKeyAutoIncrement(): void
     {
         $table = Table::editor()
