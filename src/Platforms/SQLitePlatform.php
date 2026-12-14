@@ -602,28 +602,37 @@ class SQLitePlatform extends AbstractPlatform
         $ordered = [];
         $remaining = array_values($tables);
 
-        $normalize = static function (string $name): string {
+        $splitName = static function (string $name): array {
             $name = strtolower($name);
             $separator = strrpos($name, '.');
 
-            return $separator === false ? $name : substr($name, $separator + 1);
+            return $separator === false
+                ? [null, $name]
+                : [substr($name, 0, $separator), substr($name, $separator + 1)];
+        };
+        $keyFor = static function (string $name) use ($splitName): string {
+            [$schema, $table] = $splitName($name);
+
+            return ($schema ?? 'main') . '.' . $table;
         };
 
         while ($remaining !== []) {
             $referenced = [];
             foreach ($remaining as $table) {
-                $tableName = $normalize($table->getName());
+                [$tableSchema, $tableName] = $splitName($table->getName());
+                $tableKey = ($tableSchema ?? 'main') . '.' . $tableName;
                 foreach ($table->getForeignKeys() as $foreignKey) {
-                    $referencedTableName = $normalize($foreignKey->getForeignTableName());
-                    if ($referencedTableName !== $tableName) {
-                        $referenced[$referencedTableName] = true;
+                    [$referencedSchema, $referencedName] = $splitName($foreignKey->getForeignTableName());
+                    $referencedKey = ($referencedSchema ?? $tableSchema ?? 'main') . '.' . $referencedName;
+                    if ($referencedKey !== $tableKey) {
+                        $referenced[$referencedKey] = true;
                     }
                 }
             }
 
             $droppable = [];
             foreach ($remaining as $index => $table) {
-                if (! isset($referenced[$normalize($table->getName())])) {
+                if (! isset($referenced[$keyFor($table->getName())])) {
                     $droppable[] = $index;
                 }
             }
