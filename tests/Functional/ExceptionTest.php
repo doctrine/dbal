@@ -8,6 +8,7 @@ use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Platforms\MariaDBPlatform;
 use Doctrine\DBAL\Platforms\MySQL80Platform;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\Index;
@@ -275,8 +276,12 @@ class ExceptionTest extends FunctionalTestCase
     {
         $platform = $this->connection->getDatabasePlatform();
 
-        if (! $platform instanceof MySQL80Platform && ! $platform instanceof MariaDBPlatform) {
-            self::markTestSkipped('Restricted to MySQL 8.0+ and MariaDB.');
+        if (
+            ! $platform instanceof MySQL80Platform
+            && ! $platform instanceof MariaDBPlatform
+            && ! $platform instanceof PostgreSQLPlatform
+        ) {
+            self::markTestSkipped('Restricted to MySQL 8.0+, MariaDB and PostgreSQL.');
         }
 
         $table = Table::editor()
@@ -306,6 +311,42 @@ class ExceptionTest extends FunctionalTestCase
         $this->expectException(Exception\LockWaitTimeoutException::class);
 
         $connection->fetchOne('SELECT id FROM nowait_table WHERE id = 1 FOR UPDATE NOWAIT');
+    }
+
+    public function testLockTimeoutOnLockedRow(): void
+    {
+        if (! $this->connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+            self::markTestSkipped('Restricted to PostgreSQL.');
+        }
+
+        $table = Table::editor()
+            ->setUnquotedName('lock_timeout_table')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        $this->connection->insert('lock_timeout_table', ['id' => 1]);
+
+        $this->connection->beginTransaction();
+        $this->connection->fetchOne('SELECT id FROM lock_timeout_table WHERE id = 1 FOR UPDATE');
+
+        $connection = TestUtil::getConnection();
+        $connection->executeStatement("SET lock_timeout = '100ms'");
+
+        $this->expectException(Exception\LockWaitTimeoutException::class);
+
+        $connection->fetchOne('SELECT id FROM lock_timeout_table WHERE id = 1 FOR UPDATE');
     }
 
     public function testConnectionExceptionSqLite(): void
