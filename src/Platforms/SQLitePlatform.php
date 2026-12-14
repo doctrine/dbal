@@ -599,9 +599,42 @@ class SQLitePlatform extends AbstractPlatform
      */
     public function getDropTablesSQL(array $tables): array
     {
-        $sql = [];
+        $ordered = [];
+        $remaining = array_values($tables);
 
-        foreach ($tables as $table) {
+        while ($remaining !== []) {
+            $referenced = [];
+            foreach ($remaining as $table) {
+                foreach ($table->getForeignKeys() as $foreignKey) {
+                    $referenced[strtolower($foreignKey->getForeignTableName())] = true;
+                }
+            }
+
+            $droppable = [];
+            foreach ($remaining as $index => $table) {
+                if (! isset($referenced[strtolower($table->getName())])) {
+                    $droppable[] = $index;
+                }
+            }
+
+            if ($droppable === []) {
+                foreach ($remaining as $table) {
+                    $ordered[] = $table;
+                }
+
+                break;
+            }
+
+            foreach ($droppable as $index) {
+                $ordered[] = $remaining[$index];
+                unset($remaining[$index]);
+            }
+
+            $remaining = array_values($remaining);
+        }
+
+        $sql = [];
+        foreach ($ordered as $table) {
             $sql[] = $this->getDropTableSQL($table->getQuotedName($this));
         }
 

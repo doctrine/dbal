@@ -835,6 +835,55 @@ class SQLitePlatformTest extends AbstractPlatformTestCase
         );
     }
 
+    public function testDropTablesDropsReferencingTablesBeforeReferencedTables(): void
+    {
+        $author = Table::editor()
+            ->setUnquotedName('author')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $book = Table::editor()
+            ->setUnquotedName('book')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('author_id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedColumnNames('id')
+                    ->create(),
+            )
+            ->setForeignKeyConstraints(
+                ForeignKeyConstraint::editor()
+                    ->setUnquotedReferencingColumnNames('author_id')
+                    ->setUnquotedReferencedTableName('author')
+                    ->setUnquotedReferencedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        self::assertSame(
+            ['DROP TABLE book', 'DROP TABLE author'],
+            $this->platform->getDropTablesSQL([$author, $book]),
+        );
+    }
+
     public function testCreateTableWithNonPrimaryKeyAutoIncrementColumn(): void
     {
         $table = Table::editor()
