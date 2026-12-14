@@ -602,17 +602,28 @@ class SQLitePlatform extends AbstractPlatform
         $ordered = [];
         $remaining = array_values($tables);
 
+        $normalize = static function (string $name): string {
+            $name = strtolower($name);
+            $separator = strrpos($name, '.');
+
+            return $separator === false ? $name : substr($name, $separator + 1);
+        };
+
         while ($remaining !== []) {
             $referenced = [];
             foreach ($remaining as $table) {
+                $tableName = $normalize($table->getName());
                 foreach ($table->getForeignKeys() as $foreignKey) {
-                    $referenced[strtolower($foreignKey->getForeignTableName())] = true;
+                    $referencedTableName = $normalize($foreignKey->getForeignTableName());
+                    if ($referencedTableName !== $tableName) {
+                        $referenced[$referencedTableName] = true;
+                    }
                 }
             }
 
             $droppable = [];
             foreach ($remaining as $index => $table) {
-                if (! isset($referenced[strtolower($table->getName())])) {
+                if (! isset($referenced[$normalize($table->getName())])) {
                     $droppable[] = $index;
                 }
             }
