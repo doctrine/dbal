@@ -835,6 +835,157 @@ class SQLitePlatformTest extends AbstractPlatformTestCase
         );
     }
 
+    public function testDropTablesKeepsSchemaIdentityWhenOrdering(): void
+    {
+        $mainAuthor = Table::editor()
+            ->setUnquotedName('author', 'main')
+            ->setColumns(Column::editor()->setUnquotedName('id')->setTypeName(Types::INTEGER)->create())
+            ->setPrimaryKeyConstraint(PrimaryKeyConstraint::editor()->setUnquotedColumnNames('id')->create())
+            ->create();
+
+        $mainBook = Table::editor()
+            ->setUnquotedName('book', 'main')
+            ->setColumns(
+                Column::editor()->setUnquotedName('id')->setTypeName(Types::INTEGER)->create(),
+                Column::editor()->setUnquotedName('author_id')->setTypeName(Types::INTEGER)->create(),
+            )
+            ->setPrimaryKeyConstraint(PrimaryKeyConstraint::editor()->setUnquotedColumnNames('id')->create())
+            ->setForeignKeyConstraints(
+                ForeignKeyConstraint::editor()
+                    ->setUnquotedReferencingColumnNames('author_id')
+                    ->setUnquotedReferencedTableName('author')
+                    ->setUnquotedReferencedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $tempBook = Table::editor()
+            ->setUnquotedName('book', 'temp')
+            ->setColumns(Column::editor()->setUnquotedName('id')->setTypeName(Types::INTEGER)->create())
+            ->setPrimaryKeyConstraint(PrimaryKeyConstraint::editor()->setUnquotedColumnNames('id')->create())
+            ->create();
+
+        $tempAuthor = Table::editor()
+            ->setUnquotedName('author', 'temp')
+            ->setColumns(
+                Column::editor()->setUnquotedName('id')->setTypeName(Types::INTEGER)->create(),
+                Column::editor()->setUnquotedName('book_id')->setTypeName(Types::INTEGER)->create(),
+            )
+            ->setPrimaryKeyConstraint(PrimaryKeyConstraint::editor()->setUnquotedColumnNames('id')->create())
+            ->setForeignKeyConstraints(
+                ForeignKeyConstraint::editor()
+                    ->setUnquotedReferencingColumnNames('book_id')
+                    ->setUnquotedReferencedTableName('book')
+                    ->setUnquotedReferencedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $sql = $this->platform->getDropTablesSQL([$mainAuthor, $mainBook, $tempBook, $tempAuthor]);
+
+        $mainAuthorPos = array_search('DROP TABLE main.author', $sql, true);
+        $mainBookPos = array_search('DROP TABLE main.book', $sql, true);
+        $tempBookPos = array_search('DROP TABLE "temp".book', $sql, true);
+        $tempAuthorPos = array_search('DROP TABLE "temp".author', $sql, true);
+        self::assertNotFalse($mainAuthorPos);
+        self::assertNotFalse($mainBookPos);
+        self::assertNotFalse($tempBookPos);
+        self::assertNotFalse($tempAuthorPos);
+        self::assertLessThan($mainAuthorPos, $mainBookPos);
+        self::assertLessThan($tempBookPos, $tempAuthorPos);
+    }
+
+    public function testDropTablesDropsSelfReferencingTableBeforeItsParent(): void
+    {
+        $author = Table::editor()
+            ->setUnquotedName('author')
+            ->setColumns(
+                Column::editor()->setUnquotedName('id')->setTypeName(Types::INTEGER)->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()->setUnquotedColumnNames('id')->create(),
+            )
+            ->create();
+
+        $book = Table::editor()
+            ->setUnquotedName('book')
+            ->setColumns(
+                Column::editor()->setUnquotedName('id')->setTypeName(Types::INTEGER)->create(),
+                Column::editor()->setUnquotedName('author_id')->setTypeName(Types::INTEGER)->create(),
+                Column::editor()->setUnquotedName('parent_id')->setTypeName(Types::INTEGER)->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()->setUnquotedColumnNames('id')->create(),
+            )
+            ->setForeignKeyConstraints(
+                ForeignKeyConstraint::editor()
+                    ->setUnquotedReferencingColumnNames('author_id')
+                    ->setUnquotedReferencedTableName('author')
+                    ->setUnquotedReferencedColumnNames('id')
+                    ->create(),
+                ForeignKeyConstraint::editor()
+                    ->setUnquotedReferencingColumnNames('parent_id')
+                    ->setUnquotedReferencedTableName('book')
+                    ->setUnquotedReferencedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        self::assertSame(
+            ['DROP TABLE book', 'DROP TABLE author'],
+            $this->platform->getDropTablesSQL([$author, $book]),
+        );
+    }
+
+    public function testDropTablesDropsReferencingTablesBeforeReferencedTables(): void
+    {
+        $author = Table::editor()
+            ->setUnquotedName('author')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $book = Table::editor()
+            ->setUnquotedName('book')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('author_id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedColumnNames('id')
+                    ->create(),
+            )
+            ->setForeignKeyConstraints(
+                ForeignKeyConstraint::editor()
+                    ->setUnquotedReferencingColumnNames('author_id')
+                    ->setUnquotedReferencedTableName('author')
+                    ->setUnquotedReferencedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        self::assertSame(
+            ['DROP TABLE book', 'DROP TABLE author'],
+            $this->platform->getDropTablesSQL([$author, $book]),
+        );
+    }
+
     public function testCreateTableWithNonPrimaryKeyAutoIncrementColumn(): void
     {
         $table = Table::editor()

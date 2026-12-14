@@ -599,9 +599,65 @@ class SQLitePlatform extends AbstractPlatform
      */
     public function getDropTablesSQL(array $tables): array
     {
-        $sql = [];
+        $ordered = [];
+        $remaining = array_values($tables);
 
-        foreach ($tables as $table) {
+        $splitName = static function (string $name): array {
+            $name = strtolower($name);
+            $separator = strrpos($name, '.');
+            [$schema, $table] = $separator === false
+                ? [null, $name]
+                : [substr($name, 0, $separator), substr($name, $separator + 1)];
+
+            return $schema === null
+                ? [null, trim($table, '"`[]')]
+                : [trim($schema, '"`[]'), trim($table, '"`[]')];
+        };
+        $keyFor = static function (string $name) use ($splitName): string {
+            [$schema, $table] = $splitName($name);
+
+            return ($schema ?? 'main') . '.' . $table;
+        };
+
+        while ($remaining !== []) {
+            $referenced = [];
+            foreach ($remaining as $table) {
+                [$tableSchema, $tableName] = $splitName($table->getName());
+                $tableKey = ($tableSchema ?? 'main') . '.' . $tableName;
+                foreach ($table->getForeignKeys() as $foreignKey) {
+                    [$referencedSchema, $referencedName] = $splitName($foreignKey->getForeignTableName());
+                    $referencedKey = ($referencedSchema ?? $tableSchema ?? 'main') . '.' . $referencedName;
+                    if ($referencedKey !== $tableKey) {
+                        $referenced[$referencedKey] = true;
+                    }
+                }
+            }
+
+            $droppable = [];
+            foreach ($remaining as $index => $table) {
+                if (! isset($referenced[$keyFor($table->getName())])) {
+                    $droppable[] = $index;
+                }
+            }
+
+            if ($droppable === []) {
+                foreach ($remaining as $table) {
+                    $ordered[] = $table;
+                }
+
+                break;
+            }
+
+            foreach ($droppable as $index) {
+                $ordered[] = $remaining[$index];
+                unset($remaining[$index]);
+            }
+
+            $remaining = array_values($remaining);
+        }
+
+        $sql = [];
+        foreach ($ordered as $table) {
             $sql[] = $this->getDropTableSQL($table->getQuotedName($this));
         }
 
