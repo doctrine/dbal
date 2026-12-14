@@ -9,6 +9,7 @@ use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ColumnDiff;
+use Doctrine\DBAL\Schema\Exception\ForeignKeyConstraintViolation;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\Index;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
@@ -697,6 +698,466 @@ SQL;
 
         self::assertSame(['trackartist'], $foreignKey1->getLocalColumns());
         self::assertSame(['artistid'], $foreignKey1->getForeignColumns());
+    }
+
+    /** @throws Exception */
+    public function testMigrateSchemaPreservesChildRowsWhenAlteringReferencedParentTable(): void
+    {
+        self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+
+        $this->dropTableIfExists('fk_rebuild_restricted');
+        $this->dropTableIfExists('fk_rebuild_orphans');
+        $this->dropTableIfExists('fk_rebuild_children');
+        $this->dropTableIfExists('fk_rebuild_parents');
+
+        try {
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_rebuild_parents (id INTEGER PRIMARY KEY, code TEXT)',
+            );
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_rebuild_children ('
+                . 'id INTEGER PRIMARY KEY, '
+                . 'parent_id INTEGER REFERENCES fk_rebuild_parents(id) ON DELETE CASCADE, '
+                . 'note TEXT)',
+            );
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_rebuild_orphans ('
+                . 'id INTEGER PRIMARY KEY, '
+                . 'parent_id INTEGER REFERENCES fk_rebuild_parents(id) ON DELETE SET NULL, '
+                . 'note TEXT)',
+            );
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_rebuild_restricted ('
+                . 'id INTEGER PRIMARY KEY, '
+                . 'parent_id INTEGER REFERENCES fk_rebuild_parents(id) ON DELETE RESTRICT, '
+                . 'note TEXT)',
+            );
+
+            $this->connection->executeStatement("INSERT INTO fk_rebuild_parents VALUES (1, 'a'), (2, 'b')");
+            $this->connection->executeStatement(
+                "INSERT INTO fk_rebuild_children VALUES (10, 1, 'c1'), (11, 1, 'c2'), (12, 2, 'c3')",
+            );
+            $this->connection->executeStatement(
+                "INSERT INTO fk_rebuild_orphans VALUES (20, 1, 'o1'), (21, 2, 'o2')",
+            );
+            $this->connection->executeStatement(
+                "INSERT INTO fk_rebuild_restricted VALUES (30, 1, 'r1')",
+            );
+
+            $toSchema = clone $this->schemaManager->introspectSchema();
+            $toSchema->getTable('fk_rebuild_parents')->modifyColumn('code', ['notnull' => true]);
+
+            $this->schemaManager->migrateSchema($toSchema);
+
+            self::assertSame(2, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_rebuild_parents'));
+            self::assertSame(3, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_rebuild_children'));
+            self::assertSame(
+                2,
+                (int) $this->connection->fetchOne(
+                    'SELECT COUNT(*) FROM fk_rebuild_orphans WHERE parent_id IS NOT NULL',
+                ),
+            );
+            self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_rebuild_restricted'));
+            self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+            self::assertTrue(
+                $this->schemaManager->introspectTable('fk_rebuild_parents')->getColumn('code')->getNotnull(),
+            );
+        } finally {
+            $this->dropTableIfExists('fk_rebuild_restricted');
+            $this->dropTableIfExists('fk_rebuild_orphans');
+            $this->dropTableIfExists('fk_rebuild_children');
+            $this->dropTableIfExists('fk_rebuild_parents');
+        }
+    }
+
+    /** @throws Exception */
+    public function testAlterTablePreservesChildRowsWhenForeignKeysEnabled(): void
+    {
+        self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+
+        $this->dropTableIfExists('fk_alter_orphans');
+        $this->dropTableIfExists('fk_alter_children');
+        $this->dropTableIfExists('fk_alter_parents');
+
+        try {
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_alter_parents (id INTEGER PRIMARY KEY, code TEXT)',
+            );
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_alter_children ('
+                . 'id INTEGER PRIMARY KEY, '
+                . 'parent_id INTEGER REFERENCES fk_alter_parents(id) ON DELETE CASCADE)',
+            );
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_alter_orphans ('
+                . 'id INTEGER PRIMARY KEY, '
+                . 'parent_id INTEGER REFERENCES fk_alter_parents(id) ON DELETE SET NULL)',
+            );
+
+            $this->connection->executeStatement("INSERT INTO fk_alter_parents VALUES (1, 'a'), (2, 'b')");
+            $this->connection->executeStatement('INSERT INTO fk_alter_children VALUES (10, 1), (11, 2)');
+            $this->connection->executeStatement('INSERT INTO fk_alter_orphans VALUES (20, 1), (21, 2)');
+
+            $oldTable = $this->schemaManager->introspectTable('fk_alter_parents');
+            $newTable = clone $oldTable;
+            $newTable->modifyColumn('code', ['notnull' => true]);
+
+            $diff = $this->schemaManager->createComparator()->compareTables($oldTable, $newTable);
+
+            $this->schemaManager->alterTable($diff);
+
+            self::assertSame(2, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_alter_parents'));
+            self::assertSame(2, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_alter_children'));
+            self::assertSame(
+                2,
+                (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_alter_orphans WHERE parent_id IS NOT NULL'),
+            );
+            self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+            self::assertTrue(
+                $this->schemaManager->introspectTable('fk_alter_parents')->getColumn('code')->getNotnull(),
+            );
+        } finally {
+            $this->dropTableIfExists('fk_alter_orphans');
+            $this->dropTableIfExists('fk_alter_children');
+            $this->dropTableIfExists('fk_alter_parents');
+        }
+    }
+
+    /** @throws Exception */
+    public function testAlterTableDoesNotEnableForeignKeysWhenOriginallyDisabled(): void
+    {
+        $this->dropTableIfExists('fk_disabled_parents');
+
+        try {
+            $this->connection->executeStatement('CREATE TABLE fk_disabled_parents (id INTEGER PRIMARY KEY, code TEXT)');
+            $this->connection->executeStatement('PRAGMA foreign_keys = OFF');
+
+            $oldTable = $this->schemaManager->introspectTable('fk_disabled_parents');
+            $newTable = clone $oldTable;
+            $newTable->modifyColumn('code', ['notnull' => true]);
+
+            $diff = $this->schemaManager->createComparator()->compareTables($oldTable, $newTable);
+
+            $this->schemaManager->alterTable($diff);
+
+            self::assertSame(0, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+            self::assertTrue(
+                $this->schemaManager->introspectTable('fk_disabled_parents')->getColumn('code')->getNotnull(),
+            );
+        } finally {
+            $this->connection->executeStatement('PRAGMA foreign_keys = ON');
+            $this->dropTableIfExists('fk_disabled_parents');
+        }
+    }
+
+    /** @throws Exception */
+    public function testAlterTableRestoresForeignKeysAndRollsBackAfterFailure(): void
+    {
+        self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+
+        $this->dropTableIfExists('fk_fail_children');
+        $this->dropTableIfExists('fk_fail_parents');
+
+        try {
+            $this->connection->executeStatement('CREATE TABLE fk_fail_parents (id INTEGER PRIMARY KEY, code TEXT)');
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_fail_children ('
+                . 'id INTEGER PRIMARY KEY, '
+                . 'parent_id INTEGER REFERENCES fk_fail_parents(id) ON DELETE CASCADE)',
+            );
+            $this->connection->executeStatement('INSERT INTO fk_fail_parents VALUES (1, NULL)');
+            $this->connection->executeStatement('INSERT INTO fk_fail_children VALUES (10, 1)');
+
+            $oldTable = $this->schemaManager->introspectTable('fk_fail_parents');
+            $newTable = clone $oldTable;
+            $newTable->modifyColumn('code', ['notnull' => true]);
+
+            $diff = $this->schemaManager->createComparator()->compareTables($oldTable, $newTable);
+
+            try {
+                $this->schemaManager->alterTable($diff);
+                self::fail('Expected altering a column with NULL values to NOT NULL to fail.');
+            } catch (Exception) {
+            }
+
+            self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+            self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_fail_parents'));
+            self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_fail_children'));
+            self::assertFalse(
+                $this->schemaManager->introspectTable('fk_fail_parents')->getColumn('code')->getNotnull(),
+            );
+        } finally {
+            $this->dropTableIfExists('fk_fail_children');
+            $this->dropTableIfExists('fk_fail_parents');
+        }
+    }
+
+    /** @throws Exception */
+    public function testCreateForeignKeyRollsBackWhenForeignKeyCheckFails(): void
+    {
+        self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+
+        $this->dropTableIfExists('fk_check_children');
+        $this->dropTableIfExists('fk_check_parents');
+
+        try {
+            $this->connection->executeStatement('CREATE TABLE fk_check_parents (id INTEGER PRIMARY KEY)');
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_check_children (id INTEGER PRIMARY KEY, parent_id INTEGER)',
+            );
+            $this->connection->executeStatement('INSERT INTO fk_check_parents VALUES (1)');
+            $this->connection->executeStatement('INSERT INTO fk_check_children VALUES (10, 999)');
+
+            try {
+                $this->schemaManager->createForeignKey(
+                    new ForeignKeyConstraint(['parent_id'], 'fk_check_parents', ['id'], 'fk_invalid'),
+                    'fk_check_children',
+                );
+                self::fail('Expected adding a foreign key violated by existing rows to fail.');
+            } catch (ForeignKeyConstraintViolation $e) {
+                self::assertStringContainsString('fk_check_children', $e->getMessage());
+                self::assertStringContainsString('fk_check_parents', $e->getMessage());
+            }
+
+            self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+            self::assertSame([], $this->schemaManager->listTableForeignKeys('fk_check_children'));
+            self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_check_children'));
+        } finally {
+            $this->dropTableIfExists('fk_check_children');
+            $this->dropTableIfExists('fk_check_parents');
+        }
+    }
+
+    /** @throws Exception */
+    public function testAlterTableRollsBackWhenParentRebuildBreaksReferencingForeignKey(): void
+    {
+        self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+
+        $this->dropTableIfExists('fk_ref_children');
+        $this->dropTableIfExists('fk_ref_parents');
+
+        try {
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_ref_parents (id INTEGER PRIMARY KEY, code TEXT NOT NULL)',
+            );
+            $this->connection->executeStatement(
+                'CREATE UNIQUE INDEX uq_fk_ref_parents_code ON fk_ref_parents (code)',
+            );
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_ref_children ('
+                . 'id INTEGER PRIMARY KEY, '
+                . 'parent_code TEXT REFERENCES fk_ref_parents(code))',
+            );
+            $this->connection->executeStatement("INSERT INTO fk_ref_parents VALUES (1, 'a')");
+            $this->connection->executeStatement("INSERT INTO fk_ref_children VALUES (10, 'a')");
+
+            $oldTable = $this->schemaManager->introspectTable('fk_ref_parents');
+            $newTable = clone $oldTable;
+            $newTable->dropIndex('uq_fk_ref_parents_code');
+
+            $diff = $this->schemaManager->createComparator()->compareTables($oldTable, $newTable);
+
+            try {
+                $this->schemaManager->alterTable($diff);
+                self::fail('Expected dropping a referenced unique index to fail the foreign key check.');
+            } catch (Exception) {
+            }
+
+            self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+            self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_ref_parents'));
+            self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_ref_children'));
+            self::assertTrue(
+                $this->schemaManager->introspectTable('fk_ref_parents')->hasIndex('uq_fk_ref_parents_code'),
+            );
+        } finally {
+            $this->dropTableIfExists('fk_ref_children');
+            $this->dropTableIfExists('fk_ref_parents');
+        }
+    }
+
+    /** @throws Exception */
+    public function testAlterTableIgnoresUnrelatedForeignKeyViolationOnReferencingTable(): void
+    {
+        self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+
+        $this->dropTableIfExists('fk_unrel_children');
+        $this->dropTableIfExists('fk_unrel_parent_a');
+        $this->dropTableIfExists('fk_unrel_parent_b');
+
+        try {
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_unrel_parent_a (id INTEGER PRIMARY KEY, code TEXT)',
+            );
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_unrel_parent_b (id INTEGER PRIMARY KEY)',
+            );
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_unrel_children ('
+                . 'id INTEGER PRIMARY KEY, '
+                . 'parent_a_id INTEGER REFERENCES fk_unrel_parent_a(id) ON DELETE CASCADE, '
+                . 'parent_b_id INTEGER REFERENCES fk_unrel_parent_b(id))',
+            );
+            $this->connection->executeStatement("INSERT INTO fk_unrel_parent_a VALUES (1, 'a')");
+            $this->connection->executeStatement('PRAGMA foreign_keys = OFF');
+            $this->connection->executeStatement('INSERT INTO fk_unrel_children VALUES (10, 1, 999)');
+            $this->connection->executeStatement('PRAGMA foreign_keys = ON');
+
+            $oldTable = $this->schemaManager->introspectTable('fk_unrel_parent_a');
+            $newTable = clone $oldTable;
+            $newTable->modifyColumn('code', ['notnull' => true]);
+
+            $diff = $this->schemaManager->createComparator()->compareTables($oldTable, $newTable);
+
+            $this->schemaManager->alterTable($diff);
+
+            self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_unrel_children'));
+            self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+            self::assertTrue(
+                $this->schemaManager->introspectTable('fk_unrel_parent_a')->getColumn('code')->getNotnull(),
+            );
+        } finally {
+            $this->connection->executeStatement('PRAGMA foreign_keys = ON');
+            $this->dropTableIfExists('fk_unrel_children');
+            $this->dropTableIfExists('fk_unrel_parent_a');
+            $this->dropTableIfExists('fk_unrel_parent_b');
+        }
+    }
+
+    /** @throws Exception */
+    public function testAlterSchemaDropsReferencedParentWhenChildForeignKeyIsRemoved(): void
+    {
+        self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+
+        $this->dropTableIfExists('fk_schema_created');
+        $this->dropTableIfExists('fk_schema_children');
+        $this->dropTableIfExists('fk_schema_parents');
+
+        try {
+            $this->connection->executeStatement('CREATE TABLE fk_schema_parents (id INTEGER PRIMARY KEY)');
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_schema_children ('
+                . 'id INTEGER PRIMARY KEY, '
+                . 'parent_id INTEGER, '
+                . 'CONSTRAINT fk_schema_child_parent FOREIGN KEY (parent_id) '
+                . 'REFERENCES fk_schema_parents(id) ON DELETE RESTRICT)',
+            );
+            $this->connection->executeStatement('INSERT INTO fk_schema_parents VALUES (1)');
+            $this->connection->executeStatement('INSERT INTO fk_schema_children VALUES (10, 1)');
+
+            $toSchema = clone $this->schemaManager->introspectSchema();
+            $toSchema->dropTable('fk_schema_parents');
+            $toSchema->getTable('fk_schema_children')->removeForeignKey('fk_schema_child_parent');
+
+            $createdTable = $toSchema->createTable('fk_schema_created');
+            $createdTable->addColumn('id', Types::INTEGER);
+            $createdTable->setPrimaryKey(['id']);
+
+            $this->schemaManager->migrateSchema($toSchema);
+
+            self::assertFalse($this->schemaManager->tableExists('fk_schema_parents'));
+            self::assertTrue($this->schemaManager->tableExists('fk_schema_created'));
+            self::assertSame([], $this->schemaManager->listTableForeignKeys('fk_schema_children'));
+            self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_schema_children'));
+            self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+        } finally {
+            $this->dropTableIfExists('fk_schema_created');
+            $this->dropTableIfExists('fk_schema_children');
+            $this->dropTableIfExists('fk_schema_parents');
+        }
+    }
+
+    /** @throws Exception */
+    public function testAlterSchemaRollsBackAtomicallyWhenDroppingStillReferencedParent(): void
+    {
+        self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+
+        $this->dropTableIfExists('fk_atomic_created');
+        $this->dropTableIfExists('fk_atomic_other');
+        $this->dropTableIfExists('fk_atomic_children');
+        $this->dropTableIfExists('fk_atomic_parents');
+
+        try {
+            $this->connection->executeStatement('CREATE TABLE fk_atomic_parents (id INTEGER PRIMARY KEY)');
+            $this->connection->executeStatement(
+                'CREATE TABLE fk_atomic_children ('
+                . 'id INTEGER PRIMARY KEY, '
+                . 'parent_id INTEGER REFERENCES fk_atomic_parents(id) ON DELETE RESTRICT)',
+            );
+            $this->connection->executeStatement('CREATE TABLE fk_atomic_other (id INTEGER PRIMARY KEY, code TEXT)');
+            $this->connection->executeStatement('INSERT INTO fk_atomic_parents VALUES (1)');
+            $this->connection->executeStatement('INSERT INTO fk_atomic_children VALUES (10, 1)');
+            $this->connection->executeStatement("INSERT INTO fk_atomic_other VALUES (1, 'ok')");
+
+            $toSchema = clone $this->schemaManager->introspectSchema();
+            $toSchema->dropTable('fk_atomic_parents');
+            $toSchema->getTable('fk_atomic_other')->modifyColumn('code', ['notnull' => true]);
+            $createdTable = $toSchema->createTable('fk_atomic_created');
+            $createdTable->addColumn('id', Types::INTEGER);
+            $createdTable->setPrimaryKey(['id']);
+
+            try {
+                $this->schemaManager->migrateSchema($toSchema);
+                self::fail('Expected dropping a still-referenced parent table to fail foreign key verification.');
+            } catch (ForeignKeyConstraintViolation $e) {
+                self::assertStringContainsString('fk_atomic_children', $e->getMessage());
+                self::assertStringContainsString('fk_atomic_parents', $e->getMessage());
+            }
+
+            self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+            self::assertTrue($this->schemaManager->tableExists('fk_atomic_parents'));
+            self::assertFalse($this->schemaManager->tableExists('fk_atomic_created'));
+            self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_atomic_parents'));
+            self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_atomic_children'));
+            self::assertFalse(
+                $this->schemaManager->introspectTable('fk_atomic_other')->getColumn('code')->getNotnull(),
+            );
+        } finally {
+            $this->dropTableIfExists('fk_atomic_created');
+            $this->dropTableIfExists('fk_atomic_other');
+            $this->dropTableIfExists('fk_atomic_children');
+            $this->dropTableIfExists('fk_atomic_parents');
+        }
+    }
+
+    /** @throws Exception */
+    public function testAlterTableInsideActiveTransactionPreservesTransactionState(): void
+    {
+        self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+
+        $this->dropTableIfExists('fk_tx_table');
+
+        try {
+            $this->connection->executeStatement('CREATE TABLE fk_tx_table (id INTEGER PRIMARY KEY, code TEXT)');
+            $this->connection->executeStatement("INSERT INTO fk_tx_table VALUES (1, 'a')");
+
+            $oldTable = $this->schemaManager->introspectTable('fk_tx_table');
+            $newTable = clone $oldTable;
+            $newTable->modifyColumn('code', ['notnull' => true]);
+
+            $diff = $this->schemaManager->createComparator()->compareTables($oldTable, $newTable);
+
+            $this->connection->beginTransaction();
+            $this->schemaManager->alterTable($diff);
+
+            self::assertTrue($this->connection->isTransactionActive());
+            self::assertTrue(
+                $this->schemaManager->introspectTable('fk_tx_table')->getColumn('code')->getNotnull(),
+            );
+
+            $this->connection->rollBack();
+
+            self::assertFalse($this->connection->isTransactionActive());
+            self::assertFalse(
+                $this->schemaManager->introspectTable('fk_tx_table')->getColumn('code')->getNotnull(),
+            );
+            self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
+        } finally {
+            if ($this->connection->isTransactionActive()) {
+                $this->connection->rollBack();
+            }
+
+            $this->dropTableIfExists('fk_tx_table');
+        }
     }
 
     public function testShorthandInForeignKeyReferenceWithMultipleColumns(): void
