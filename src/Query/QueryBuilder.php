@@ -17,6 +17,7 @@ use Doctrine\DBAL\Query\ForUpdate\ConflictResolutionMode;
 use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Statement;
 use Doctrine\DBAL\Types\Type;
+use Doctrine\Deprecations\Deprecation;
 
 use function array_filter;
 use function array_intersect;
@@ -953,6 +954,7 @@ class QueryBuilder
     /**
      * Specifies one or more restrictions to the query result.
      * Replaces any previously specified restrictions, if any.
+     * Replacing restrictions without calling resetWhere() first is deprecated.
      *
      * <code>
      *     $qb = $conn->createQueryBuilder()
@@ -979,6 +981,15 @@ class QueryBuilder
      */
     public function where(string|CompositeExpression $predicate, string|CompositeExpression ...$predicates): self
     {
+        if ($this->where !== null) {
+            Deprecation::trigger(
+                'doctrine/dbal',
+                'https://github.com/doctrine/dbal/pull/7672',
+                'Replacing an existing WHERE clause with where() is deprecated. Use andWhere() or orWhere() '
+                . 'to append conditions, or resetWhere() before replacing the existing condition.',
+            );
+        }
+
         $this->where = $this->createPredicate($predicate, ...$predicates);
 
         $this->sql = null;
