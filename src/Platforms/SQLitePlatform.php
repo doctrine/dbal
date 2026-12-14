@@ -605,10 +605,13 @@ class SQLitePlatform extends AbstractPlatform
         $splitName = static function (string $name): array {
             $name = strtolower($name);
             $separator = strrpos($name, '.');
-
-            return $separator === false
+            [$schema, $table] = $separator === false
                 ? [null, $name]
                 : [substr($name, 0, $separator), substr($name, $separator + 1)];
+
+            return $schema === null
+                ? [null, trim($table, '"`[]')]
+                : [trim($schema, '"`[]'), trim($table, '"`[]')];
         };
         $keyFor = static function (string $name) use ($splitName): string {
             [$schema, $table] = $splitName($name);

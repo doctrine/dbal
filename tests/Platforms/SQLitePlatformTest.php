@@ -883,14 +883,16 @@ class SQLitePlatformTest extends AbstractPlatformTestCase
 
         $sql = $this->platform->getDropTablesSQL([$mainAuthor, $mainBook, $tempBook, $tempAuthor]);
 
-        self::assertLessThan(
-            array_search('DROP TABLE main.author', $sql, true),
-            array_search('DROP TABLE main.book', $sql, true),
-        );
-        self::assertLessThan(
-            array_search('DROP TABLE "temp".book', $sql, true),
-            array_search('DROP TABLE "temp".author', $sql, true),
-        );
+        $mainAuthorPos = array_search('DROP TABLE main.author', $sql, true);
+        $mainBookPos = array_search('DROP TABLE main.book', $sql, true);
+        $tempBookPos = array_search('DROP TABLE "temp".book', $sql, true);
+        $tempAuthorPos = array_search('DROP TABLE "temp".author', $sql, true);
+        self::assertNotFalse($mainAuthorPos);
+        self::assertNotFalse($mainBookPos);
+        self::assertNotFalse($tempBookPos);
+        self::assertNotFalse($tempAuthorPos);
+        self::assertLessThan($mainAuthorPos, $mainBookPos);
+        self::assertLessThan($tempBookPos, $tempAuthorPos);
     }
 
     public function testDropTablesDropsSelfReferencingTableBeforeItsParent(): void
