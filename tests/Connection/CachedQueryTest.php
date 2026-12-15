@@ -13,6 +13,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 
+use function iterator_to_array;
+
 class CachedQueryTest extends TestCase
 {
     #[DataProvider('providePsrCacheImplementations')]
@@ -35,6 +37,20 @@ class CachedQueryTest extends TestCase
             ->fetchAllAssociative());
 
         self::assertCount(1, $cache->getItem(__FUNCTION__)->get());
+    }
+
+    #[DataProvider('providePsrCacheImplementations')]
+    public function testFalseInFirstColumn(callable $psrCacheProvider): void
+    {
+        $connection = $this->createConnection(1, ['active'], [[true], [false], [null], [true]]);
+        $qcp        = new QueryCacheProfile(0, __FUNCTION__, $psrCacheProvider());
+        $sql        = 'SELECT active FROM users ORDER BY id';
+
+        $result = $connection->executeCacheQuery($sql, [], [], $qcp);
+        self::assertSame([true, false, null, true], $result->fetchFirstColumn());
+
+        $result = $connection->executeCacheQuery($sql, [], [], $qcp);
+        self::assertSame([true, false, null, true], iterator_to_array($result->iterateColumn()));
     }
 
     #[DataProvider('providePsrCacheImplementations')]
