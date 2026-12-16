@@ -929,7 +929,9 @@ SQL;
     }
 
     /** @throws Exception */
-    public function testAlterTableRollsBackWhenParentRebuildBreaksReferencingForeignKey(): void
+    #[TestWith(['fk_other_children'])]
+    #[TestWith(['fk_ref_children'])]
+    public function testAlterTableRollsBackWhenParentRebuildBreaksReferencingForeignKey(string $tempTable): void
     {
         self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
 
@@ -951,6 +953,8 @@ SQL;
             $this->connection->executeStatement("INSERT INTO fk_ref_parents VALUES (1, 'a')");
             $this->connection->executeStatement("INSERT INTO fk_ref_children VALUES (10, 'a')");
 
+            $this->connection->executeStatement('CREATE TEMP TABLE ' . $tempTable . ' (id INTEGER)');
+
             $oldTable = $this->schemaManager->introspectTable('fk_ref_parents');
             $newTable = clone $oldTable;
             $newTable->dropIndex('uq_fk_ref_parents_code');
@@ -965,11 +969,12 @@ SQL;
 
             self::assertSame(1, (int) $this->connection->fetchOne('PRAGMA foreign_keys'));
             self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_ref_parents'));
-            self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fk_ref_children'));
+            self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM main.fk_ref_children'));
             self::assertTrue(
                 $this->schemaManager->introspectTable('fk_ref_parents')->hasIndex('uq_fk_ref_parents_code'),
             );
         } finally {
+            $this->connection->executeStatement('DROP TABLE IF EXISTS temp.' . $tempTable);
             $this->dropTableIfExists('fk_ref_children');
             $this->dropTableIfExists('fk_ref_parents');
         }

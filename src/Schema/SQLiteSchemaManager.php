@@ -188,20 +188,15 @@ class SQLiteSchemaManager extends AbstractSchemaManager
             $unqualifiedName = $objectName->getUnqualifiedName()->getValue();
             $schemaKey       = strtolower($schemaName ?? '');
 
-            if ($schemaName !== null) {
-                $masterTable       = $this->platform->quoteSingleIdentifier($schemaName) . '.sqlite_master';
-                $referencingQuery  = sprintf(
-                    'SELECT DISTINCT t.name FROM %s t JOIN pragma_foreign_key_list(t.name, ?) p'
-                    . ' WHERE t.type = \'table\' AND LOWER(p."table") = LOWER(?)',
-                    $masterTable,
-                );
-                $referencingParams = [$schemaName, $unqualifiedName];
-            } else {
-                $referencingQuery  = 'SELECT DISTINCT t.name FROM sqlite_master t'
-                    . ' JOIN pragma_foreign_key_list(t.name) p'
-                    . ' WHERE t.type = \'table\' AND LOWER(p."table") = LOWER(?)';
-                $referencingParams = [$unqualifiedName];
-            }
+            // Unqualified PRAGMAs can pick a temporary table that shadows the main table.
+            $database          = $schemaName ?? 'main';
+            $masterTable       = $this->platform->quoteSingleIdentifier($database) . '.sqlite_master';
+            $referencingQuery  = sprintf(
+                'SELECT DISTINCT t.name FROM %s t JOIN pragma_foreign_key_list(t.name, ?) p'
+                . ' WHERE t.type = \'table\' AND LOWER(p."table") = LOWER(?)',
+                $masterTable,
+            );
+            $referencingParams = [$database, $unqualifiedName];
 
             foreach ($this->connection->fetchFirstColumn($referencingQuery, $referencingParams) as $referencingTable) {
                 $referencingTableName = (string) $referencingTable;
@@ -212,16 +207,11 @@ class SQLiteSchemaManager extends AbstractSchemaManager
         }
 
         foreach ($tablesToCheck as $key => [$schemaName, $tableName]) {
-            $pragma = $schemaName !== null
-                ? sprintf(
-                    'PRAGMA %s.foreign_key_check(%s)',
-                    $this->platform->quoteSingleIdentifier($schemaName),
-                    $this->platform->quoteSingleIdentifier($tableName),
-                )
-                : sprintf(
-                    'PRAGMA foreign_key_check(%s)',
-                    $this->platform->quoteSingleIdentifier($tableName),
-                );
+            $pragma = sprintf(
+                'PRAGMA %s.foreign_key_check(%s)',
+                $this->platform->quoteSingleIdentifier($schemaName ?? 'main'),
+                $this->platform->quoteSingleIdentifier($tableName),
+            );
 
             $violations = $this->connection->fetchAllAssociative($pragma);
             $isRebuilt  = isset($rebuiltKeys[$key]);
