@@ -9,6 +9,7 @@ use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ColumnDiff;
+use Doctrine\DBAL\Schema\ColumnEditor;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\Index;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
@@ -16,6 +17,7 @@ use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use Doctrine\DBAL\Schema\SQLiteSchemaManager;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Schema\TableDiff;
+use Doctrine\DBAL\Schema\TableEditor;
 use Doctrine\DBAL\Schema\UniqueConstraint;
 use Doctrine\DBAL\Types\BlobType;
 use Doctrine\DBAL\Types\Type;
@@ -516,6 +518,68 @@ SQL;
         [$column] = $this->schemaManager->introspectTableColumnsByUnquotedName('t');
 
         self::assertUnqualifiedNameEquals(UnqualifiedName::unquoted('b'), $column->getObjectName());
+    }
+
+    public function testFailedSchemaMigrationPreservesExistingRows(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('dbal_7681_items')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->setNotNull(true)
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('price')
+                    ->setTypeName(Types::INTEGER)
+                    ->setNotNull(false)
+                    ->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        $this->connection->executeStatement(
+            'INSERT INTO dbal_7681_items (id, price) VALUES (1, 100), (2, 200), (3, NULL)',
+        );
+
+        $newSchema = $this->schemaManager->introspectSchema()
+            ->edit()
+            ->modifyTableByUnquotedName(
+                'dbal_7681_items',
+                static function (TableEditor $editor): void {
+                    $editor->modifyColumnByUnquotedName(
+                        'price',
+                        static function (ColumnEditor $editor): void {
+                            $editor->setNotNull(true);
+                        },
+                    );
+                },
+            )
+            ->create();
+
+        try {
+            $this->schemaManager->migrateSchema($newSchema);
+            self::fail('Expected the schema migration to fail.');
+        } catch (Exception) {
+        }
+
+        self::assertEquals(
+            [100, 200, null],
+            $this->connection->fetchFirstColumn('SELECT price FROM dbal_7681_items ORDER BY id'),
+        );
+        self::assertFalse(
+            $this->schemaManager->introspectTableByUnquotedName('dbal_7681_items')
+                ->getColumn('price')
+                ->getNotnull(),
+        );
+        self::assertFalse($this->schemaManager->introspectSchema()->hasTable('__temp__dbal_7681_items'));
     }
 
     /** @throws Exception */
