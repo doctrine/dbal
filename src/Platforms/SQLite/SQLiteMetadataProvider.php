@@ -164,7 +164,7 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
             $type = 'BLOB';
         }
 
-        $matchResult = preg_match('/^([A-Z\s]+?)(?:\s*\((\d+)(?:,\s*(\d+))?\))?$/i', $type, $matches);
+        $matchResult = preg_match('/^([A-Z\s]+?)(?:\s*\(\s*(\d+)\s*(?:,\s*(\d+)\s*)?\))?$/i', $type, $matches);
         assert($matchResult === 1);
 
         $editor = Column::editor()
