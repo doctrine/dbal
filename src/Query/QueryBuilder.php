@@ -367,13 +367,32 @@ class QueryBuilder
      */
     public function getSQL(): string
     {
-        return $this->sql ??= $this->addCommentsToSQL(match ($this->type) {
+        if ($this->sql !== null) {
+            return $this->sql;
+        }
+
+        $sql = $this->addCommentsToSQL(match ($this->type) {
             QueryType::INSERT => $this->getSQLForInsert(),
             QueryType::DELETE => $this->getSQLForDelete(),
             QueryType::UPDATE => $this->getSQLForUpdate(),
             QueryType::SELECT => $this->getSQLForSelect(),
             QueryType::UNION  => $this->getSQLForUnion(),
         });
+
+        // A nested builder can change without invalidating the outer builder's SQL.
+        foreach ($this->commonTableExpressions as $cte) {
+            if ($cte->query instanceof self) {
+                return $sql;
+            }
+        }
+
+        foreach ($this->unionParts as $part) {
+            if ($part->query instanceof self) {
+                return $sql;
+            }
+        }
+
+        return $this->sql = $sql;
     }
 
     /**

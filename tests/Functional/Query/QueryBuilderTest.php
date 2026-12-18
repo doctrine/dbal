@@ -346,6 +346,34 @@ final class QueryBuilderTest extends FunctionalTestCase
         self::assertSame($expectedRows, $qb->executeQuery()->fetchAllAssociative());
     }
 
+    public function testUnionReflectsChangesToAQueryBuilderPart(): void
+    {
+        $qb   = $this->connection->createQueryBuilder();
+        $part = $qb->sub()->select('id')->from('for_update');
+        $qb->union('SELECT id FROM for_update WHERE id = 1')->addUnion($part)->orderBy('id');
+
+        self::assertSame($this->prepareExpectedRows([['id' => 1], ['id' => 2]]), $qb->fetchAllAssociative());
+
+        $part->where('id = 1');
+        self::assertSame($this->prepareExpectedRows([['id' => 1]]), $qb->fetchAllAssociative());
+    }
+
+    public function testSelectReflectsChangesToACommonTableExpression(): void
+    {
+        if (! $this->platformSupportsCTEs()) {
+            self::markTestSkipped('The database platform does not support CTE.');
+        }
+
+        $qb  = $this->connection->createQueryBuilder();
+        $cte = $qb->sub()->select('id')->from('for_update');
+        $qb->with('selected_rows', $cte)->select('id')->from('selected_rows')->orderBy('id');
+
+        self::assertSame($this->prepareExpectedRows([['id' => 1], ['id' => 2]]), $qb->fetchAllAssociative());
+
+        $cte->where('id = 2');
+        self::assertSame($this->prepareExpectedRows([['id' => 2]]), $qb->fetchAllAssociative());
+    }
+
     public function testSelectWithCTENamedParameter(): void
     {
         if (! $this->platformSupportsCTEs()) {
