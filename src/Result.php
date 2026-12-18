@@ -220,8 +220,8 @@ class Result
      */
     public function iterateColumn(): Traversable
     {
-        while (($value = $this->fetchOne()) !== false) {
-            yield $value;
+        while (($row = $this->fetchNumeric()) !== false) {
+            yield $row[0];
         }
     }
 

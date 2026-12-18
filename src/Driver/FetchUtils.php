@@ -60,8 +60,8 @@ final class FetchUtils
     {
         $rows = [];
 
-        while (($row = $result->fetchOne()) !== false) {
-            $rows[] = $row;
+        while (($row = $result->fetchNumeric()) !== false) {
+            $rows[] = $row[0];
         }
 
         return $rows;
