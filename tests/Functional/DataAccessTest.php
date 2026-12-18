@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Platforms\TrimMode;
 use Doctrine\DBAL\Schema\Column;
@@ -484,6 +485,55 @@ class DataAccessTest extends FunctionalTestCase
         );
     }
 
+    /** @param callable(AbstractPlatform): string $expression */
+    #[DataProvider('intervalStringProvider')]
+    public function testDateArithmeticWithIntervalString(callable $expression, string $expected): void
+    {
+        $platform = $this->connection->getDatabasePlatform();
+
+        if (! $platform instanceof PostgreSQLPlatform && ! $platform instanceof SQLitePlatform) {
+            self::markTestSkipped('Only PostgreSQL and SQLite concatenate the interval with the unit.');
+        }
+
+        $sql  = sprintf('SELECT %s FROM fetch_table', $expression($platform));
+        $date = $this->connection->fetchOne($sql);
+
+        self::assertIsString($date);
+        self::assertSame($expected, (new DateTimeImmutable($date))->format('Y-m-d H:i:s'));
+    }
+
+    /** @return iterable<string, array{callable(AbstractPlatform): string, string}> */
+    public static function intervalStringProvider(): iterable
+    {
+        yield 'add negative days' => [
+            static function (AbstractPlatform $platform): string {
+                return $platform->getDateAddDaysExpression('test_datetime', '-10');
+            },
+            '2009-12-22 10:10:10',
+        ];
+
+        yield 'subtract negative days' => [
+            static function (AbstractPlatform $platform): string {
+                return $platform->getDateSubDaysExpression('test_datetime', '-10');
+            },
+            '2010-01-11 10:10:10',
+        ];
+
+        yield 'add compound days' => [
+            static function (AbstractPlatform $platform): string {
+                return $platform->getDateAddDaysExpression('test_datetime', '4 + 6');
+            },
+            '2010-01-11 10:10:10',
+        ];
+
+        yield 'add compound quarters' => [
+            static function (AbstractPlatform $platform): string {
+                return $platform->getDateAddQuartersExpression('test_datetime', '1 + 1');
+            },
+            '2010-07-01 10:10:10',
+        ];
+    }
+
     #[DataProvider('modeProvider')]
     public function testDateAddWeeks(callable $buildQuery, callable $bindParams): void
     {
@@ -619,6 +669,7 @@ class DataAccessTest extends FunctionalTestCase
 
         $date = $stmt->executeQuery()->fetchOne();
         self::assertNotFalse($date);
+        self::assertNotNull($date);
 
         self::assertEquals($expected, date('Y-m-d H:i:s', strtotime($date)));
     }

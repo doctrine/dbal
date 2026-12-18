@@ -765,7 +765,7 @@ class SQLitePlatformTest extends AbstractPlatformTestCase
     public function testDateAddStaticNumberOfDays(): void
     {
         self::assertSame(
-            "DATETIME(rentalBeginsOn,'+' || 12 || ' DAY')",
+            "DATETIME(rentalBeginsOn,(12) || ' DAY')",
             $this->platform->getDateAddDaysExpression('rentalBeginsOn', '12'),
         );
     }
@@ -773,7 +773,7 @@ class SQLitePlatformTest extends AbstractPlatformTestCase
     public function testDateAddNumberOfDaysFromColumn(): void
     {
         self::assertSame(
-            "DATETIME(rentalBeginsOn,'+' || duration || ' DAY')",
+            "DATETIME(rentalBeginsOn,(duration) || ' DAY')",
             $this->platform->getDateAddDaysExpression('rentalBeginsOn', 'duration'),
         );
     }

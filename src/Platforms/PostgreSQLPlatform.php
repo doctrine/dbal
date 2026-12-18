@@ -109,7 +109,7 @@ class PostgreSQLPlatform extends AbstractPlatform
         DateIntervalUnit $unit,
     ): string {
         if ($unit === DateIntervalUnit::QUARTER) {
-            $interval = $this->multiplyInterval($interval, 3);
+            $interval = $this->multiplyInterval('(' . $interval . ')', 3);
             $unit     = DateIntervalUnit::MONTH;
         }
 

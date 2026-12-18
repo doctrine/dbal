@@ -129,6 +129,8 @@ class SQLitePlatform extends AbstractPlatform
         string $interval,
         DateIntervalUnit $unit,
     ): string {
+        $interval = '(' . $interval . ')';
+
         switch ($unit) {
             case DateIntervalUnit::WEEK:
                 $interval = $this->multiplyInterval($interval, 7);
@@ -141,8 +143,11 @@ class SQLitePlatform extends AbstractPlatform
                 break;
         }
 
+        if ($operator === '-') {
+            $interval = '-' . $interval;
+        }
+
         return 'DATETIME(' . $date . ',' . $this->getConcatExpression(
-            $this->quoteStringLiteral($operator),
             $interval,
             $this->quoteStringLiteral(' ' . $unit->value),
         ) . ')';
