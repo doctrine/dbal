@@ -23,6 +23,8 @@ final class UniqueConstraintEditor
 
     private ObjectOrigin $origin = ObjectOrigin::DECLARED;
 
+    private ?Index $backingIndex = null;
+
     /** @internal Use {@link UniqueConstraint::editor()} or {@link UniqueConstraint::edit()} to create an instance */
     public function __construct()
     {
@@ -127,10 +129,27 @@ final class UniqueConstraintEditor
         return $this;
     }
 
+    /**
+     * Sets the index that backs the constraint.
+     *
+     * @internal Use only to build a constraint introspected from the database, never one that the application
+     *           declares.
+     */
+    public function setBackingIndex(?Index $index): self
+    {
+        $this->backingIndex = $index;
+
+        return $this;
+    }
+
     public function create(): UniqueConstraint
     {
         if (count($this->columnNames) < 1) {
             throw InvalidUniqueConstraintDefinition::columnNamesAreNotSet($this->name);
+        }
+
+        if ($this->origin === ObjectOrigin::DERIVED && $this->backingIndex !== null) {
+            throw InvalidUniqueConstraintDefinition::fromDerivedConstraintWithBackingIndex($this->name);
         }
 
         return new UniqueConstraint(
@@ -139,6 +158,7 @@ final class UniqueConstraintEditor
             $this->isClustered ? ['clustered'] : [],
             [],
             $this->origin,
+            $this->backingIndex,
         );
     }
 }
