@@ -259,7 +259,7 @@ class ConnectionTest extends FunctionalTestCase
     {
         $this->createTestTable();
 
-        $res = $this->connection->transactional(static function (Connection $connection) {
+        $res = $this->connection->transactional(static function (Connection $connection): int|string {
             return $connection->insert(self::TABLE, ['id' => 2]);
         });
 

@@ -498,7 +498,7 @@ class ConnectionTest extends TestCase
     {
         yield 'numeric' => [
             'fetchNumeric',
-            static function (Connection $connection, string $query, array $params, array $types) {
+            static function (Connection $connection, string $query, array $params, array $types): array|false {
                 return $connection->fetchNumeric($query, $params, $types);
             },
             ['bar'],
@@ -506,7 +506,7 @@ class ConnectionTest extends TestCase
 
         yield 'associative' => [
             'fetchAssociative',
-            static function (Connection $connection, string $query, array $params, array $types) {
+            static function (Connection $connection, string $query, array $params, array $types): array|false {
                 return $connection->fetchAssociative($query, $params, $types);
             },
             ['foo' => 'bar'],
