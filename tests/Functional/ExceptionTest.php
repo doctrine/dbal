@@ -148,6 +148,24 @@ class ExceptionTest extends FunctionalTestCase
         }
     }
 
+    public function testSelectUnknownColumn(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('unknown_column_table')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        $this->expectException(Exception\InvalidFieldNameException::class);
+        $this->connection->executeQuery('SELECT name FROM unknown_column_table');
+    }
+
     public function testNonUniqueFieldNameException(): void
     {
         $table1 = Table::editor()
