@@ -135,7 +135,7 @@ final class UniqueConstraintEditor
 
         return new UniqueConstraint(
             $this->name?->toString() ?? '',
-            array_map(static fn (UnqualifiedName $columnName) => $columnName->toString(), $this->columnNames),
+            array_map(static fn (UnqualifiedName $columnName): string => $columnName->toString(), $this->columnNames),
             $this->isClustered ? ['clustered'] : [],
             [],
             $this->origin,

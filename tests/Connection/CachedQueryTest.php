@@ -99,8 +99,8 @@ class CachedQueryTest extends TestCase
     public static function providePsrCacheImplementations(): array
     {
         return [
-            'serialized' => [static fn () => new ArrayAdapter(0, true)],
-            'by-reference' => [static fn () => new ArrayAdapter(0, false)],
+            'serialized' => [static fn (): ArrayAdapter => new ArrayAdapter(0, true)],
+            'by-reference' => [static fn (): ArrayAdapter => new ArrayAdapter(0, false)],
         ];
     }
 }

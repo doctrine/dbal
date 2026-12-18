@@ -86,11 +86,11 @@ final class Driver extends AbstractPostgreSQLDriver
                 'sslmode' => $params['sslmode'] ?? null,
                 'gssencmode' => $params['gssencmode'] ?? null,
             ],
-            static fn (int|string|null $value) => $value !== '' && $value !== null,
+            static fn (int|string|null $value): bool => $value !== '' && $value !== null,
         );
 
         return implode(' ', array_map(
-            static fn (int|string $value, string $key) => sprintf("%s='%s'", $key, addslashes((string) $value)),
+            static fn (int|string $value, string $key): string => sprintf("%s='%s'", $key, addslashes((string) $value)),
             array_values($components),
             array_keys($components),
         ));

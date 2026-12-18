@@ -848,7 +848,7 @@ SQL;
                 ['list_table_no_schema_emulation.test', 'parent_id'],
             ],
             array_map(
-                static fn (array $row) => [$row['table_name'], $row['name']],
+                static fn (array $row): array => [$row['table_name'], $row['name']],
                 $customSQLiteSchemaManager->selectTableColumnsWithSchema(),
             ),
         );
@@ -858,7 +858,7 @@ SQL;
                 ['list_table_no_schema_emulation.test', 'i'],
             ],
             array_map(
-                static fn (array $row) => [$row['table_name'], $row['name']],
+                static fn (array $row): array => [$row['table_name'], $row['name']],
                 $customSQLiteSchemaManager->selectIndexColumnsWithSchema(),
             ),
         );
@@ -868,7 +868,7 @@ SQL;
                 ['list_table_no_schema_emulation.test', 'parent_id', 'id'],
             ],
             array_map(
-                static fn (array $row) => [$row['table_name'], $row['from'], $row['to']],
+                static fn (array $row): array => [$row['table_name'], $row['from'], $row['to']],
                 $customSQLiteSchemaManager->selectForeignKeyColumnsWithSchema(),
             ),
         );

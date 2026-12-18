@@ -280,12 +280,12 @@ final class ForeignKeyConstraintEditor
 
         return new ForeignKeyConstraint(
             array_map(
-                static fn (UnqualifiedName $columnName) => $columnName->toString(),
+                static fn (UnqualifiedName $columnName): string => $columnName->toString(),
                 $this->referencingColumnNames,
             ),
             $this->referencedTableName->toString(),
             array_map(
-                static fn (UnqualifiedName $columnName) => $columnName->toString(),
+                static fn (UnqualifiedName $columnName): string => $columnName->toString(),
                 $this->referencedColumnNames,
             ),
             $this->name?->toString() ?? '',

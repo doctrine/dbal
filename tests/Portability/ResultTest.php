@@ -31,7 +31,7 @@ class ResultTest extends TestCase
     {
         yield 'numeric' => [
             'fetchNumeric',
-            static function (Result $result) {
+            static function (Result $result): array|false {
                 return $result->fetchNumeric();
             },
             ['bar'],
@@ -39,7 +39,7 @@ class ResultTest extends TestCase
 
         yield 'associative' => [
             'fetchAssociative',
-            static function (Result $result) {
+            static function (Result $result): array|false {
                 return $result->fetchAssociative();
             },
             ['foo' => 'bar'],
