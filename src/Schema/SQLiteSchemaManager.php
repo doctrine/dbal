@@ -78,7 +78,7 @@ class SQLiteSchemaManager extends AbstractSchemaManager
             $declaredType = 'BLOB';
         }
 
-        $matchResult = preg_match('/^([A-Z\s]+?)(?:\s*\((\d+)(?:,\s*(\d+))?\))?$/i', $declaredType, $matches);
+        $matchResult = preg_match('/^([A-Z\s]+?)(?:\s*\(\s*(\d+)\s*(?:,\s*(\d+)\s*)?\))?$/i', $declaredType, $matches);
         assert($matchResult === 1);
 
         $dbType = strtolower($matches[1]);

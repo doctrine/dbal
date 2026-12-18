@@ -217,6 +217,34 @@ SQL;
         self::assertSame(Type::getType(Types::TEXT), $bar->getType());
     }
 
+    public function testIntrospectTableColumnsWithWhitespaceInTypeParameters(): void
+    {
+        $this->createTableWithWhitespaceInTypeParameters();
+
+        [$name, $price] = $this->schemaManager->introspectTableColumnsByUnquotedName('products');
+
+        self::assertSame(64, $name->getLength());
+        self::assertSame(10, $price->getPrecision());
+        self::assertSame(2, $price->getScale());
+    }
+
+    public function testIntrospectSchemaWithWhitespaceInTypeParameters(): void
+    {
+        $this->createTableWithWhitespaceInTypeParameters();
+
+        $table = $this->schemaManager->introspectSchema()->getTable('products');
+
+        self::assertSame(64, $table->getColumn('name')->getLength());
+        self::assertSame(10, $table->getColumn('price')->getPrecision());
+        self::assertSame(2, $table->getColumn('price')->getScale());
+    }
+
+    private function createTableWithWhitespaceInTypeParameters(): void
+    {
+        $this->dropTableIfExists('products');
+        $this->connection->executeStatement('CREATE TABLE products (name VARCHAR( 64 ), price DECIMAL( 10 , 2 ))');
+    }
+
     public function testIntrospectTableColumnsWithUntypedColumn(): void
     {
         $this->createTableWithUntypedColumn();
