@@ -380,6 +380,17 @@ WHERE (foo.bar LIKE {:condition_0} ESCAPE '\')
   AND (foo.bak LIKE {:condition_2} ESCAPE '\')
 SQL,
         ];
+
+        yield 'Hash is not a comment' => [
+            <<<'SQL'
+SELECT data #> '{a,b}' FROM Foo WHERE bar = ? # ?
+SQL
+,
+            <<<'SQL'
+SELECT data #> '{a,b}' FROM Foo WHERE bar = {?} # {?}
+SQL
+,
+        ];
     }
 
     #[DataProvider('mySQLParametersProvider')]
@@ -422,6 +433,34 @@ SELECT * FROM Foo
 WHERE (foo.bar LIKE {:condition_0} ESCAPE '\\')
   AND (foo.baz = {:condition_1})
   AND (foo.bak LIKE {:condition_2} ESCAPE '\\')
+SQL
+,
+        ];
+
+        yield 'Hash comments hide placeholders and quotes' => [
+            <<<'SQL'
+SELECT * FROM Foo # don't bind ? or :named here
+WHERE foo.bar = ? # nor "this
+  AND foo.baz = :baz
+SQL
+,
+            <<<'SQL'
+SELECT * FROM Foo # don't bind ? or :named here
+WHERE foo.bar = {?} # nor "this
+  AND foo.baz = {:baz}
+SQL
+,
+        ];
+
+        yield 'Hash inside literals and identifiers is not a comment' => [
+            <<<'SQL'
+SELECT '# ?', "# ?", `# ?` FROM Foo WHERE bar = ? # ?
+  AND baz = :baz
+SQL
+,
+            <<<'SQL'
+SELECT '# ?', "# ?", `# ?` FROM Foo WHERE bar = {?} # ?
+  AND baz = {:baz}
 SQL
 ,
         ];
