@@ -107,6 +107,25 @@ Everything is handled at the SQL level: the main transaction is not
 marked for rollback only, but the inner emulated transaction is rolled
 back to the savepoint.
 
+If ``beginTransaction()`` throws an exception, no transaction has been
+started. Call it before the ``try`` block, as above, so that
+``rollBack()`` doesn't roll back the outer transaction instead.
+
+If creating a savepoint, releasing it or rolling back to it fails, the main
+transaction is marked for rollback only. The main transaction isn't affected
+if a nested transaction can't be started because savepoints are not supported.
+Don't call ``rollBack()`` after a failed call to ``rollBack()`` or after a
+failed ``commit()`` of a nested transaction. The inner emulated transaction is
+over nevertheless, so this call would roll back the enclosing one. The examples
+call ``rollBack()`` after any exception. Code that does so must give up the
+enclosing transaction as well if the ``commit()`` of a nested one fails.
+
+A transaction that is marked for rollback only stays active when ``commit()``
+refuses it and still has to be rolled back. After a ``ConnectionLost``
+exception, or if the database refuses to commit the main transaction, the
+transaction is over and ``rollBack()`` throws an exception of its own. If
+auto-commit mode is disabled, it affects the next transaction instead.
+
 .. warning::
 
     Directly invoking ``PDO::beginTransaction()``,
