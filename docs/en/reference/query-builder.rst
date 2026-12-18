@@ -177,7 +177,7 @@ join-table and the fourth argument contains the ``ON`` clause.
     $queryBuilder
         ->select('u.id', 'u.name', 'p.number')
         ->from('users', 'u')
-        ->innerJoin('u', 'phonenumbers', 'p', 'u.id = p.user_id')
+        ->innerJoin('u', 'phonenumbers', 'p', 'u.id = p.user_id');
 
 The method signature for ``join()``, ``innerJoin()``, ``leftJoin()`` and
 ``rightJoin()`` is the same. ``join()`` is a shorthand syntax for
@@ -394,7 +394,7 @@ To define Common Table Expressions (CTEs) that can be used in select query.
     $queryBuilder
         ->with('cte_a', $cteQueryBuilder1)
         ->with('cte_b', $cteQueryBuilder2)
-        ->select('id')
+        ->select('b.id')
         ->from('cte_b', 'b')
         ->join('b', 'cte_a', 'a', 'a.id = b.id')
         ->setParameter('id', 1);
