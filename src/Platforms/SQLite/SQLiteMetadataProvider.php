@@ -237,7 +237,17 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
     /** @link https://www.sqlite.org/autoinc.html#the_autoincrement_keyword */
     private function parseColumnAutoIncrementFromSQL(string $column, string $sql): bool
     {
-        $pattern = '/' . $this->buildIdentifierPattern($column) . 'INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT/i';
+        $sqlComment            = '(?:/\*(?:(?!\*/).)*\*/|--[^\n]*)';
+        $sqlWhitespace         = '(?:\s|' . $sqlComment . ')+';
+        $optionalSqlWhitespace = '(?:\s|' . $sqlComment . ')*';
+        $identifierPattern     = $this->buildIdentifierTokenPattern($column);
+        $unquotedIdentifier    = preg_quote($column, '~');
+
+        $pattern = '~[(,]' . $optionalSqlWhitespace . '(?:'
+            . $identifierPattern . $optionalSqlWhitespace . 'INTEGER'
+            . '|' . $unquotedIdentifier . $sqlWhitespace . 'INTEGER'
+            . ')' . $sqlWhitespace . 'PRIMARY' . $sqlWhitespace . 'KEY'
+            . $sqlWhitespace . 'AUTOINCREMENT~is';
 
         return preg_match($pattern, $sql) === 1;
     }
@@ -269,6 +279,24 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
         assert(is_string($comment));
 
         return $comment;
+    }
+
+    /**
+     * Returns a regular expression pattern that exactly matches the identifier spellings SQLite accepts.
+     */
+    private function buildIdentifierTokenPattern(string $identifier): string
+    {
+        $doubleQuotedIdentifier   = $this->platform->quoteSingleIdentifier($identifier);
+        $singleQuotedIdentifier   = "'" . str_replace("'", "''", $identifier) . "'";
+        $backtickQuotedIdentifier = '`' . str_replace('`', '``', $identifier) . '`';
+        $bracketQuotedIdentifier  = '[' . $identifier . ']';
+
+        return '(?:' . implode('|', array_map(
+            static function (string $sql): string {
+                    return preg_quote($sql, '~');
+            },
+            [$doubleQuotedIdentifier, $singleQuotedIdentifier, $backtickQuotedIdentifier, $bracketQuotedIdentifier],
+        )) . ')';
     }
 
     /**
