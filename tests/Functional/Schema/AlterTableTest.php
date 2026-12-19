@@ -147,7 +147,8 @@ class AlterTableTest extends FunctionalTestCase
 
         if ($platform instanceof OraclePlatform) {
             self::markTestSkipped(
-                'The auto-increment emulation on Oracle adds a primary key constraint, so the column cannot become nullable.',
+                'The auto-increment emulation on Oracle adds a primary key constraint, so the column cannot'
+                    . ' become nullable.',
             );
         }
 
@@ -160,12 +161,6 @@ class AlterTableTest extends FunctionalTestCase
         if ($platform instanceof SQLitePlatform) {
             self::markTestSkipped(
                 'SQLite does not support auto-increment columns that are not part of the primary key constraint',
-            );
-        }
-
-        if ($platform instanceof OraclePlatform) {
-            self::markTestSkipped(
-                'The auto-increment emulation on Oracle adds a primary key constraint, so the column cannot become nullable.',
             );
         }
 
@@ -191,7 +186,7 @@ class AlterTableTest extends FunctionalTestCase
         $this->testMigration($table, static function (TableEditor $editor): void {
             $editor->modifyColumnByUnquotedName('id', static function (ColumnEditor $editor): void {
                 $editor->setAutoincrement(false)
-                    ->setNotnull(false);
+                    ->setNotNull(false);
             });
         });
     }
