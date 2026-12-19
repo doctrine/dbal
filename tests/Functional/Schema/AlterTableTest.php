@@ -155,9 +155,20 @@ class AlterTableTest extends FunctionalTestCase
             );
         }
 
+        if ($platform instanceof SQLitePlatform) {
+            self::markTestSkipped(
+                'SQLite does not support auto-increment columns that are not part of the primary key constraint',
+            );
+        }
+
+        if ($platform instanceof OraclePlatform) {
+            self::markTestSkipped(
+                'The auto-increment emulation on Oracle adds a primary key constraint, so the column cannot become nullable.',
+            );
+        }
 
         if ($platform instanceof SQLServerPlatform) {
-            self::markTestSkipped('SQL Server does not support dropping the identity property from a column.');
+            self::markTestSkipped('Dropping the identity property from a column is not implemented on SQL Server.');
         }
 
         if ($platform instanceof DB2Platform) {
