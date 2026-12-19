@@ -52,6 +52,35 @@ class DateTimeTzImmutableTypeTest extends TestCase
         self::assertNull($this->type->convertToDatabaseValue(null, self::createStub(AbstractPlatform::class)));
     }
 
+    public function testConvertsOffsetWithSecondsPartToDatabaseValueInUtc(): void
+    {
+        // Europe/Amsterdam was UTC+00:19:32 in 1900, before standard time.
+        $date = new DateTimeImmutable('1900-01-01 12:00:00', new DateTimeZone('Europe/Amsterdam'));
+
+        $platform = self::createStub(AbstractPlatform::class);
+        $platform->method('getDateTimeTzFormatString')
+            ->willReturn('Y-m-d H:i:sO');
+
+        self::assertSame(
+            '1900-01-01 11:40:28+0000',
+            $this->type->convertToDatabaseValue($date, $platform),
+        );
+    }
+
+    public function testConvertsOffsetWithSecondsPartToDatabaseValueWithoutOffset(): void
+    {
+        $date = new DateTimeImmutable('1900-01-01 12:00:00', new DateTimeZone('Europe/Amsterdam'));
+
+        $platform = self::createStub(AbstractPlatform::class);
+        $platform->method('getDateTimeTzFormatString')
+            ->willReturn('Y-m-d H:i:s');
+
+        self::assertSame(
+            '1900-01-01 12:00:00',
+            $this->type->convertToDatabaseValue($date, $platform),
+        );
+    }
+
     public function testDoesNotSupportMutableDateTimeToDatabaseValueConversion(): void
     {
         $this->expectException(ConversionException::class);
