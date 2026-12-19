@@ -141,6 +141,56 @@ class AlterTableTest extends FunctionalTestCase
         });
     }
 
+    public function testAlterTableDropAutoIncrementAndNotNull(): void
+    {
+        $platform = $this->connection->getDatabasePlatform();
+
+        if ($platform instanceof OraclePlatform) {
+            self::markTestSkipped(
+                'The auto-increment emulation on Oracle adds a primary key constraint, so the column cannot'
+                    . ' become nullable.',
+            );
+        }
+
+        if ($platform instanceof AbstractMySQLPlatform) {
+            self::markTestSkipped(
+                'MySQL auto-increment columns must be part of a key, and a primary key column cannot be nullable.',
+            );
+        }
+
+        if ($platform instanceof SQLitePlatform) {
+            self::markTestSkipped(
+                'SQLite does not support auto-increment columns that are not part of the primary key constraint',
+            );
+        }
+
+        if ($platform instanceof SQLServerPlatform) {
+            self::markTestSkipped('DBAL does not implement dropping identity columns on SQL Server.');
+        }
+
+        if ($platform instanceof DB2Platform) {
+            self::markTestSkipped('DBAL does not implement dropping identity columns on DB2.');
+        }
+
+        $table = Table::editor()
+            ->setUnquotedName('alter_autoinc')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->setAutoincrement(true)
+                    ->create(),
+            )
+            ->create();
+
+        $this->testMigration($table, static function (TableEditor $editor): void {
+            $editor->modifyColumnByUnquotedName('id', static function (ColumnEditor $editor): void {
+                $editor->setAutoincrement(false)
+                    ->setNotNull(false);
+            });
+        });
+    }
+
     public function testDropPrimaryKeyWithAutoincrementColumn(): void
     {
         $platform = $this->connection->getDatabasePlatform();
