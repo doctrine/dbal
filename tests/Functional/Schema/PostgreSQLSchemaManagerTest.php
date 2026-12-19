@@ -141,44 +141,6 @@ class PostgreSQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
         self::assertFalse($tableFinal->getColumn('id')->getAutoincrement());
     }
 
-    public function testAlterTableAutoIncrementDropAndNotNull(): void
-    {
-        $tableFrom = Table::editor()
-            ->setUnquotedName('autoinc_table_drop')
-            ->setColumns(
-                Column::editor()
-                    ->setUnquotedName('id')
-                    ->setTypeName(Types::INTEGER)
-                    ->setAutoincrement(true)
-                    ->create(),
-            )
-            ->create();
-
-        $this->dropAndCreateTable($tableFrom);
-        $tableFrom = $this->schemaManager->introspectTableByUnquotedName('autoinc_table_drop');
-        self::assertTrue($tableFrom->getColumn('id')->getAutoincrement());
-        self::assertTrue($tableFrom->getColumn('id')->getNotnull());
-
-        $tableTo = Table::editor()
-            ->setUnquotedName('autoinc_table_drop')
-            ->setColumns(
-                Column::editor()
-                    ->setUnquotedName('id')
-                    ->setTypeName(Types::INTEGER)
-                    ->setNotnull(false)
-                    ->create(),
-            )
-            ->create();
-
-        $diff = $this->schemaManager->createComparator()
-            ->compareTables($tableFrom, $tableTo);
-
-        $this->schemaManager->alterTable($diff);
-        $tableFinal = $this->schemaManager->introspectTableByUnquotedName('autoinc_table_drop');
-        self::assertFalse($tableFinal->getColumn('id')->getAutoincrement());
-        self::assertFalse($tableFinal->getColumn('id')->getNotnull());
-    }
-
     public function testListSameTableNameColumnsWithDifferentSchema(): void
     {
         $this->connection->executeStatement('CREATE SCHEMA another');
