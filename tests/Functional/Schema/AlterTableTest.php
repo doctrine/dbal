@@ -141,6 +141,53 @@ class AlterTableTest extends FunctionalTestCase
         });
     }
 
+    public function testAlterTableDropAutoIncrementAndNotNull(): void
+    {
+        $platform = $this->connection->getDatabasePlatform();
+
+        if (! $platform->supportsIdentityColumns()) {
+            self::markTestSkipped('This test is only supported on platforms that have autoincrement');
+        }
+
+        if ($platform instanceof AbstractMySQLPlatform) {
+            self::markTestSkipped(
+                'MySQL auto-increment columns must be part of a key, and a primary key column cannot be nullable.',
+            );
+        }
+
+        if ($platform instanceof SQLitePlatform) {
+            self::markTestSkipped(
+                'SQLite does not support auto-increment columns that are not part of the primary key constraint',
+            );
+        }
+
+        if ($platform instanceof SQLServerPlatform) {
+            self::markTestSkipped('SQL Server does not support dropping the identity property from a column.');
+        }
+
+        if ($platform instanceof DB2Platform) {
+            self::markTestSkipped('Dropping identity columns is not implemented on DB2.');
+        }
+
+        $table = Table::editor()
+            ->setUnquotedName('alter_autoinc')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->setAutoincrement(true)
+                    ->create(),
+            )
+            ->create();
+
+        $this->testMigration($table, static function (TableEditor $editor): void {
+            $editor->modifyColumnByUnquotedName('id', static function (ColumnEditor $editor): void {
+                $editor->setAutoincrement(false)
+                    ->setNotnull(false);
+            });
+        });
+    }
+
     public function testDropPrimaryKeyWithAutoincrementColumn(): void
     {
         $platform = $this->connection->getDatabasePlatform();
