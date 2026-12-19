@@ -155,18 +155,13 @@ class AlterTableTest extends FunctionalTestCase
             );
         }
 
-        if ($platform instanceof SQLitePlatform) {
-            self::markTestSkipped(
-                'SQLite does not support auto-increment columns that are not part of the primary key constraint',
-            );
-        }
 
         if ($platform instanceof SQLServerPlatform) {
             self::markTestSkipped('SQL Server does not support dropping the identity property from a column.');
         }
 
         if ($platform instanceof DB2Platform) {
-            self::markTestSkipped('Dropping identity columns is not implemented on DB2.');
+            self::markTestSkipped('DBAL does not implement dropping identity columns on DB2.');
         }
 
         $table = Table::editor()
