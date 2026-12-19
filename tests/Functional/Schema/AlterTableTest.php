@@ -145,8 +145,10 @@ class AlterTableTest extends FunctionalTestCase
     {
         $platform = $this->connection->getDatabasePlatform();
 
-        if (! $platform->supportsIdentityColumns()) {
-            self::markTestSkipped('This test is only supported on platforms that have autoincrement');
+        if ($platform instanceof OraclePlatform) {
+            self::markTestSkipped(
+                'The auto-increment emulation on Oracle adds a primary key constraint, so the column cannot become nullable.',
+            );
         }
 
         if ($platform instanceof AbstractMySQLPlatform) {
