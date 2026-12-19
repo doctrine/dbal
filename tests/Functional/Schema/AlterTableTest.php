@@ -165,7 +165,7 @@ class AlterTableTest extends FunctionalTestCase
         }
 
         if ($platform instanceof SQLServerPlatform) {
-            self::markTestSkipped('Dropping the identity property from a column is not implemented on SQL Server.');
+            self::markTestSkipped('DBAL does not implement dropping identity columns on SQL Server.');
         }
 
         if ($platform instanceof DB2Platform) {
