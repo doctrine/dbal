@@ -21,7 +21,9 @@ use function get_class;
 use function implode;
 use function in_array;
 use function preg_match;
+use function preg_match_all;
 use function preg_replace;
+use function rtrim;
 use function sprintf;
 use function str_replace;
 use function strpos;
@@ -29,6 +31,7 @@ use function strtolower;
 use function trim;
 
 use const CASE_LOWER;
+use const PREG_SET_ORDER;
 
 /**
  * PostgreSQL Schema Manager.
@@ -151,13 +154,23 @@ SQL,
         $searchPaths = $this->_conn->fetchOne('SHOW search_path');
         assert($searchPaths !== false);
 
-        $schema = explode(',', $searchPaths);
+        $user = $params['user'] ?? null;
 
-        if (isset($params['user'])) {
-            $schema = str_replace('"$user"', $params['user'], $schema);
-        }
+        preg_match_all('/"((?:[^"]|"")*)"|[^,\s][^,]*/', $searchPaths, $matches, PREG_SET_ORDER);
 
-        return array_map('trim', $schema);
+        return array_map(static function (array $match) use ($user): string {
+            if ($match[0][0] !== '"') {
+                return rtrim($match[0]);
+            }
+
+            $name = str_replace('""', '"', $match[1] ?? '');
+
+            if ($name === '$user' && $user !== null) {
+                return $user;
+            }
+
+            return $name;
+        }, $matches);
     }
 
     /**
@@ -748,9 +761,15 @@ SQL;
 
         $sql .= ' WHERE ' . implode(' AND ', $conditions);
 
+        $isQualified = $tableName !== null && strpos($tableName, '.') !== false;
+
         $tableOptions = [];
         foreach ($this->_conn->iterateAssociative($sql) as $row) {
-            $tableOptions[$this->_getPortableTableDefinition($row)] = $row;
+            $key = $isQualified
+                ? $row['schema_name'] . '.' . $row['table_name']
+                : $this->_getPortableTableDefinition($row);
+
+            $tableOptions[$key] = $row;
         }
 
         return $tableOptions;

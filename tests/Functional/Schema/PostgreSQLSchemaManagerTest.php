@@ -383,6 +383,50 @@ class PostgreSQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
         $this->testIntrospectReservedKeywordTableViaListTableDetails();
     }
 
+    public function testTableExistsInQuotedSearchPathSchema(): void
+    {
+        $this->connection->executeStatement('DROP SCHEMA IF EXISTS "search-path-test" CASCADE');
+        $this->connection->executeStatement('CREATE SCHEMA "search-path-test"');
+        $this->connection->executeStatement('CREATE TABLE "search-path-test".search_path_test (id INT)');
+        $this->connection->executeStatement('SET search_path TO "search-path-test", public');
+        $this->markConnectionNotReusable();
+
+        self::assertTrue($this->schemaManager->tablesExist(['search_path_test']));
+    }
+
+    /** @dataProvider tableNamesInQuotedSearchPathSchemaProvider */
+    public function testIntrospectTableInQuotedSearchPathSchemaKeepsOptions(string $name): void
+    {
+        $this->connection->executeStatement('DROP SCHEMA IF EXISTS "search-path-test" CASCADE');
+        $this->connection->executeStatement('CREATE SCHEMA "search-path-test"');
+        $this->connection->executeStatement('CREATE TABLE "search-path-test".search_path_test (id INT)');
+        $this->connection->executeStatement(
+            'COMMENT ON TABLE "search-path-test".search_path_test IS \'search path test\'',
+        );
+        $this->connection->executeStatement('SET search_path TO "search-path-test", public');
+        $this->markConnectionNotReusable();
+
+        self::assertSame('search path test', $this->schemaManager->introspectTable($name)->getComment());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function tableNamesInQuotedSearchPathSchemaProvider(): iterable
+    {
+        yield 'unqualified' => ['search_path_test'];
+        yield 'qualified' => ['"search-path-test".search_path_test'];
+    }
+
+    public function testTableExistsInSearchPathSchemaWithSurroundingSpaces(): void
+    {
+        $this->connection->executeStatement('DROP SCHEMA IF EXISTS " search path test " CASCADE');
+        $this->connection->executeStatement('CREATE SCHEMA " search path test "');
+        $this->connection->executeStatement('CREATE TABLE " search path test ".search_path_test (id INT)');
+        $this->connection->executeStatement('SET search_path TO " search path test ", public');
+        $this->markConnectionNotReusable();
+
+        self::assertTrue($this->schemaManager->tablesExist(['search_path_test']));
+    }
+
     public function testListTablesExcludesViews(): void
     {
         $this->createTestTable('list_tables_excludes_views');
