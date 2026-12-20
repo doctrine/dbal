@@ -202,7 +202,9 @@ SQL,
      */
     protected function _getPortableSequenceDefinition(array $sequence): Sequence
     {
-        if ($sequence['schemaname'] !== 'public') {
+        $currentSchema = $sequence['current_schema'] ?? 'public';
+
+        if ($sequence['schemaname'] !== 'public' || $sequence['schemaname'] !== $currentSchema) {
             $sequenceName = $sequence['schemaname'] . '.' . $sequence['relname'];
         } else {
             $sequenceName = $sequence['relname'];
