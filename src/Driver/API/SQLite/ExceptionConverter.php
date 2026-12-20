@@ -56,7 +56,10 @@ final class ExceptionConverter implements ExceptionConverterInterface
             return new TableExistsException($exception, $query);
         }
 
-        if (str_contains($exception->getMessage(), 'has no column named')) {
+        if (
+            str_contains($exception->getMessage(), 'has no column named') ||
+            str_contains($exception->getMessage(), 'no such column:')
+        ) {
             return new InvalidFieldNameException($exception, $query);
         }
 
