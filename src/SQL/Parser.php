@@ -28,7 +28,7 @@ use const PREG_NO_ERROR;
  */
 final class Parser
 {
-    private const SPECIAL_CHARS = ':\?\'"`\\[\\-\\/';
+    private const SPECIAL_CHARS = ':\?\'"`\\[\\-\\/#';
 
     private const BACKTICK_IDENTIFIER  = '`[^`]*`';
     private const BRACKET_IDENTIFIER   = '(?<!\b(?i:ARRAY))\[[^\]]*+\]';
@@ -37,6 +37,7 @@ final class Parser
     private const POSITIONAL_PARAMETER = '(?<!\\?)\\?(?!\\?)';
     private const ONE_LINE_COMMENT     = '--[^\r\n]*';
     private const MULTI_LINE_COMMENT   = '/\*[^*]*+\*++(?:[^/*][^*]*+\*++)*+/';
+    private const MYSQL_COMMENT        = '#[^\r\n]*';
     private const SPECIAL              = '[' . self::SPECIAL_CHARS . ']';
     private const OTHER                = '[^' . self::SPECIAL_CHARS . ']++';
 
@@ -52,6 +53,7 @@ final class Parser
             $patterns = [
                 $this->getMySQLStringLiteralPattern("'"),
                 $this->getMySQLStringLiteralPattern('"'),
+                self::MYSQL_COMMENT,
             ];
         } else {
             $patterns = [
