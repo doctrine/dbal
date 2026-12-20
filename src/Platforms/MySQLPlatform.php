@@ -7,9 +7,14 @@ namespace Doctrine\DBAL\Platforms;
 use Doctrine\DBAL\Platforms\Exception\NotSupported;
 use Doctrine\DBAL\Platforms\Keywords\KeywordList;
 use Doctrine\DBAL\Platforms\Keywords\MySQLKeywords;
+use Doctrine\DBAL\Schema\DefaultExpression;
 use Doctrine\DBAL\Schema\Index;
 use Doctrine\DBAL\SQL\Builder\WithSQLBuilder;
 use Doctrine\DBAL\Types\BlobType;
+use Doctrine\DBAL\Types\JsonbObjectType;
+use Doctrine\DBAL\Types\JsonObjectType;
+use Doctrine\DBAL\Types\JsonType;
+use Doctrine\DBAL\Types\SimpleArrayType;
 use Doctrine\DBAL\Types\TextType;
 use Doctrine\Deprecations\Deprecation;
 
@@ -22,7 +27,8 @@ class MySQLPlatform extends AbstractMySQLPlatform
     /**
      * {@inheritDoc}
      *
-     * Oracle MySQL does not support default values on TEXT/BLOB columns until 8.0.13.
+     * Oracle MySQL does not support literal default values on TEXT/BLOB/JSON columns.
+     * It supports expression defaults on these columns since 8.0.13.
      *
      * @internal The method should be only used from within the {@see AbstractPlatform} class hierarchy.
      *
@@ -32,7 +38,19 @@ class MySQLPlatform extends AbstractMySQLPlatform
     {
         $type = $this->getColumnTypeOrNull($column);
 
-        if ($type instanceof TextType || $type instanceof BlobType) {
+        if (
+            $type instanceof TextType
+            || $type instanceof BlobType
+            || (
+                ! ($column['default'] ?? null) instanceof DefaultExpression
+                && (
+                    $type instanceof JsonType
+                    || $type instanceof JsonObjectType
+                    || $type instanceof JsonbObjectType
+                    || $type instanceof SimpleArrayType
+                )
+            )
+        ) {
             $column['default'] = null;
         }
 

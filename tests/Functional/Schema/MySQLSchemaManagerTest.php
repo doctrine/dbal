@@ -11,6 +11,7 @@ use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\MariaDBPlatform;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ColumnEditor;
+use Doctrine\DBAL\Schema\DefaultExpression;
 use Doctrine\DBAL\Schema\DefaultExpression\CurrentTimestamp;
 use Doctrine\DBAL\Schema\Index;
 use Doctrine\DBAL\Schema\Index\IndexType;
@@ -30,6 +31,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 
 use function array_keys;
+use function version_compare;
 
 class MySQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
 {
@@ -213,6 +215,32 @@ class MySQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
                     ->setNotNull(false)
                     ->setDefaultValue('def')
                     ->create(),
+                Column::editor()
+                    ->setUnquotedName('def_json')
+                    ->setTypeName(Types::JSON)
+                    ->setDefaultValue('{}')
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('def_json_null')
+                    ->setTypeName(Types::JSON)
+                    ->setNotNull(false)
+                    ->setDefaultValue('{}')
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('def_json_object')
+                    ->setTypeName(Types::JSON_OBJECT)
+                    ->setDefaultValue('{}')
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('def_jsonb_object')
+                    ->setTypeName(Types::JSONB_OBJECT)
+                    ->setDefaultValue('{}')
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('def_simple_array')
+                    ->setTypeName(Types::SIMPLE_ARRAY)
+                    ->setDefaultValue('def')
+                    ->create(),
             )
             ->create();
 
@@ -226,12 +254,51 @@ class MySQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
         self::assertNull($onlineTable->getColumn('def_blob')->getDefault());
         self::assertNull($onlineTable->getColumn('def_blob_null')->getDefault());
         self::assertFalse($onlineTable->getColumn('def_blob_null')->getNotnull());
+        self::assertNull($onlineTable->getColumn('def_json')->getDefault());
+        self::assertNull($onlineTable->getColumn('def_json_null')->getDefault());
+        self::assertFalse($onlineTable->getColumn('def_json_null')->getNotnull());
+        self::assertNull($onlineTable->getColumn('def_json_object')->getDefault());
+        self::assertNull($onlineTable->getColumn('def_jsonb_object')->getDefault());
+        self::assertNull($onlineTable->getColumn('def_simple_array')->getDefault());
 
         self::assertTrue(
             $this->schemaManager->createComparator()
                 ->compareTables($onlineTable, $table)
                 ->isEmpty(),
         );
+    }
+
+    public function testKeepsDefaultExpressionForJsonColumn(): void
+    {
+        if ($this->connection->getDatabasePlatform() instanceof MariaDBPlatform) {
+            self::markTestSkipped('MariaDB does not have a native JSON type.');
+        }
+
+        if (version_compare($this->connection->getServerVersion(), '8.0.13', '<')) {
+            self::markTestSkipped('MySQL supports expression defaults on JSON columns since 8.0.13.');
+        }
+
+        $table = Table::editor()
+            ->setUnquotedName('json_default_expression')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('def_json')
+                    ->setTypeName(Types::JSON)
+                    ->setDefaultValue(new class implements DefaultExpression {
+                        public function toSQL(AbstractPlatform $platform): string
+                        {
+                            return "('{}')";
+                        }
+                    })
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        $onlineTable = $this->schemaManager->introspectTableByUnquotedName('json_default_expression');
+
+        self::assertNotNull($onlineTable->getColumn('def_json')->getDefault());
     }
 
     public function testColumnCharset(): void
