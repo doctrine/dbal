@@ -17,6 +17,9 @@ use Doctrine\DBAL\Schema\PostgreSQLSchemaManager;
 use Doctrine\DBAL\Schema\Sequence;
 use Doctrine\DBAL\Schema\TableDiff;
 use Doctrine\DBAL\TransactionIsolationLevel;
+use Doctrine\DBAL\Types\JsonbObjectType;
+use Doctrine\DBAL\Types\JsonbType;
+use Doctrine\DBAL\Types\JsonType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Deprecations\Deprecation;
 use UnexpectedValueException;
@@ -831,6 +834,36 @@ class PostgreSQLPlatform extends AbstractPlatform
     public function getJsonbTypeDeclarationSQL(array $column): string
     {
         return 'JSONB';
+    }
+
+    public function columnsEqual(Column $column1, Column $column2): bool
+    {
+        if (static::class !== self::class && static::class !== PostgreSQL120Platform::class) {
+            return parent::columnsEqual($column1, $column2);
+        }
+
+        return parent::columnsEqual(
+            $this->normalizeJsonbColumn($column1, $column2),
+            $this->normalizeJsonbColumn($column2, $column1),
+        );
+    }
+
+    private function normalizeJsonbColumn(Column $column, Column $otherColumn): Column
+    {
+        $options = $column->getPlatformOptions();
+        if (
+            $column->getTypeName() !== Types::JSON
+            || empty($options['jsonb'])
+            || $this->getColumnType($column)::class !== JsonType::class
+            || ! in_array($this->getColumnType($otherColumn)::class, [JsonbType::class, JsonbObjectType::class], true)
+        ) {
+            return $column;
+        }
+
+        $column = clone $column;
+        unset($options['jsonb']);
+
+        return $column->setTypeName($otherColumn->getTypeName())->setPlatformOptions($options);
     }
 
     public function createMetadataProvider(Connection $connection): PostgreSQLMetadataProvider
