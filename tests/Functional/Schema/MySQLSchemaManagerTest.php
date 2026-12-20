@@ -137,6 +137,63 @@ class MySQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
         );
     }
 
+    public function testReplacePrefixIndexWhenChangingColumnType(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('replace_prefix_index')
+            ->setColumns(Column::editor()->setUnquotedName('body')->setTypeName(Types::TEXT)->create())
+            ->setIndexes(Index::editor()->setUnquotedName('body_prefix')->addUnquotedColumnName('body', 64)->create())
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        $index = Index::editor()
+            ->setUnquotedName('unique_body')
+            ->setType(IndexType::UNIQUE)
+            ->setUnquotedColumnNames('body')
+            ->create();
+
+        $newTable = $table->edit()
+            ->modifyColumnByUnquotedName('body', static function (ColumnEditor $column): void {
+                $column->setTypeName(Types::STRING)->setLength(191);
+            })
+            ->setIndexes($index)
+            ->create();
+
+        $this->schemaManager->alterTable($this->schemaManager->createComparator()->compareTables($table, $newTable));
+
+        $this->assertIndexListEquals(
+            [$index],
+            $this->schemaManager->introspectTableIndexesByUnquotedName('replace_prefix_index'),
+        );
+    }
+
+    public function testReplaceQuotedIndexWithFulltextIndex(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('replace_fulltext_index')
+            ->setColumns(Column::editor()->setUnquotedName('body')->setTypeName(Types::TEXT)->create())
+            ->setIndexes(Index::editor()->setQuotedName('old-index')->addUnquotedColumnName('body', 64)->create())
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        $index = Index::editor()
+            ->setQuotedName('new-index')
+            ->setType(IndexType::FULLTEXT)
+            ->setUnquotedColumnNames('body')
+            ->create();
+
+        $newTable = $table->edit()->setIndexes($index)->create();
+
+        $this->schemaManager->alterTable($this->schemaManager->createComparator()->compareTables($table, $newTable));
+
+        $this->assertIndexListEquals(
+            [$index],
+            $this->schemaManager->introspectTableIndexesByUnquotedName('replace_fulltext_index'),
+        );
+    }
+
     public function testDropPrimaryKeyWithAutoincrementColumn(): void
     {
         $table = Table::editor()
