@@ -11,6 +11,7 @@ use Doctrine\DBAL\Schema\ColumnDiff;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
+use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Schema\Sequence;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Schema\TableDiff;
@@ -641,6 +642,62 @@ class PostgreSQLPlatformTest extends AbstractPlatformTestCase
         ];
 
         self::assertEquals($expectedSql, $sql);
+    }
+
+    public function testDropTableAndForeignKeyReferencingItByUnqualifiedName(): void
+    {
+        $articles = Table::editor()
+            ->setUnquotedName('articles', 'shop')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $orders = Table::editor()
+            ->setUnquotedName('orders', 'shop')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('article_id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setForeignKeyConstraints(
+                ForeignKeyConstraint::editor()
+                    ->setUnquotedName('fk_article')
+                    ->setUnquotedReferencingColumnNames('article_id')
+                    ->setUnquotedReferencedTableName('articles')
+                    ->setUnquotedReferencedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $oldSchema = Schema::editor()
+            ->setTables($articles, $orders)
+            ->create();
+
+        $newSchema = Schema::editor()
+            ->setTables($orders->edit()->setForeignKeyConstraints()->create())
+            ->create();
+
+        $diff = $this->createComparator()
+            ->compareSchemas($oldSchema, $newSchema);
+
+        self::assertSame(
+            [
+                'ALTER TABLE shop.orders DROP CONSTRAINT fk_article',
+                'DROP INDEX shop.IDX_2A9200F37294869C',
+                'DROP TABLE shop.articles',
+            ],
+            $this->platform->getAlterSchemaSQL($diff),
+        );
     }
 
     /** @param list<string> $expectedSql */
