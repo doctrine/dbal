@@ -23,6 +23,7 @@ use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use UnexpectedValueException;
 
+use function array_search;
 use function sprintf;
 
 /**
@@ -698,6 +699,88 @@ class PostgreSQLPlatformTest extends AbstractPlatformTestCase
             ],
             $this->platform->getAlterSchemaSQL($diff),
         );
+    }
+
+    public function testDetachForeignKeysOfDroppedTableBeforeDroppingColumnItReferences(): void
+    {
+        $articles = Table::editor()
+            ->setUnquotedName('articles')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('order_id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedColumnNames('id')
+                    ->create(),
+            )
+            ->setForeignKeyConstraints(
+                ForeignKeyConstraint::editor()
+                    ->setUnquotedName('fk_order')
+                    ->setUnquotedReferencingColumnNames('order_id')
+                    ->setUnquotedReferencedTableName('orders')
+                    ->setUnquotedReferencedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $orders = Table::editor()
+            ->setUnquotedName('orders')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('article_id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedColumnNames('id')
+                    ->create(),
+            )
+            ->setForeignKeyConstraints(
+                ForeignKeyConstraint::editor()
+                    ->setUnquotedName('fk_article')
+                    ->setUnquotedReferencingColumnNames('article_id')
+                    ->setUnquotedReferencedTableName('articles')
+                    ->setUnquotedReferencedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $newOrders = Table::editor()
+            ->setUnquotedName('orders')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('code')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->create();
+
+        $diff = $this->createComparator()->compareSchemas(
+            Schema::editor()->setTables($articles, $orders)->create(),
+            Schema::editor()->setTables($newOrders)->create(),
+        );
+
+        $sql = $this->platform->getAlterSchemaSQL($diff);
+
+        $detachIncoming = array_search('ALTER TABLE articles DROP CONSTRAINT fk_order', $sql, true);
+        $dropColumn     = array_search('ALTER TABLE orders DROP id', $sql, true);
+
+        self::assertIsInt($detachIncoming);
+        self::assertIsInt($dropColumn);
+        self::assertLessThan($dropColumn, $detachIncoming);
+        self::assertContains('DROP TABLE articles', $sql);
     }
 
     /** @param list<string> $expectedSql */

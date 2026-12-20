@@ -16,6 +16,7 @@ use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint\Deferrability;
 use Doctrine\DBAL\Schema\Index;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
+use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Schema\TableDiff;
 use Doctrine\DBAL\TransactionIsolationLevel;
@@ -55,6 +56,54 @@ class SQLitePlatformTest extends AbstractPlatformTestCase
             'CREATE TABLE test (foo VARCHAR(255) DEFAULT NULL, bar VARCHAR(255) DEFAULT NULL)',
             'CREATE UNIQUE INDEX UNIQ_D87F7E0C8C73652176FF8CAA ON test (foo, bar)',
         ];
+    }
+
+    public function testDropTableAndForeignKeyReferencingItWithDifferentCase(): void
+    {
+        $articles = Table::editor()
+            ->setUnquotedName('Articles')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->create();
+
+        $orders = Table::editor()
+            ->setUnquotedName('orders')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('article_id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setForeignKeyConstraints(
+                ForeignKeyConstraint::editor()
+                    ->setUnquotedName('fk_article')
+                    ->setUnquotedReferencingColumnNames('article_id')
+                    ->setUnquotedReferencedTableName('articles')
+                    ->setUnquotedReferencedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $diff = $this->createComparator()->compareSchemas(
+            Schema::editor()->setTables($articles, $orders)->create(),
+            Schema::editor()->setTables($orders->edit()->setForeignKeyConstraints()->create())->create(),
+        );
+
+        self::assertSame(
+            [
+                'CREATE TEMPORARY TABLE __temp__orders AS SELECT article_id FROM orders',
+                'DROP TABLE orders',
+                'CREATE TABLE orders (article_id INTEGER NOT NULL)',
+                'INSERT INTO orders (article_id) SELECT article_id FROM __temp__orders',
+                'DROP TABLE __temp__orders',
+                'DROP TABLE Articles',
+            ],
+            $this->platform->getAlterSchemaSQL($diff),
+        );
     }
 
     public function testGeneratesSqlSnippets(): void
