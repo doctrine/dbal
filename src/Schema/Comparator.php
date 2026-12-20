@@ -196,6 +196,12 @@ class Comparator
             }
 
             $removedColumnName = strtolower($renamedColumnNames[$addedColumn->getName()]);
+
+            // A column added and then renamed is only an added column
+            if (! isset($droppedColumns[$removedColumnName])) {
+                continue;
+            }
+
             // Explicitly renamed columns need to be diffed, because their types can also have changed
             $modifiedColumns[$removedColumnName] = new ColumnDiff(
                 $droppedColumns[$removedColumnName],
