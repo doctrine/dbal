@@ -412,6 +412,7 @@ class Connection implements ServerVersionProvider
     {
         $this->_conn                   = null;
         $this->transactionNestingLevel = 0;
+        $this->isRollbackOnly          = false;
     }
 
     /**
@@ -1044,25 +1045,63 @@ class Connection implements ServerVersionProvider
         return 'DOCTRINE_' . $this->transactionNestingLevel;
     }
 
-    /** @throws Exception */
+    /**
+     * Starts a transaction, or a nested one if a transaction is already active.
+     *
+     * If this fails, the transaction isn't active and rollBack() must not be called for it. If the savepoint of a
+     * nested transaction can't be created, the enclosing transactions can only be rolled back, unless savepoints are
+     * not supported. After a ConnectionLost exception, none of them is active anymore.
+     *
+     * @throws Exception
+     */
     public function beginTransaction(): void
     {
         $connection = $this->connect();
 
         ++$this->transactionNestingLevel;
 
+        $successful = false;
+
         if ($this->transactionNestingLevel === 1) {
             try {
                 $connection->beginTransaction();
+
+                $successful = true;
             } catch (Driver\Exception $e) {
                 throw $this->convertException($e);
+            } finally {
+                if (! $successful && $this->autoCommit) {
+                    $this->transactionNestingLevel = 0;
+                }
             }
         } else {
-            $this->createSavepoint($this->_getNestedTransactionSavePointName());
+            $rollbackOnly = true;
+
+            try {
+                $this->createSavepoint($this->_getNestedTransactionSavePointName());
+
+                $successful = true;
+            } catch (SavepointsNotSupported $e) {
+                $rollbackOnly = false;
+
+                throw $e;
+            } finally {
+                if (! $successful) {
+                    $this->leaveNestedTransaction($rollbackOnly);
+                }
+            }
         }
     }
 
-    /** @throws Exception */
+    /**
+     * Commits the current transaction, or ends the current nested transaction if there is one.
+     *
+     * A transaction that is marked for rollback only stays active and has to be rolled back. After any other failure,
+     * the transaction is over and rollBack() must not be called for it. The enclosing transactions of a nested one can
+     * then only be rolled back. After a ConnectionLost exception, none of them is active anymore.
+     *
+     * @throws Exception
+     */
     public function commit(): void
     {
         if ($this->transactionNestingLevel === 0) {
@@ -1075,18 +1114,40 @@ class Connection implements ServerVersionProvider
 
         $connection = $this->connect();
 
-        try {
-            if ($this->transactionNestingLevel === 1) {
-                try {
-                    $connection->commit();
-                } catch (Driver\Exception $e) {
-                    throw $this->convertException($e);
-                }
-            } else {
-                $this->releaseSavepoint($this->_getNestedTransactionSavePointName());
+        if ($this->transactionNestingLevel === 1) {
+            try {
+                $connection->commit();
+            } catch (Driver\Exception $e) {
+                throw $this->convertException($e);
+            } finally {
+                $this->updateTransactionStateAfterCommit();
             }
-        } finally {
-            $this->updateTransactionStateAfterCommit();
+        } else {
+            $rollbackOnly = true;
+
+            try {
+                $this->releaseSavepoint($this->_getNestedTransactionSavePointName());
+
+                $rollbackOnly = false;
+            } finally {
+                $this->leaveNestedTransaction($rollbackOnly);
+            }
+        }
+    }
+
+    /**
+     * Leaves a nested transaction unless losing the connection has already ended it.
+     */
+    private function leaveNestedTransaction(bool $rollbackOnly): void
+    {
+        if ($this->transactionNestingLevel === 0) {
+            return;
+        }
+
+        --$this->transactionNestingLevel;
+
+        if ($rollbackOnly) {
+            $this->isRollbackOnly = true;
         }
     }
 
@@ -1122,7 +1183,14 @@ class Connection implements ServerVersionProvider
         }
     }
 
-    /** @throws Exception */
+    /**
+     * Rolls back the current transaction, or the current nested transaction if there is one.
+     *
+     * If this fails, the transaction is over nevertheless and the call must not be repeated. The enclosing transactions
+     * of a nested one can then only be rolled back. After a ConnectionLost exception, none of them is active anymore.
+     *
+     * @throws Exception
+     */
     public function rollBack(): void
     {
         if ($this->transactionNestingLevel === 0) {
@@ -1146,8 +1214,15 @@ class Connection implements ServerVersionProvider
                 }
             }
         } else {
-            $this->rollbackSavepoint($this->_getNestedTransactionSavePointName());
-            --$this->transactionNestingLevel;
+            $rollbackOnly = true;
+
+            try {
+                $this->rollbackSavepoint($this->_getNestedTransactionSavePointName());
+
+                $rollbackOnly = false;
+            } finally {
+                $this->leaveNestedTransaction($rollbackOnly);
+            }
         }
     }
 

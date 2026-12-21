@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Doctrine\DBAL\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\CommitFailedRollbackOnly;
 use Doctrine\DBAL\Exception\ConnectionLost;
+use Doctrine\DBAL\Exception\DriverException;
+use Doctrine\DBAL\Exception\SavepointsNotSupported;
+use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Schema\Column;
@@ -27,7 +31,11 @@ class TransactionTest extends FunctionalTestCase
     public function testBeginTransactionFailure(): void
     {
         $this->expectConnectionLoss(static function (Connection $connection): void {
-            $connection->beginTransaction();
+            try {
+                $connection->beginTransaction();
+            } finally {
+                self::assertSame(0, $connection->getTransactionNestingLevel());
+            }
         });
     }
 
@@ -36,7 +44,11 @@ class TransactionTest extends FunctionalTestCase
         $this->connection->beginTransaction();
 
         $this->expectConnectionLoss(static function (Connection $connection): void {
-            $connection->commit();
+            try {
+                $connection->commit();
+            } finally {
+                self::assertSame(0, $connection->getTransactionNestingLevel());
+            }
         });
     }
 
@@ -117,6 +129,202 @@ class TransactionTest extends FunctionalTestCase
 
         $privilegedConnection = TestUtil::getPrivilegedConnection();
         $privilegedConnection->executeStatement($killProcessStatement);
+    }
+
+    public function testTransactionAfterFailedSavepoint(): void
+    {
+        $this->failToCreateSavepoint();
+
+        self::assertSame(1, $this->connection->getTransactionNestingLevel());
+        $this->connection->rollBack();
+        self::assertEquals(1, $this->connection->fetchOne('SELECT 1'));
+    }
+
+    public function testCommitAfterFailedSavepoint(): void
+    {
+        $this->failToCreateSavepoint();
+
+        $this->expectException(CommitFailedRollbackOnly::class);
+        $this->connection->commit();
+    }
+
+    public function testCommitAfterFailedSavepointOfRolledBackTransaction(): void
+    {
+        $this->failToCreateSavepoint(2);
+        $this->connection->rollBack();
+
+        $this->expectException(CommitFailedRollbackOnly::class);
+        $this->connection->commit();
+    }
+
+    private function failToCreateSavepoint(int $enclosingTransactions = 1): void
+    {
+        if (! $this->connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+            self::markTestSkipped('Only PostgreSQL refuses a savepoint after a failed statement.');
+        }
+
+        for ($i = 0; $i < $enclosingTransactions; $i++) {
+            $this->connection->beginTransaction();
+        }
+
+        try {
+            $this->connection->executeStatement('INSERT INTO missing_table VALUES (1)');
+            self::fail('The statement should fail');
+        } catch (TableNotFoundException) {
+        }
+
+        try {
+            $this->connection->beginTransaction();
+            self::fail('The nested transaction should not start');
+        } catch (DriverException) {
+        }
+    }
+
+    public function testTransactionWithoutSavepointSupport(): void
+    {
+        if ($this->connection->getDatabasePlatform()->supportsSavepoints()) {
+            self::markTestSkipped('The platform supports savepoints.');
+        }
+
+        $this->connection->beginTransaction();
+
+        try {
+            $this->connection->beginTransaction();
+            self::fail('The nested transaction should not start');
+        } catch (SavepointsNotSupported) {
+        }
+
+        $this->connection->commit();
+        self::assertFalse($this->connection->isTransactionActive());
+    }
+
+    public function testNestedTransactionAfterConnectionLoss(): void
+    {
+        $this->connection->beginTransaction();
+
+        $this->expectConnectionLoss(static function (Connection $connection): void {
+            try {
+                $connection->beginTransaction();
+            } finally {
+                self::assertSame(0, $connection->getTransactionNestingLevel());
+            }
+        });
+    }
+
+    public function testCommitAfterFailedReleaseOfSavepoint(): void
+    {
+        if (! $this->connection->getDatabasePlatform()->supportsReleaseSavepoints()) {
+            self::markTestSkipped('The platform does not support releasing savepoints.');
+        }
+
+        $this->beginNestedTransactionWithMissingSavepoint();
+
+        try {
+            $this->connection->commit();
+            self::fail('The commit should fail');
+        } catch (DriverException) {
+        }
+
+        $this->expectException(CommitFailedRollbackOnly::class);
+        $this->connection->commit();
+    }
+
+    public function testCommitAfterFailedRollbackToSavepoint(): void
+    {
+        $this->rollBackToMissingSavepoint();
+
+        $this->expectException(CommitFailedRollbackOnly::class);
+        $this->connection->commit();
+    }
+
+    public function testTransactionAfterFailedRollbackToSavepoint(): void
+    {
+        $this->rollBackToMissingSavepoint();
+
+        $this->connection->rollBack();
+        self::assertFalse($this->connection->isTransactionActive());
+
+        $this->connection->beginTransaction();
+        self::assertSame(1, $this->connection->getTransactionNestingLevel());
+        self::assertFalse($this->connection->isRollbackOnly());
+    }
+
+    public function testEnclosingTransactionAfterFailedRollbackToSavepoint(): void
+    {
+        $this->rollBackToMissingSavepoint(2);
+
+        self::assertSame(2, $this->connection->getTransactionNestingLevel());
+        $this->connection->rollBack();
+        self::assertSame(1, $this->connection->getTransactionNestingLevel());
+
+        $this->expectException(CommitFailedRollbackOnly::class);
+        $this->connection->commit();
+    }
+
+    public function testTransactionAfterConnectionLossInNestedCommit(): void
+    {
+        if (! $this->connection->getDatabasePlatform()->supportsReleaseSavepoints()) {
+            self::markTestSkipped('The platform does not support releasing savepoints.');
+        }
+
+        $this->connection->beginTransaction();
+        $this->connection->beginTransaction();
+        $this->killCurrentSession();
+
+        try {
+            @$this->connection->commit();
+            self::fail('The commit should fail');
+        } catch (ConnectionLost) {
+        }
+
+        $this->connection->beginTransaction();
+        self::assertFalse($this->connection->isRollbackOnly());
+    }
+
+    public function testNestedRollbackFailure(): void
+    {
+        if (! $this->connection->getDatabasePlatform()->supportsSavepoints()) {
+            self::markTestSkipped('The platform does not support savepoints.');
+        }
+
+        $this->connection->beginTransaction();
+        $this->connection->beginTransaction();
+
+        $this->expectConnectionLoss(static function (Connection $connection): void {
+            try {
+                $connection->rollBack();
+            } finally {
+                self::assertSame(0, $connection->getTransactionNestingLevel());
+            }
+        });
+    }
+
+    private function rollBackToMissingSavepoint(int $enclosingTransactions = 1): void
+    {
+        $this->beginNestedTransactionWithMissingSavepoint($enclosingTransactions);
+
+        try {
+            $this->connection->rollBack();
+            self::fail('The rollback should fail');
+        } catch (DriverException) {
+        }
+    }
+
+    private function beginNestedTransactionWithMissingSavepoint(int $enclosingTransactions = 1): void
+    {
+        if (! $this->connection->getDatabasePlatform()->supportsSavepoints()) {
+            self::markTestSkipped('The platform does not support savepoints.');
+        }
+
+        $this->markConnectionNotReusable();
+
+        for ($i = 0; $i < $enclosingTransactions; $i++) {
+            $this->connection->beginTransaction();
+        }
+
+        $this->connection->createSavepoint('before_nested_transaction');
+        $this->connection->beginTransaction();
+        $this->connection->rollbackSavepoint('before_nested_transaction');
     }
 
     public function testNestedTransactionWalkthrough(): void
