@@ -107,6 +107,17 @@ Everything is handled at the SQL level: the main transaction is not
 marked for rollback only, but the inner emulated transaction is rolled
 back to the savepoint.
 
+A deadlock can be an exception to this. MySQL and MariaDB roll back the
+whole transaction and drop its savepoints, and so does MariaDB on a
+snapshot isolation conflict. DBAL reports both with a
+``Doctrine\DBAL\Exception\DeadlockRolledBackTransaction``. It then
+starts a new transaction in its place and marks it for rollback only:
+``rollBack()`` in a nested transaction begun before the deadlock doesn't
+send ``ROLLBACK TO SAVEPOINT``, ``commit()`` throws a
+``Doctrine\DBAL\Exception\CommitFailedAfterDeadlock`` at every level,
+and the outermost ``rollBack()`` discards everything executed after the
+deadlock.
+
 .. warning::
 
     Directly invoking ``PDO::beginTransaction()``,
@@ -229,6 +240,11 @@ If you need stricter control, you can catch the concrete exceptions directly:
 
 - ``Doctrine\DBAL\Exception\DeadlockException``: this can happen when each member
   of a group of actions is waiting for some other member to release a shared lock.
+- ``Doctrine\DBAL\Exception\DeadlockRolledBackTransaction``: a deadlock, or a snapshot
+  isolation conflict on MariaDB, after which the database has rolled back the whole
+  transaction, including its savepoints. It extends ``DeadlockException``.
+- ``Doctrine\DBAL\Exception\CommitFailedAfterDeadlock``: ``commit()`` after a
+  ``DeadlockRolledBackTransaction``, which is its previous exception.
 - ``Doctrine\DBAL\Exception\LockWaitTimeoutException``: this exception happens when
   a transaction has to wait a considerable amount of time to obtain a lock, even if
   a deadlock is not involved.

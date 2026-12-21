@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Doctrine\DBAL;
 
+use Doctrine\DBAL\Driver\Connection as DriverConnection;
 use Doctrine\DBAL\Driver\Exception as DriverException;
 use Doctrine\DBAL\Driver\Result as DriverResult;
 use Doctrine\DBAL\Exception\NoKeyValue;
 use LogicException;
 use Traversable;
+use WeakReference;
 
 use function array_shift;
 use function assert;
@@ -19,9 +21,16 @@ use function sprintf;
 
 class Result
 {
-    /** @internal The result can be only instantiated by {@see Connection} or {@see Statement}. */
-    public function __construct(private readonly DriverResult $result, private readonly Connection $connection)
-    {
+    /**
+     * @internal The result can be only instantiated by {@see Connection} or {@see Statement}.
+     *
+     * @param WeakReference<DriverConnection>|null $driverConnection The driver connection that produced the result.
+     */
+    public function __construct(
+        private readonly DriverResult $result,
+        private readonly Connection $connection,
+        private readonly ?WeakReference $driverConnection = null,
+    ) {
     }
 
     /**
@@ -36,7 +45,7 @@ class Result
         try {
             return $this->result->fetchNumeric();
         } catch (DriverException $e) {
-            throw $this->connection->convertException($e);
+            throw $this->connection->convertException($e, $this->driverConnection);
         }
     }
 
@@ -52,7 +61,7 @@ class Result
         try {
             return $this->result->fetchAssociative();
         } catch (DriverException $e) {
-            throw $this->connection->convertException($e);
+            throw $this->connection->convertException($e, $this->driverConnection);
         }
     }
 
@@ -66,7 +75,7 @@ class Result
         try {
             return $this->result->fetchOne();
         } catch (DriverException $e) {
-            throw $this->connection->convertException($e);
+            throw $this->connection->convertException($e, $this->driverConnection);
         }
     }
 
@@ -82,7 +91,7 @@ class Result
         try {
             return $this->result->fetchAllNumeric();
         } catch (DriverException $e) {
-            throw $this->connection->convertException($e);
+            throw $this->connection->convertException($e, $this->driverConnection);
         }
     }
 
@@ -98,7 +107,7 @@ class Result
         try {
             return $this->result->fetchAllAssociative();
         } catch (DriverException $e) {
-            throw $this->connection->convertException($e);
+            throw $this->connection->convertException($e, $this->driverConnection);
         }
     }
 
@@ -153,7 +162,7 @@ class Result
         try {
             return $this->result->fetchFirstColumn();
         } catch (DriverException $e) {
-            throw $this->connection->convertException($e);
+            throw $this->connection->convertException($e, $this->driverConnection);
         }
     }
 
@@ -243,7 +252,7 @@ class Result
         try {
             return $this->result->rowCount();
         } catch (DriverException $e) {
-            throw $this->connection->convertException($e);
+            throw $this->connection->convertException($e, $this->driverConnection);
         }
     }
 
@@ -253,7 +262,7 @@ class Result
         try {
             return $this->result->columnCount();
         } catch (DriverException $e) {
-            throw $this->connection->convertException($e);
+            throw $this->connection->convertException($e, $this->driverConnection);
         }
     }
 
@@ -276,7 +285,7 @@ class Result
         try {
             return $this->result->getColumnName($index);
         } catch (DriverException $e) {
-            throw $this->connection->convertException($e);
+            throw $this->connection->convertException($e, $this->driverConnection);
         }
     }
 
