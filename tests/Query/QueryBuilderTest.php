@@ -34,9 +34,9 @@ class QueryBuilderTest extends TestCase
         $this->conn = $this->createMock(Connection::class);
 
         $this->conn->method('createQueryBuilder')
-            ->willReturnCallback(fn () => new QueryBuilder($this->conn));
+            ->willReturnCallback(fn (): QueryBuilder => new QueryBuilder($this->conn));
         $this->conn->method('createExpressionBuilder')
-           ->willReturnCallback(fn () => new ExpressionBuilder($this->conn));
+           ->willReturnCallback(fn (): ExpressionBuilder => new ExpressionBuilder($this->conn));
 
         $platform = self::createStub(AbstractPlatform::class);
         $platform->method('getUnionSelectPartSQL')

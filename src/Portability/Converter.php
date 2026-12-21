@@ -53,7 +53,7 @@ final class Converter
         $this->convertFirstColumn    = $this->createConvertAll($convertValue);
 
         $this->convertColumnName = match ($case) {
-            null => static fn (string $name) => $name,
+            null => static fn (string $name): string => $name,
             self::CASE_LOWER => strtolower(...),
             self::CASE_UPPER => strtoupper(...),
         };

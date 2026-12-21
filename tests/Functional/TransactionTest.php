@@ -147,7 +147,7 @@ class TransactionTest extends FunctionalTestCase
         self::assertSame('0', (string) $this->connection->fetchOne($query));
 
         $result = $this->connection->transactional(
-            static fn (Connection $connection) => $connection->transactional(
+            static fn (Connection $connection): mixed => $connection->transactional(
                 static function (Connection $connection) use ($query) {
                     $connection->insert('storage', ['test_int' => 1]);
 
