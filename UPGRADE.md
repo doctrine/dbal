@@ -351,6 +351,25 @@ instead:
 - `Table::addOption()` - use `TableEditor::setOptions()`.
 - `Table::setComment()` - use `TableEditor::setComment()`.
 
+To replace the old `Table::setPrimaryKey(['id'])` call when the table already has an `id` column but no primary key,
+build a `PrimaryKeyConstraint` and create the updated table from its editor:
+
+```php
+use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
+
+$primaryKey = PrimaryKeyConstraint::editor()
+    ->setUnquotedColumnNames('id')
+    ->create();
+
+$table = $table->edit()
+    ->addPrimaryKeyConstraint($primaryKey)
+    ->create();
+```
+
+For a composite key, pass the existing columns in order, for example `setUnquotedColumnNames('tenant_id', 'id')`.
+If the table already has a primary key, use `TableEditor::setPrimaryKeyConstraint()` to replace it rather than adding
+a second one.
+
 ## Deprecated `TableDiff::getRenamedIndexes()`
 
 The `TableDiff::getRenamedIndexes()` method has been deprecated. Use `TableDiff::getIndexRenames()` instead, which
