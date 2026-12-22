@@ -20,10 +20,9 @@ use function array_map;
 use function array_search;
 use function array_shift;
 use function count;
-use function gettype;
+use function get_debug_type;
 use function implode;
 use function is_int;
-use function is_object;
 use function strlen;
 use function strtolower;
 
@@ -698,7 +697,7 @@ class Index extends AbstractNamedObject
                         'doctrine/dbal',
                         'https://github.com/doctrine/dbal/pull/6787',
                         'Indexed column length should be an integer, %s given.',
-                        is_object($length) ? $length::class : gettype($length),
+                        get_debug_type($length),
                     );
 
                     $length = (int) $length;
