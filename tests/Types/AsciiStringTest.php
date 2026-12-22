@@ -20,7 +20,7 @@ final class AsciiStringTest extends TestCase
 
     public function testReturnCorrectBindingType(): void
     {
-        self::assertSame($this->type->getBindingType(), ParameterType::ASCII);
+        self::assertSame(ParameterType::ASCII, $this->type->getBindingType());
     }
 
     public function testDelegateToPlatformForSqlDeclaration(): void
