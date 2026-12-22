@@ -676,7 +676,9 @@ final class MySQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
         self::assertNotFalse($row);
 
         self::assertNull($row['col_datetime_null']);
+        self::assertArrayHasKey('col_date', $row);
         self::assertSame('2012-12-12', $row['col_date']);
+        self::assertArrayHasKey('col_string', $row);
         self::assertSame('A', $row['col_string']);
         self::assertEquals(1, $row['col_int']);
         self::assertEquals(-1, $row['col_neg_int']);

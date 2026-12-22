@@ -1889,8 +1889,10 @@ final class TableTest extends TestCase
 
         self::assertSame('fk_d87f7e0c341ce00bad15b1b1', $constraintNames[0]);
         self::assertSame('fk_d87f7e0cda12812744761484', $constraintNames[1]);
+        self::assertArrayHasKey('fk_d87f7e0c341ce00bad15b1b1', $constraints);
 
         self::assertSame($uniqueConstraints[0], $constraints['fk_d87f7e0c341ce00bad15b1b1']);
+        self::assertArrayHasKey('fk_d87f7e0cda12812744761484', $constraints);
         self::assertSame($uniqueConstraints[1], $constraints['fk_d87f7e0cda12812744761484']);
     }
 
