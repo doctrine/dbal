@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Rector\Config\RectorConfig;
+use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
 use Rector\TypeDeclaration\Rector\FuncCall\AddArrayFunctionClosureParamTypeRector;
@@ -16,4 +17,5 @@ return RectorConfig::configure()
         AddArrowFunctionReturnTypeRector::class,
         ClosureReturnTypeRector::class,
         AddArrayFunctionClosureParamTypeRector::class,
+        FinalizeTestCaseClassRector::class,
     ]);
