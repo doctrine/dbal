@@ -14,6 +14,7 @@ use PHPUnit\Framework\TestCase;
 
 use function array_map;
 use function base64_encode;
+use function chr;
 use function fopen;
 use function implode;
 use function range;
@@ -60,7 +61,7 @@ final class BinaryTest extends TestCase
      */
     private function getBinaryString(): string
     {
-        return implode(array_map('chr', range(0, 255)));
+        return implode(array_map(chr(...), range(0, 255)));
     }
 
     #[DataProvider('getInvalidDatabaseValues')]

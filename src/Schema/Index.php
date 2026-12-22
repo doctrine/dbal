@@ -351,7 +351,7 @@ class Index extends AbstractNamedObject
         );
 
         $name         = $this->trimQuotes(strtolower($name));
-        $indexColumns = array_map('strtolower', $this->getUnquotedColumns());
+        $indexColumns = array_map(strtolower(...), $this->getUnquotedColumns());
 
         return array_search($name, $indexColumns, true) === $pos;
     }

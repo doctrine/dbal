@@ -21,6 +21,7 @@ use Doctrine\DBAL\Types\DateTimeTzImmutableType;
 use Doctrine\DBAL\Types\Types;
 
 use function array_map;
+use function strtolower;
 
 final class OracleSchemaManagerTest extends SchemaManagerFunctionalTestCase
 {
@@ -163,7 +164,7 @@ final class OracleSchemaManagerTest extends SchemaManagerFunctionalTestCase
         $tableIndexes = $this->schemaManager->listTableIndexes('list_table_indexes_pk_id_test');
 
         self::assertArrayHasKey('primary', $tableIndexes, 'listTableIndexes() has to return a "primary" array key.');
-        self::assertEquals(['id'], array_map('strtolower', $tableIndexes['primary']->getColumns()));
+        self::assertEquals(['id'], array_map(strtolower(...), $tableIndexes['primary']->getColumns()));
         self::assertTrue($tableIndexes['primary']->isUnique());
         self::assertTrue($tableIndexes['primary']->isPrimary());
     }
