@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Doctrine\DBAL\Tests\Functional\Schema\MySQL;
 
-use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\MariaDBPlatform;
 use Doctrine\DBAL\Schema\AbstractSchemaManager;
 use Doctrine\DBAL\Schema\Column;
@@ -24,17 +23,15 @@ use function array_filter;
  */
 final class JsonCollationTest extends FunctionalTestCase
 {
-    private AbstractPlatform $platform;
-
     private AbstractSchemaManager $schemaManager;
 
     private Comparator $comparator;
 
     protected function setUp(): void
     {
-        $this->platform = $this->connection->getDatabasePlatform();
+        $platform = $this->connection->getDatabasePlatform();
 
-        if (! $this->platform instanceof MariaDBPlatform) {
+        if (! $platform instanceof MariaDBPlatform) {
             self::markTestSkipped();
         }
 
