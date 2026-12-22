@@ -18,4 +18,13 @@ return RectorConfig::configure()
         ClosureReturnTypeRector::class,
         AddArrayFunctionClosureParamTypeRector::class,
         FinalizeTestCaseClassRector::class,
+    ])
+    ->withSkip([
+        // extended by other test classes
+        FinalizeTestCaseClassRector::class => [
+            __DIR__ . '/tests/Platforms/MariaDB1052PlatformTest.php',
+            __DIR__ . '/tests/Platforms/MariaDB110700PlatformTest.php',
+            __DIR__ . '/tests/Platforms/MariaDBPlatformTest.php',
+            __DIR__ . '/tests/Platforms/MySQLPlatformTest.php',
+        ],
     ]);
