@@ -2,7 +2,17 @@
 
 declare(strict_types=1);
 
+use Rector\CodingStyle\Rector\FuncCall\ConsistentImplodeRector;
+use Rector\CodingStyle\Rector\FuncCall\FunctionFirstClassCallableRector;
 use Rector\Config\RectorConfig;
+use Rector\Php70\Rector\Variable\WrapVariableVariableNameInCurlyBracesRector;
+use Rector\Php80\Rector\Class_\StringableForToStringRector;
+use Rector\Php80\Rector\FuncCall\ClassOnObjectRector;
+use Rector\Php80\Rector\NotIdentical\StrContainsRector;
+use Rector\Php80\Rector\Ternary\GetDebugTypeRector;
+use Rector\Php80\Rector\Ternary\TernaryToNullsafeCoalesceRector;
+use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
+use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
@@ -16,8 +26,18 @@ return RectorConfig::configure()
     ->withRules([
         AddArrayFunctionClosureParamTypeRector::class,
         AddArrowFunctionReturnTypeRector::class,
+        ArrayToFirstClassCallableRector::class,
+        ClassOnObjectRector::class,
         ClosureReturnTypeRector::class,
+        ConsistentImplodeRector::class,
         FinalizeTestCaseClassRector::class,
+        FunctionFirstClassCallableRector::class,
+        GetDebugTypeRector::class,
+        ReadOnlyPropertyRector::class,
+        StrContainsRector::class,
+        StringableForToStringRector::class,
+        TernaryToNullsafeCoalesceRector::class,
+        WrapVariableVariableNameInCurlyBracesRector::class,
     ])
     ->withSkip([
         // extended by other test classes
