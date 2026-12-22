@@ -40,6 +40,7 @@ use function count;
 use function explode;
 use function implode;
 use function sprintf;
+use function str_contains;
 use function str_replace;
 use function strpos;
 use function strtolower;
@@ -583,7 +584,7 @@ class SQLitePlatform extends AbstractPlatform
             return $this->getCreatePrimaryKeySQL($index, $table);
         }
 
-        if (strpos($table, '.') !== false) {
+        if (str_contains($table, '.')) {
             [$schema, $table] = explode('.', $table);
             $name             = $schema . '.' . $name;
         }
