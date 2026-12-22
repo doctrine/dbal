@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Doctrine\DBAL\Schema;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
+use Doctrine\DBAL\Schema\Introspection\UniqueConstraintIndexFilter;
 use Doctrine\Deprecations\Deprecation;
 
 use function array_map;
@@ -222,6 +223,7 @@ class Comparator
             if (
                 (! $newIndex->isPrimary() || $oldTable->getPrimaryKey() === null)
                 && ! $oldTable->hasIndex($newIndexName)
+                && ! self::isUniqueConstraintBackingIndex($newIndex, $oldTable)
             ) {
                 $addedIndexes[] = $newIndex;
             }
@@ -236,6 +238,10 @@ class Comparator
                 ($oldIndex->isPrimary() && $newTable->getPrimaryKey() === null) ||
                 ! $oldIndex->isPrimary() && ! $newTable->hasIndex($oldIndexName)
             ) {
+                if (! $oldIndex->isPrimary() && self::isUniqueConstraintBackingIndex($oldIndex, $newTable)) {
+                    continue;
+                }
+
                 $droppedIndexes[] = $oldIndex;
 
                 continue;
@@ -407,6 +413,17 @@ class Comparator
         }
 
         return $renamedIndexes;
+    }
+
+    private static function isUniqueConstraintBackingIndex(Index $index, Table $table): bool
+    {
+        foreach ($table->getUniqueConstraints() as $uniqueConstraint) {
+            if (UniqueConstraintIndexFilter::representsUniqueConstraint($index, $uniqueConstraint)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function diffForeignKey(ForeignKeyConstraint $key1, ForeignKeyConstraint $key2): bool

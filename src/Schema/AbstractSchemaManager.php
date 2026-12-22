@@ -12,6 +12,7 @@ use Doctrine\DBAL\Platforms\Exception\NotSupported;
 use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Schema\Exception\TableDoesNotExist;
 use Doctrine\DBAL\Schema\Introspection\IntrospectingSchemaProvider;
+use Doctrine\DBAL\Schema\Introspection\UniqueConstraintIndexFilter;
 use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
 use Doctrine\DBAL\Schema\Name\Parsers;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
@@ -668,12 +669,15 @@ abstract class AbstractSchemaManager
         $options = $this->introspectTableOptions($tableName);
         assert($options !== null);
 
+        $indexes           = $this->introspectTableIndexes($tableName);
+        $uniqueConstraints = $this->introspectTableUniqueConstraints($tableName);
+
         return Table::editor()
             ->setName($tableName)
             ->setColumns(...$columns)
             ->setPrimaryKeyConstraint($this->introspectTablePrimaryKeyConstraint($tableName))
-            ->setIndexes(...$this->introspectTableIndexes($tableName))
-            ->setUniqueConstraints(...$this->introspectTableUniqueConstraints($tableName))
+            ->setIndexes(...UniqueConstraintIndexFilter::filter($indexes, $uniqueConstraints))
+            ->setUniqueConstraints(...$uniqueConstraints)
             ->setForeignKeyConstraints(...$this->introspectTableForeignKeyConstraints($tableName))
             ->setOptions($options)
             ->create();

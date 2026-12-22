@@ -1268,6 +1268,34 @@ class TableTest extends TestCase
         self::assertTrue($localTable->hasIndex('explicit_idx'));
     }
 
+    public function testUniqueConstraintFulfillsForeignKeyIndexRequirement(): void
+    {
+        $localTable = Table::editor()
+            ->setUnquotedName('local')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setUniqueConstraints(
+                UniqueConstraint::editor()
+                    ->setUnquotedName('uq_local_id')
+                    ->setUnquotedColumnNames('id')
+                    ->create(),
+            )
+            ->setForeignKeyConstraints(
+                ForeignKeyConstraint::editor()
+                    ->setUnquotedReferencingColumnNames('id')
+                    ->setUnquotedReferencedTableName('foreign')
+                    ->setUnquotedReferencedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        self::assertCount(0, $localTable->getIndexes());
+    }
+
     public function testAddingFulfillingExplicitIndexOverridingImplicitForeignKeyConstraintIndexWithSameName(): void
     {
         $localTable = Table::editor()

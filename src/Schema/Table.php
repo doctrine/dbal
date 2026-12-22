@@ -1122,6 +1122,28 @@ class Table extends AbstractNamedObject
             }
         }
 
+        foreach ($this->uniqueConstraints as $uniqueConstraint) {
+            try {
+                $uniqueConstraintColumnNames = $uniqueConstraint->getColumnNames();
+            } catch (InvalidState) {
+                continue;
+            }
+
+            if (count($uniqueConstraintColumnNames) !== count($constraint->getLocalColumns())) {
+                continue;
+            }
+
+            $columnNames = [];
+
+            foreach ($uniqueConstraintColumnNames as $columnName) {
+                $columnNames[] = $columnName->toString();
+            }
+
+            if ($indexCandidate->spansColumns($columnNames)) {
+                return $this;
+            }
+        }
+
         $this->_addIndex($indexCandidate);
         $this->implicitIndexNames[$this->normalizeIdentifier($indexName)] = true;
 

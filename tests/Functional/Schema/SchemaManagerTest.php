@@ -599,6 +599,24 @@ final class SchemaManagerTest extends FunctionalTestCase
         $this->assertIndexEquals($newIndex, $table->getIndex('idx_parent_id'));
     }
 
+    public function testCreateIntrospectedTableWithUniqueConstraint(): void
+    {
+        $tableName = OptionallyQualifiedName::unquoted('Enrollments');
+        $this->createTableWithUniqueConstraint($tableName, $this->createUniqueConstraint());
+
+        $table = $this->findTable($this->schemaManager->introspectTables(), $tableName);
+        self::assertNotNull($table);
+
+        $platform = $this->connection->getDatabasePlatform();
+        $this->dropTableIfExists($tableName->toSQL($platform));
+        $this->schemaManager->createTable($table);
+
+        $table = $this->schemaManager->introspectTableByUnquotedName('Enrollments');
+
+        $this->dropTableIfExists($tableName->toSQL($platform));
+        $this->schemaManager->createTable($table);
+    }
+
     /** @param callable(AbstractSchemaManager): list<Index> $introspect */
     #[DataProvider('quotedAndUnquotedIndexIntrospection')]
     public function testIntrospectTableIndexes(
