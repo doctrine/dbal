@@ -14,9 +14,9 @@ return RectorConfig::configure()
         __DIR__ . '/tests',
     ])
     ->withRules([
+        AddArrayFunctionClosureParamTypeRector::class,
         AddArrowFunctionReturnTypeRector::class,
         ClosureReturnTypeRector::class,
-        AddArrayFunctionClosureParamTypeRector::class,
         FinalizeTestCaseClassRector::class,
     ])
     ->withSkip([
