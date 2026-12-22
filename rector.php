@@ -13,6 +13,9 @@ use Rector\Php80\Rector\Ternary\GetDebugTypeRector;
 use Rector\Php80\Rector\Ternary\TernaryToNullsafeCoalesceRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
 use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
+use Rector\PHPUnit\CodeQuality\Rector\Class_\NarrowUnusedSetUpDefinedPropertyRector;
+use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEqualsToSameRector;
+use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertIssetToSpecificMethodRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
@@ -27,12 +30,15 @@ return RectorConfig::configure()
         AddArrayFunctionClosureParamTypeRector::class,
         AddArrowFunctionReturnTypeRector::class,
         ArrayToFirstClassCallableRector::class,
+        AssertEqualsToSameRector::class,
+        AssertIssetToSpecificMethodRector::class,
         ClassOnObjectRector::class,
         ClosureReturnTypeRector::class,
         ConsistentImplodeRector::class,
         FinalizeTestCaseClassRector::class,
         FunctionFirstClassCallableRector::class,
         GetDebugTypeRector::class,
+        NarrowUnusedSetUpDefinedPropertyRector::class,
         ReadOnlyPropertyRector::class,
         StrContainsRector::class,
         StringableForToStringRector::class,
