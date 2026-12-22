@@ -17,7 +17,7 @@ final class UnqualifiedNameTest extends TestCase
         $identifier = $name->getIdentifier();
 
         self::assertTrue($identifier->isQuoted());
-        self::assertEquals('id', $identifier->getValue());
+        self::assertSame('id', $identifier->getValue());
 
         self::assertSame('"id"', $name->toString());
     }
@@ -29,7 +29,7 @@ final class UnqualifiedNameTest extends TestCase
         $identifier = $name->getIdentifier();
 
         self::assertFalse($identifier->isQuoted());
-        self::assertEquals('id', $identifier->getValue());
+        self::assertSame('id', $identifier->getValue());
 
         self::assertSame('id', $name->toString());
     }

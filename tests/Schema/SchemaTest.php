@@ -193,8 +193,8 @@ final class SchemaTest extends TestCase
             OptionallyQualifiedName::unquoted('a_seq'),
             $sequence->getObjectName(),
         );
-        self::assertEquals(10, $sequence->getAllocationSize());
-        self::assertEquals(20, $sequence->getInitialValue());
+        self::assertSame(10, $sequence->getAllocationSize());
+        self::assertSame(20, $sequence->getInitialValue());
 
         self::assertTrue($schema->hasSequence('a_seq'));
         self::assertEquals(
@@ -246,7 +246,7 @@ final class SchemaTest extends TestCase
 
         $index = array_shift($indexes);
         self::assertNotNull($index);
-        self::assertEquals(5, strlen($index->getObjectName()->toString()));
+        self::assertSame(5, strlen($index->getObjectName()->toString()));
     }
 
     public function testDeepClone(): void

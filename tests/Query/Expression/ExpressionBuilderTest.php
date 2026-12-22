@@ -31,7 +31,7 @@ final class ExpressionBuilderTest extends TestCase
     {
         $composite = $this->expr->and(...$parts);
 
-        self::assertEquals($expected, (string) $composite);
+        self::assertSame($expected, (string) $composite);
     }
 
     /** @return list<array{list<string|CompositeExpression>, string}> */
@@ -83,7 +83,7 @@ final class ExpressionBuilderTest extends TestCase
     {
         $composite = $this->expr->or(...$parts);
 
-        self::assertEquals($expected, (string) $composite);
+        self::assertSame($expected, (string) $composite);
     }
 
     /** @return list<array{list<string|CompositeExpression>, string}> */
@@ -134,7 +134,7 @@ final class ExpressionBuilderTest extends TestCase
     {
         $part = $this->expr->comparison($leftExpr, $operator, $rightExpr);
 
-        self::assertEquals($expected, $part);
+        self::assertSame($expected, $part);
     }
 
     /** @return list<array{string, string, string, string}> */
@@ -152,72 +152,72 @@ final class ExpressionBuilderTest extends TestCase
 
     public function testEq(): void
     {
-        self::assertEquals('u.user_id = 1', $this->expr->eq('u.user_id', '1'));
+        self::assertSame('u.user_id = 1', $this->expr->eq('u.user_id', '1'));
     }
 
     public function testNeq(): void
     {
-        self::assertEquals('u.user_id <> 1', $this->expr->neq('u.user_id', '1'));
+        self::assertSame('u.user_id <> 1', $this->expr->neq('u.user_id', '1'));
     }
 
     public function testLt(): void
     {
-        self::assertEquals('u.salary < 10000', $this->expr->lt('u.salary', '10000'));
+        self::assertSame('u.salary < 10000', $this->expr->lt('u.salary', '10000'));
     }
 
     public function testLte(): void
     {
-        self::assertEquals('u.salary <= 10000', $this->expr->lte('u.salary', '10000'));
+        self::assertSame('u.salary <= 10000', $this->expr->lte('u.salary', '10000'));
     }
 
     public function testGt(): void
     {
-        self::assertEquals('u.salary > 10000', $this->expr->gt('u.salary', '10000'));
+        self::assertSame('u.salary > 10000', $this->expr->gt('u.salary', '10000'));
     }
 
     public function testGte(): void
     {
-        self::assertEquals('u.salary >= 10000', $this->expr->gte('u.salary', '10000'));
+        self::assertSame('u.salary >= 10000', $this->expr->gte('u.salary', '10000'));
     }
 
     public function testIsNull(): void
     {
-        self::assertEquals('u.deleted IS NULL', $this->expr->isNull('u.deleted'));
+        self::assertSame('u.deleted IS NULL', $this->expr->isNull('u.deleted'));
     }
 
     public function testIsNotNull(): void
     {
-        self::assertEquals('u.updated IS NOT NULL', $this->expr->isNotNull('u.updated'));
+        self::assertSame('u.updated IS NOT NULL', $this->expr->isNotNull('u.updated'));
     }
 
     public function testIn(): void
     {
-        self::assertEquals('u.groups IN (1, 3, 4, 7)', $this->expr->in('u.groups', ['1', '3', '4', '7']));
+        self::assertSame('u.groups IN (1, 3, 4, 7)', $this->expr->in('u.groups', ['1', '3', '4', '7']));
     }
 
     public function testInWithPlaceholder(): void
     {
-        self::assertEquals('u.groups IN (?)', $this->expr->in('u.groups', '?'));
+        self::assertSame('u.groups IN (?)', $this->expr->in('u.groups', '?'));
     }
 
     public function testNotIn(): void
     {
-        self::assertEquals('u.groups NOT IN (1, 3, 4, 7)', $this->expr->notIn('u.groups', ['1', '3', '4', '7']));
+        self::assertSame('u.groups NOT IN (1, 3, 4, 7)', $this->expr->notIn('u.groups', ['1', '3', '4', '7']));
     }
 
     public function testNotInWithPlaceholder(): void
     {
-        self::assertEquals('u.groups NOT IN (:values)', $this->expr->notIn('u.groups', ':values'));
+        self::assertSame('u.groups NOT IN (:values)', $this->expr->notIn('u.groups', ':values'));
     }
 
     public function testLikeWithoutEscape(): void
     {
-        self::assertEquals("a.song LIKE 'a virgin'", $this->expr->like('a.song', "'a virgin'"));
+        self::assertSame("a.song LIKE 'a virgin'", $this->expr->like('a.song', "'a virgin'"));
     }
 
     public function testLikeWithEscape(): void
     {
-        self::assertEquals(
+        self::assertSame(
             "a.song LIKE 'a virgin' ESCAPE '💩'",
             $this->expr->like('a.song', "'a virgin'", "'💩'"),
         );
@@ -225,7 +225,7 @@ final class ExpressionBuilderTest extends TestCase
 
     public function testNotLikeWithoutEscape(): void
     {
-        self::assertEquals(
+        self::assertSame(
             "s.last_words NOT LIKE 'this'",
             $this->expr->notLike('s.last_words', "'this'"),
         );
@@ -233,7 +233,7 @@ final class ExpressionBuilderTest extends TestCase
 
     public function testNotLikeWithEscape(): void
     {
-        self::assertEquals(
+        self::assertSame(
             "p.description NOT LIKE '20💩%' ESCAPE '💩'",
             $this->expr->notLike('p.description', "'20💩%'", "'💩'"),
         );

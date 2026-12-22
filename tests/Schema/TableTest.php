@@ -1368,9 +1368,9 @@ final class TableTest extends TestCase
         $mysqlPlatform  = new MySQLPlatform();
         $sqlitePlatform = new SQLitePlatform();
 
-        self::assertEquals('bar', $table->getObjectName()->getUnqualifiedName()->getValue());
-        self::assertEquals('`bar`', $table->getQuotedName($mysqlPlatform));
-        self::assertEquals('"bar"', $table->getQuotedName($sqlitePlatform));
+        self::assertSame('bar', $table->getObjectName()->getUnqualifiedName()->getValue());
+        self::assertSame('`bar`', $table->getQuotedName($mysqlPlatform));
+        self::assertSame('"bar"', $table->getQuotedName($sqlitePlatform));
     }
 
     public function testTableHasPrimaryKey(): void
@@ -1453,8 +1453,8 @@ final class TableTest extends TestCase
             )
             ->create();
 
-        self::assertEquals('"test"."test"', $table->getObjectName()->toString());
-        self::assertEquals('`test`.`test`', $table->getQuotedName(new MySQLPlatform()));
+        self::assertSame('"test"."test"', $table->getObjectName()->toString());
+        self::assertSame('`test`.`test`', $table->getQuotedName(new MySQLPlatform()));
     }
 
     public function testDropIndex(): void
@@ -1846,7 +1846,7 @@ final class TableTest extends TestCase
         self::assertNull($table->getComment());
 
         $table->setComment('foo');
-        self::assertEquals('foo', $table->getComment());
+        self::assertSame('foo', $table->getComment());
     }
 
     public function testUniqueConstraintWithEmptyName(): void

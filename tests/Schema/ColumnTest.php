@@ -34,9 +34,9 @@ final class ColumnTest extends TestCase
         self::assertEquals(UnqualifiedName::unquoted('foo'), $column->getObjectName());
         self::assertSame(Type::getType(Types::STRING), $column->getType());
 
-        self::assertEquals(200, $column->getLength());
-        self::assertEquals(5, $column->getPrecision());
-        self::assertEquals(2, $column->getScale());
+        self::assertSame(200, $column->getLength());
+        self::assertSame(5, $column->getPrecision());
+        self::assertSame(2, $column->getScale());
         self::assertTrue($column->getUnsigned());
         self::assertFalse($column->getNotnull());
         self::assertTrue($column->getFixed());
@@ -153,9 +153,9 @@ final class ColumnTest extends TestCase
         $mysqlPlatform  = new MySQLPlatform();
         $sqlitePlatform = new SQLitePlatform();
 
-        self::assertEquals('"bar"', $column->getObjectName()->toString());
-        self::assertEquals('`bar`', $column->getQuotedName($mysqlPlatform));
-        self::assertEquals('"bar"', $column->getQuotedName($sqlitePlatform));
+        self::assertSame('"bar"', $column->getObjectName()->toString());
+        self::assertSame('`bar`', $column->getQuotedName($mysqlPlatform));
+        self::assertSame('"bar"', $column->getQuotedName($sqlitePlatform));
 
         $column = Column::editor()
             ->setQuotedName('bar')
@@ -164,8 +164,8 @@ final class ColumnTest extends TestCase
 
         $sqlServerPlatform = new SQLServerPlatform();
 
-        self::assertEquals('"bar"', $column->getObjectName()->toString());
-        self::assertEquals('[bar]', $column->getQuotedName($sqlServerPlatform));
+        self::assertSame('"bar"', $column->getObjectName()->toString());
+        self::assertSame('[bar]', $column->getQuotedName($sqlServerPlatform));
     }
 
     #[DataProvider('getIsQuoted')]
@@ -199,7 +199,7 @@ final class ColumnTest extends TestCase
         $column = $column->edit()
             ->setComment('foo')
             ->create();
-        self::assertEquals('foo', $column->getComment());
+        self::assertSame('foo', $column->getComment());
 
         $columnArray = $column->toArray();
         self::assertArrayHasKey('comment', $columnArray);

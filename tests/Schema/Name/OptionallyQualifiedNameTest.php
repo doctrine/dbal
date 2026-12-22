@@ -18,12 +18,12 @@ final class OptionallyQualifiedNameTest extends TestCase
 
         $unqualifiedName = $name->getUnqualifiedName();
         self::assertTrue($unqualifiedName->isQuoted());
-        self::assertEquals('customers', $unqualifiedName->getValue());
+        self::assertSame('customers', $unqualifiedName->getValue());
 
         $qualifier = $name->getQualifier();
         self::assertNotNull($qualifier);
         self::assertTrue($qualifier->isQuoted());
-        self::assertEquals('inventory', $qualifier->getValue());
+        self::assertSame('inventory', $qualifier->getValue());
 
         self::assertSame('"inventory"."customers"', $name->toString());
     }
@@ -34,7 +34,7 @@ final class OptionallyQualifiedNameTest extends TestCase
 
         $unqualifiedName = $name->getUnqualifiedName();
         self::assertTrue($unqualifiedName->isQuoted());
-        self::assertEquals('customers', $unqualifiedName->getValue());
+        self::assertSame('customers', $unqualifiedName->getValue());
 
         self::assertNull($name->getQualifier());
 
@@ -47,12 +47,12 @@ final class OptionallyQualifiedNameTest extends TestCase
 
         $unqualifiedName = $name->getUnqualifiedName();
         self::assertFalse($unqualifiedName->isQuoted());
-        self::assertEquals('customers', $unqualifiedName->getValue());
+        self::assertSame('customers', $unqualifiedName->getValue());
 
         $qualifier = $name->getQualifier();
         self::assertNotNull($qualifier);
         self::assertFalse($qualifier->isQuoted());
-        self::assertEquals('inventory', $qualifier->getValue());
+        self::assertSame('inventory', $qualifier->getValue());
 
         self::assertSame('inventory.customers', $name->toString());
     }
@@ -63,7 +63,7 @@ final class OptionallyQualifiedNameTest extends TestCase
 
         $unqualifiedName = $name->getUnqualifiedName();
         self::assertFalse($unqualifiedName->isQuoted());
-        self::assertEquals('customers', $unqualifiedName->getValue());
+        self::assertSame('customers', $unqualifiedName->getValue());
 
         self::assertNull($name->getQualifier());
 

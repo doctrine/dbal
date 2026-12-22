@@ -81,7 +81,7 @@ final class ConnectionTest extends FunctionalTestCase
         $this->connection->beginTransaction();
         $this->connection->close();
         $this->connection->beginTransaction();
-        self::assertEquals(1, $this->connection->getTransactionNestingLevel());
+        self::assertSame(1, $this->connection->getTransactionNestingLevel());
     }
 
     public function testTransactionNestingLevelIsResetOnReconnect(): void
@@ -252,7 +252,7 @@ final class ConnectionTest extends FunctionalTestCase
         } catch (Error) {
         }
 
-        self::assertEquals(0, $this->connection->getTransactionNestingLevel());
+        self::assertSame(0, $this->connection->getTransactionNestingLevel());
     }
 
     public function testTransactional(): void

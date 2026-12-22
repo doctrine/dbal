@@ -30,7 +30,7 @@ abstract class AbstractMySQLPlatformTestCase extends AbstractPlatformTestCase
     public function testModifyLimitQueryWithoutLimit(): void
     {
         $sql = $this->platform->modifyLimitQuery('SELECT n FROM Foo', null, 10);
-        self::assertEquals('SELECT n FROM Foo LIMIT 18446744073709551615 OFFSET 10', $sql);
+        self::assertSame('SELECT n FROM Foo LIMIT 18446744073709551615 OFFSET 10', $sql);
     }
 
     public function testGenerateMixedCaseTableCreate(): void
@@ -46,7 +46,7 @@ abstract class AbstractMySQLPlatformTestCase extends AbstractPlatformTestCase
             ->create();
 
         $sql = $this->platform->getCreateTableSQL($table);
-        self::assertEquals(
+        self::assertSame(
             'CREATE TABLE Foo (Bar INT NOT NULL)',
             array_shift($sql),
         );
@@ -69,8 +69,8 @@ abstract class AbstractMySQLPlatformTestCase extends AbstractPlatformTestCase
 
     public function testGeneratesSqlSnippets(): void
     {
-        self::assertEquals('RLIKE', $this->platform->getRegexpExpression());
-        self::assertEquals(
+        self::assertSame('RLIKE', $this->platform->getRegexpExpression());
+        self::assertSame(
             'CONCAT(column1, column2, column3)',
             $this->platform->getConcatExpression('column1', 'column2', 'column3'),
         );
@@ -78,20 +78,20 @@ abstract class AbstractMySQLPlatformTestCase extends AbstractPlatformTestCase
 
     public function testGeneratesTransactionsCommands(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'SET SESSION TRANSACTION ISOLATION LEVEL READ UNCOMMITTED',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::READ_UNCOMMITTED),
             '',
         );
-        self::assertEquals(
+        self::assertSame(
             'SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::READ_COMMITTED),
         );
-        self::assertEquals(
+        self::assertSame(
             'SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::REPEATABLE_READ),
         );
-        self::assertEquals(
+        self::assertSame(
             'SET SESSION TRANSACTION ISOLATION LEVEL SERIALIZABLE',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::SERIALIZABLE),
         );
@@ -99,23 +99,23 @@ abstract class AbstractMySQLPlatformTestCase extends AbstractPlatformTestCase
 
     public function testGeneratesDDLSnippets(): void
     {
-        self::assertEquals('SHOW DATABASES', $this->platform->getListDatabasesSQL());
-        self::assertEquals('CREATE DATABASE foobar', $this->platform->getCreateDatabaseSQL('foobar'));
-        self::assertEquals('DROP DATABASE foobar', $this->platform->getDropDatabaseSQL('foobar'));
-        self::assertEquals('DROP TABLE foobar', $this->platform->getDropTableSQL('foobar'));
+        self::assertSame('SHOW DATABASES', $this->platform->getListDatabasesSQL());
+        self::assertSame('CREATE DATABASE foobar', $this->platform->getCreateDatabaseSQL('foobar'));
+        self::assertSame('DROP DATABASE foobar', $this->platform->getDropDatabaseSQL('foobar'));
+        self::assertSame('DROP TABLE foobar', $this->platform->getDropTableSQL('foobar'));
     }
 
     public function testGeneratesTypeDeclarationForIntegers(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'INT',
             $this->platform->getIntegerTypeDeclarationSQL([]),
         );
-        self::assertEquals(
+        self::assertSame(
             'INT AUTO_INCREMENT',
             $this->platform->getIntegerTypeDeclarationSQL(['autoincrement' => true]),
         );
-        self::assertEquals(
+        self::assertSame(
             'INT AUTO_INCREMENT',
             $this->platform->getIntegerTypeDeclarationSQL(
                 ['autoincrement' => true, 'primary' => true],
@@ -192,20 +192,20 @@ abstract class AbstractMySQLPlatformTestCase extends AbstractPlatformTestCase
     public function testModifyLimitQuery(): void
     {
         $sql = $this->platform->modifyLimitQuery('SELECT * FROM user', 10, 0);
-        self::assertEquals('SELECT * FROM user LIMIT 10', $sql);
+        self::assertSame('SELECT * FROM user LIMIT 10', $sql);
     }
 
     public function testModifyLimitQueryWithEmptyOffset(): void
     {
         $sql = $this->platform->modifyLimitQuery('SELECT * FROM user', 10);
-        self::assertEquals('SELECT * FROM user LIMIT 10', $sql);
+        self::assertSame('SELECT * FROM user LIMIT 10', $sql);
     }
 
     public function testGetDateTimeTypeDeclarationSql(): void
     {
-        self::assertEquals('DATETIME', $this->platform->getDateTimeTypeDeclarationSQL(['version' => false]));
-        self::assertEquals('TIMESTAMP', $this->platform->getDateTimeTypeDeclarationSQL(['version' => true]));
-        self::assertEquals('DATETIME', $this->platform->getDateTimeTypeDeclarationSQL([]));
+        self::assertSame('DATETIME', $this->platform->getDateTimeTypeDeclarationSQL(['version' => false]));
+        self::assertSame('TIMESTAMP', $this->platform->getDateTimeTypeDeclarationSQL(['version' => true]));
+        self::assertSame('DATETIME', $this->platform->getDateTimeTypeDeclarationSQL([]));
     }
 
     /** @return string[] */
@@ -313,26 +313,26 @@ abstract class AbstractMySQLPlatformTestCase extends AbstractPlatformTestCase
 
     public function testClobTypeDeclarationSQL(): void
     {
-        self::assertEquals('TINYTEXT', $this->platform->getClobTypeDeclarationSQL(['length' => 1]));
-        self::assertEquals('TINYTEXT', $this->platform->getClobTypeDeclarationSQL(['length' => 255]));
-        self::assertEquals('TEXT', $this->platform->getClobTypeDeclarationSQL(['length' => 256]));
-        self::assertEquals('TEXT', $this->platform->getClobTypeDeclarationSQL(['length' => 65535]));
-        self::assertEquals('MEDIUMTEXT', $this->platform->getClobTypeDeclarationSQL(['length' => 65536]));
-        self::assertEquals('MEDIUMTEXT', $this->platform->getClobTypeDeclarationSQL(['length' => 16777215]));
-        self::assertEquals('LONGTEXT', $this->platform->getClobTypeDeclarationSQL(['length' => 16777216]));
-        self::assertEquals('LONGTEXT', $this->platform->getClobTypeDeclarationSQL([]));
+        self::assertSame('TINYTEXT', $this->platform->getClobTypeDeclarationSQL(['length' => 1]));
+        self::assertSame('TINYTEXT', $this->platform->getClobTypeDeclarationSQL(['length' => 255]));
+        self::assertSame('TEXT', $this->platform->getClobTypeDeclarationSQL(['length' => 256]));
+        self::assertSame('TEXT', $this->platform->getClobTypeDeclarationSQL(['length' => 65535]));
+        self::assertSame('MEDIUMTEXT', $this->platform->getClobTypeDeclarationSQL(['length' => 65536]));
+        self::assertSame('MEDIUMTEXT', $this->platform->getClobTypeDeclarationSQL(['length' => 16777215]));
+        self::assertSame('LONGTEXT', $this->platform->getClobTypeDeclarationSQL(['length' => 16777216]));
+        self::assertSame('LONGTEXT', $this->platform->getClobTypeDeclarationSQL([]));
     }
 
     public function testBlobTypeDeclarationSQL(): void
     {
-        self::assertEquals('TINYBLOB', $this->platform->getBlobTypeDeclarationSQL(['length' => 1]));
-        self::assertEquals('TINYBLOB', $this->platform->getBlobTypeDeclarationSQL(['length' => 255]));
-        self::assertEquals('BLOB', $this->platform->getBlobTypeDeclarationSQL(['length' => 256]));
-        self::assertEquals('BLOB', $this->platform->getBlobTypeDeclarationSQL(['length' => 65535]));
-        self::assertEquals('MEDIUMBLOB', $this->platform->getBlobTypeDeclarationSQL(['length' => 65536]));
-        self::assertEquals('MEDIUMBLOB', $this->platform->getBlobTypeDeclarationSQL(['length' => 16777215]));
-        self::assertEquals('LONGBLOB', $this->platform->getBlobTypeDeclarationSQL(['length' => 16777216]));
-        self::assertEquals('LONGBLOB', $this->platform->getBlobTypeDeclarationSQL([]));
+        self::assertSame('TINYBLOB', $this->platform->getBlobTypeDeclarationSQL(['length' => 1]));
+        self::assertSame('TINYBLOB', $this->platform->getBlobTypeDeclarationSQL(['length' => 255]));
+        self::assertSame('BLOB', $this->platform->getBlobTypeDeclarationSQL(['length' => 256]));
+        self::assertSame('BLOB', $this->platform->getBlobTypeDeclarationSQL(['length' => 65535]));
+        self::assertSame('MEDIUMBLOB', $this->platform->getBlobTypeDeclarationSQL(['length' => 65536]));
+        self::assertSame('MEDIUMBLOB', $this->platform->getBlobTypeDeclarationSQL(['length' => 16777215]));
+        self::assertSame('LONGBLOB', $this->platform->getBlobTypeDeclarationSQL(['length' => 16777216]));
+        self::assertSame('LONGBLOB', $this->platform->getBlobTypeDeclarationSQL([]));
     }
 
     public function testInitializesDoctrineTypeMappings(): void
@@ -612,7 +612,7 @@ abstract class AbstractMySQLPlatformTestCase extends AbstractPlatformTestCase
 
     public function testQuoteIdentifier(): void
     {
-        self::assertEquals('`test`.`test`', $this->platform->quoteIdentifier('test.test'));
+        self::assertSame('`test`.`test`', $this->platform->quoteIdentifier('test.test'));
     }
 
     protected function createComparator(): Comparator

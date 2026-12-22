@@ -785,7 +785,7 @@ abstract class SchemaManagerFunctionalTestCase extends FunctionalTestCase
         self::assertCount(1, $fks);
         $foreignKey = $fks[0];
 
-        self::assertEquals('alter_table_foreign', strtolower($foreignKey->getForeignTableName()));
+        self::assertSame('alter_table_foreign', strtolower($foreignKey->getForeignTableName()));
         self::assertEquals(['foreign_key_test'], array_map(strtolower(...), $foreignKey->getLocalColumns()));
         self::assertEquals(['id'], array_map(strtolower(...), $foreignKey->getForeignColumns()));
     }
@@ -2213,6 +2213,6 @@ abstract class SchemaManagerFunctionalTestCase extends FunctionalTestCase
         self::assertCount(1, $relatedFks);
         $relatedFk = $relatedFks[0];
         self::assertEquals('nested.schemarelated', $relatedFk->getForeignTableName());
-        self::assertEquals('This is a comment', $nestedSchemaTable->getComment());
+        self::assertSame('This is a comment', $nestedSchemaTable->getComment());
     }
 }

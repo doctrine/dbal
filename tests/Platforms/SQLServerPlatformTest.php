@@ -64,10 +64,10 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
 
     public function testGeneratesSqlSnippets(): void
     {
-        self::assertEquals('CONVERT(date, GETDATE())', $this->platform->getCurrentDateSQL());
-        self::assertEquals('CONVERT(time, GETDATE())', $this->platform->getCurrentTimeSQL());
-        self::assertEquals('CURRENT_TIMESTAMP', $this->platform->getCurrentTimestampSQL());
-        self::assertEquals(
+        self::assertSame('CONVERT(date, GETDATE())', $this->platform->getCurrentDateSQL());
+        self::assertSame('CONVERT(time, GETDATE())', $this->platform->getCurrentTimeSQL());
+        self::assertSame('CURRENT_TIMESTAMP', $this->platform->getCurrentTimestampSQL());
+        self::assertSame(
             'CONCAT(column1, column2, column3)',
             $this->platform->getConcatExpression('column1', 'column2', 'column3'),
         );
@@ -75,19 +75,19 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
 
     public function testGeneratesTransactionsCommands(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::READ_UNCOMMITTED),
         );
-        self::assertEquals(
+        self::assertSame(
             'SET TRANSACTION ISOLATION LEVEL READ COMMITTED',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::READ_COMMITTED),
         );
-        self::assertEquals(
+        self::assertSame(
             'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::REPEATABLE_READ),
         );
-        self::assertEquals(
+        self::assertSame(
             'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::SERIALIZABLE),
         );
@@ -97,23 +97,23 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
     {
         $dropDatabaseExpectation = 'DROP DATABASE foobar';
 
-        self::assertEquals('SELECT * FROM sys.databases', $this->platform->getListDatabasesSQL());
-        self::assertEquals('CREATE DATABASE foobar', $this->platform->getCreateDatabaseSQL('foobar'));
-        self::assertEquals($dropDatabaseExpectation, $this->platform->getDropDatabaseSQL('foobar'));
-        self::assertEquals('DROP TABLE foobar', $this->platform->getDropTableSQL('foobar'));
+        self::assertSame('SELECT * FROM sys.databases', $this->platform->getListDatabasesSQL());
+        self::assertSame('CREATE DATABASE foobar', $this->platform->getCreateDatabaseSQL('foobar'));
+        self::assertSame($dropDatabaseExpectation, $this->platform->getDropDatabaseSQL('foobar'));
+        self::assertSame('DROP TABLE foobar', $this->platform->getDropTableSQL('foobar'));
     }
 
     public function testGeneratesTypeDeclarationForIntegers(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'INT',
             $this->platform->getIntegerTypeDeclarationSQL([]),
         );
-        self::assertEquals(
+        self::assertSame(
             'INT IDENTITY',
             $this->platform->getIntegerTypeDeclarationSQL(['autoincrement' => true]),
         );
-        self::assertEquals(
+        self::assertSame(
             'INT IDENTITY',
             $this->platform->getIntegerTypeDeclarationSQL(
                 ['autoincrement' => true, 'primary' => true],
@@ -132,17 +132,17 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
 
     public function testGeneratesTypeDeclarationsForAsciiStrings(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'CHAR(10)',
             $this->platform->getAsciiStringTypeDeclarationSQL(
                 ['length' => 10, 'fixed' => true],
             ),
         );
-        self::assertEquals(
+        self::assertSame(
             'VARCHAR(50)',
             $this->platform->getAsciiStringTypeDeclarationSQL(['length' => 50]),
         );
-        self::assertEquals(
+        self::assertSame(
             'VARCHAR(50)',
             $this->platform->getAsciiStringTypeDeclarationSQL(
                 ['length' => 50, 'fixed' => false],
@@ -183,37 +183,37 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
     public function testModifyLimitQuery(): void
     {
         $sql = $this->platform->modifyLimitQuery('SELECT * FROM user', 10, 0);
-        self::assertEquals('SELECT * FROM user ORDER BY (SELECT 0) OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY', $sql);
+        self::assertSame('SELECT * FROM user ORDER BY (SELECT 0) OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY', $sql);
     }
 
     public function testModifyLimitQueryWithEmptyOffset(): void
     {
         $sql = $this->platform->modifyLimitQuery('SELECT * FROM user', 10);
-        self::assertEquals('SELECT * FROM user ORDER BY (SELECT 0) OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY', $sql);
+        self::assertSame('SELECT * FROM user ORDER BY (SELECT 0) OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY', $sql);
     }
 
     public function testModifyLimitQueryWithOffset(): void
     {
         $sql = $this->platform->modifyLimitQuery('SELECT * FROM user ORDER BY username DESC', 10, 5);
-        self::assertEquals('SELECT * FROM user ORDER BY username DESC OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY', $sql);
+        self::assertSame('SELECT * FROM user ORDER BY username DESC OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY', $sql);
     }
 
     public function testModifyLimitQueryWithAscOrderBy(): void
     {
         $sql = $this->platform->modifyLimitQuery('SELECT * FROM user ORDER BY username ASC', 10);
-        self::assertEquals('SELECT * FROM user ORDER BY username ASC OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY', $sql);
+        self::assertSame('SELECT * FROM user ORDER BY username ASC OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY', $sql);
     }
 
     public function testModifyLimitQueryWithLowercaseOrderBy(): void
     {
         $sql = $this->platform->modifyLimitQuery('SELECT * FROM user order by username', 10);
-        self::assertEquals('SELECT * FROM user order by username OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY', $sql);
+        self::assertSame('SELECT * FROM user order by username OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY', $sql);
     }
 
     public function testModifyLimitQueryWithDescOrderBy(): void
     {
         $sql = $this->platform->modifyLimitQuery('SELECT * FROM user ORDER BY username DESC', 10);
-        self::assertEquals('SELECT * FROM user ORDER BY username DESC OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY', $sql);
+        self::assertSame('SELECT * FROM user ORDER BY username DESC OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY', $sql);
     }
 
     public function testModifyLimitQueryWithMultipleOrderBy(): void
@@ -223,7 +223,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             10,
         );
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT * FROM user ORDER BY username DESC, usereamil ASC OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY',
             $sql,
         );
@@ -236,7 +236,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             10,
         );
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT * FROM ('
             . 'SELECT u.id as uid, u.name as uname'
             . ') dctrn_result ORDER BY (SELECT 0) OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY',
@@ -253,7 +253,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             10,
         );
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT * FROM ('
                 . 'SELECT u.id as uid, u.name as uname'
                 . ') dctrn_result ORDER BY uname DESC OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY',
@@ -265,7 +265,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             10,
         );
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT * FROM ('
                 . 'SELECT u.id, u.name'
                 . ') dctrn_result ORDER BY name DESC OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY',
@@ -281,7 +281,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             5,
         );
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT * FROM ('
                 . 'SELECT u.id as uid, u.name as uname'
                 . ') dctrn_result ORDER BY uname DESC, uid ASC OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY',
@@ -294,7 +294,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             5,
         );
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT * FROM ('
                 . 'SELECT u.id uid, u.name uname'
                 . ') dctrn_result ORDER BY uname DESC, uid ASC OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY',
@@ -307,7 +307,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             5,
         );
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT * FROM ('
                 . 'SELECT u.id, u.name'
                 . ') dctrn_result ORDER BY name DESC, id ASC OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY',
@@ -319,7 +319,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
     {
         $sql = $this->platform->modifyLimitQuery('SELECT a.fromFoo, fromBar FROM foo', 10);
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT a.fromFoo, fromBar FROM foo ORDER BY (SELECT 0) OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY',
             $sql,
         );
@@ -368,7 +368,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             . ' AND (table7.column7 = table8.column8)'
             . ' ORDER BY (SELECT 0) OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY';
 
-        self::assertEquals(
+        self::assertSame(
             $expected,
             $this->platform->modifyLimitQuery($query, 10),
         );
@@ -392,7 +392,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
 
         $actual = $this->platform->modifyLimitQuery($sql, 10, 5);
 
-        self::assertEquals($expected, $actual);
+        self::assertSame($expected, $actual);
     }
 
     public function testModifyLimitQueryWithSubSelectInSelectList(): void
@@ -409,7 +409,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             10,
         );
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT ' .
             'u.id, ' .
             '(u.foo/2) foodiv, ' .
@@ -439,7 +439,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             5,
         );
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT ' .
             'u.id, ' .
             '(u.foo/2) foodiv, ' .
@@ -467,7 +467,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             0,
         );
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT ' .
             'MAX(heading_id) aliased, ' .
             'code ' .
@@ -496,7 +496,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             . ') dctrn_result '
             . 'ORDER BY id_0 ASC OFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY';
         $sql        = $this->platform->modifyLimitQuery($querySql, 5);
-        self::assertEquals($alteredSql, $sql);
+        self::assertSame($alteredSql, $sql);
     }
 
     public function testModifyLimitSubqueryWithJoinAndSubqueryOrderedByColumnFromJoinTable(): void
@@ -516,7 +516,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             . ') dctrn_result '
             . 'ORDER BY name_1 ASC OFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY';
         $sql        = $this->platform->modifyLimitQuery($querySql, 5);
-        self::assertEquals($alteredSql, $sql);
+        self::assertSame($alteredSql, $sql);
     }
 
     public function testModifyLimitSubqueryWithJoinAndSubqueryOrderedByColumnsFromBothTables(): void
@@ -536,7 +536,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             . ') dctrn_result '
             . 'ORDER BY name_1 ASC, foo_2 DESC OFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY';
         $sql        = $this->platform->modifyLimitQuery($querySql, 5);
-        self::assertEquals($alteredSql, $sql);
+        self::assertSame($alteredSql, $sql);
     }
 
     public function testModifyLimitSubquerySimple(): void
@@ -549,7 +549,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             . 'SELECT k0_.id AS id_0, k0_.column AS column_1 FROM key_table k0_ WHERE (k0_.where_column IN (1))'
             . ') dctrn_result ORDER BY 1 OFFSET 0 ROWS FETCH NEXT 20 ROWS ONLY';
 
-        self::assertEquals(
+        self::assertSame(
             $expected,
             $this->platform->modifyLimitQuery($query, 20),
         );
@@ -557,14 +557,14 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
 
     public function testQuoteIdentifier(): void
     {
-        self::assertEquals('[test].[test]', $this->platform->quoteIdentifier('test.test'));
+        self::assertSame('[test].[test]', $this->platform->quoteIdentifier('test.test'));
     }
 
     public function testCreateClusteredIndex(): void
     {
         $idx = new Index('idx', ['id']);
         $idx->addFlag('clustered');
-        self::assertEquals('CREATE CLUSTERED INDEX idx ON tbl (id)', $this->platform->getCreateIndexSQL($idx, 'tbl'));
+        self::assertSame('CREATE CLUSTERED INDEX idx ON tbl (id)', $this->platform->getCreateIndexSQL($idx, 'tbl'));
     }
 
     public function testCreateNonClusteredPrimaryKeyInTable(): void
@@ -595,7 +595,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
     {
         $idx = new Index('idx', ['id'], false, true);
         $idx->addFlag('nonclustered');
-        self::assertEquals(
+        self::assertSame(
             'ALTER TABLE tbl ADD PRIMARY KEY NONCLUSTERED (id)',
             $this->platform->getCreatePrimaryKeySQL($idx, 'tbl'),
         );
@@ -604,7 +604,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
     public function testAlterAddPrimaryKey(): void
     {
         $idx = new Index('idx', ['id'], false, true);
-        self::assertEquals('ALTER TABLE tbl ADD PRIMARY KEY (id)', $this->platform->getCreateIndexSQL($idx, 'tbl'));
+        self::assertSame('ALTER TABLE tbl ADD PRIMARY KEY (id)', $this->platform->getCreateIndexSQL($idx, 'tbl'));
     }
 
     /**
@@ -659,7 +659,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
     {
         $schemaName = 'schema';
         $sql        = $this->platform->getCreateSchemaSQL($schemaName);
-        self::assertEquals('CREATE SCHEMA ' . $schemaName, $sql);
+        self::assertSame('CREATE SCHEMA ' . $schemaName, $sql);
     }
 
     public function testCreateTableWithSchemaColumnComments(): void
@@ -1012,7 +1012,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             . 'SELECT TOP 1 t2.id FROM test t2 ORDER BY t2.data DESC'
             . ') ORDER BY (SELECT 0) OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY';
 
-        self::assertEquals(
+        self::assertSame(
             $expected,
             $this->platform->modifyLimitQuery($query, 10),
         );
@@ -1025,7 +1025,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             . 'SELECT TOP 1 t2.id FROM test t2 ORDER BY t2.data DESC'
             . ') ORDER BY t.data2 DESC OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY';
 
-        self::assertEquals(
+        self::assertSame(
             $expected,
             $this->platform->modifyLimitQuery($query, 10),
         );
@@ -1041,7 +1041,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             . 'SELECT k0_.id AS id_0 FROM key_measure k0_ WHERE (k0_.id_zone in(2))'
             . ') dctrn_result ORDER BY 1 OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY';
 
-        self::assertEquals(
+        self::assertSame(
             $expected,
             $this->platform->modifyLimitQuery($query, 10),
         );
@@ -1057,7 +1057,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             . 'SELECT k0_.id AS id_0, k0_.value AS value_1 FROM key_measure k0_ WHERE (k0_.id_zone in(2))'
             . ') dctrn_result ORDER BY value_1 DESC OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY';
 
-        self::assertEquals(
+        self::assertSame(
             $expected,
             $this->platform->modifyLimitQuery($query, 10),
         );
@@ -1069,7 +1069,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
 
         $expected = 'SELECT * FROM table ORDER BY (table.x * table.y) DESC OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY';
 
-        self::assertEquals($sql, $expected);
+        self::assertSame($sql, $expected);
     }
 
     public function testModifyLimitQueryWithNewlineBeforeOrderBy(): void
@@ -1077,7 +1077,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
         $querySql    = "SELECT * FROM test\nORDER BY col DESC";
         $expectedSql = "SELECT * FROM test\nORDER BY col DESC OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY";
         $sql         = $this->platform->modifyLimitQuery($querySql, 10);
-        self::assertEquals($expectedSql, $sql);
+        self::assertSame($expectedSql, $sql);
     }
 
     public function testGetDefaultValueDeclarationSQLForDateType(): void
@@ -1145,19 +1145,19 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             ->setAllocationSize(20)
             ->create();
 
-        self::assertEquals(
+        self::assertSame(
             'CREATE SEQUENCE myseq START WITH 1 INCREMENT BY 20 MINVALUE 1',
             $this->platform->getCreateSequenceSQL($sequence),
         );
-        self::assertEquals(
+        self::assertSame(
             'ALTER SEQUENCE myseq INCREMENT BY 20',
             $this->platform->getAlterSequenceSQL($sequence),
         );
-        self::assertEquals(
+        self::assertSame(
             'DROP SEQUENCE myseq',
             $this->platform->getDropSequenceSQL('myseq'),
         );
-        self::assertEquals(
+        self::assertSame(
             'SELECT NEXT VALUE FOR myseq',
             $this->platform->getSequenceNextValSQL('myseq'),
         );
@@ -1218,7 +1218,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
 
     public function testGeneratesTypeDeclarationForDateTimeTz(): void
     {
-        self::assertEquals('DATETIMEOFFSET(6)', $this->platform->getDateTimeTzTypeDeclarationSQL([]));
+        self::assertSame('DATETIMEOFFSET(6)', $this->platform->getDateTimeTzTypeDeclarationSQL([]));
     }
 
     /** @return array<string, array{array<string>, string}> */

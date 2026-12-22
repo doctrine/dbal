@@ -663,7 +663,7 @@ final class TableEditorTest extends TestCase
             ->setComment('This is the "accounts" table')
             ->create();
 
-        self::assertEquals(
+        self::assertSame(
             'This is the "accounts" table',
             $table->getComment(),
         );

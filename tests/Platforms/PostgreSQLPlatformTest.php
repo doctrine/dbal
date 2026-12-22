@@ -72,7 +72,7 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
             'my_fk',
             ['onDelete' => 'CASCADE'],
         );
-        self::assertEquals(
+        self::assertSame(
             'CONSTRAINT my_fk FOREIGN KEY (foreign_id)'
             . ' REFERENCES my_table (id) ON DELETE CASCADE',
             $this->platform->getForeignKeyDeclarationSQL($foreignKey),
@@ -85,7 +85,7 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
             'my_fk',
             ['match' => 'full'],
         );
-        self::assertEquals(
+        self::assertSame(
             'CONSTRAINT my_fk FOREIGN KEY (foreign_id)'
             . ' REFERENCES my_table (id) MATCH full',
             $this->platform->getForeignKeyDeclarationSQL($foreignKey),
@@ -98,7 +98,7 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
             'my_fk',
             ['deferrable' => true],
         );
-        self::assertEquals(
+        self::assertSame(
             'CONSTRAINT my_fk FOREIGN KEY (foreign_id)'
             . ' REFERENCES my_table (id) DEFERRABLE',
             $this->platform->getForeignKeyDeclarationSQL($foreignKey),
@@ -111,7 +111,7 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
             'my_fk',
             ['deferred' => true],
         );
-        self::assertEquals(
+        self::assertSame(
             'CONSTRAINT my_fk FOREIGN KEY (foreign_id)'
             . ' REFERENCES my_table (id) INITIALLY DEFERRED',
             $this->platform->getForeignKeyDeclarationSQL($foreignKey),
@@ -124,7 +124,7 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
             'my_fk',
             ['deferred' => true],
         );
-        self::assertEquals(
+        self::assertSame(
             'CONSTRAINT my_fk FOREIGN KEY (foreign_id)'
             . ' REFERENCES my_table (id) INITIALLY DEFERRED',
             $this->platform->getForeignKeyDeclarationSQL($foreignKey),
@@ -137,7 +137,7 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
             'my_fk',
             ['deferrable' => true, 'deferred' => true, 'match' => 'full'],
         );
-        self::assertEquals(
+        self::assertSame(
             'CONSTRAINT my_fk FOREIGN KEY (foreign_id)'
             . ' REFERENCES my_table (id) MATCH full DEFERRABLE INITIALLY DEFERRED',
             $this->platform->getForeignKeyDeclarationSQL($foreignKey),
@@ -146,16 +146,16 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
 
     public function testGeneratesSqlSnippets(): void
     {
-        self::assertEquals('SIMILAR TO', $this->platform->getRegexpExpression());
+        self::assertSame('SIMILAR TO', $this->platform->getRegexpExpression());
 
-        self::assertEquals(
+        self::assertSame(
             'column1 || column2 || column3',
             $this->platform->getConcatExpression('column1', 'column2', 'column3'),
         );
 
-        self::assertEquals('SUBSTRING(column FROM 5)', $this->platform->getSubstringExpression('column', '5'));
+        self::assertSame('SUBSTRING(column FROM 5)', $this->platform->getSubstringExpression('column', '5'));
 
-        self::assertEquals(
+        self::assertSame(
             'SUBSTRING(column FROM 1 FOR 5)',
             $this->platform->getSubstringExpression('column', '1', '5'),
         );
@@ -163,19 +163,19 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
 
     public function testGeneratesTransactionCommands(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ UNCOMMITTED',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::READ_UNCOMMITTED),
         );
-        self::assertEquals(
+        self::assertSame(
             'SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::READ_COMMITTED),
         );
-        self::assertEquals(
+        self::assertSame(
             'SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL REPEATABLE READ',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::REPEATABLE_READ),
         );
-        self::assertEquals(
+        self::assertSame(
             'SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::SERIALIZABLE),
         );
@@ -183,9 +183,9 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
 
     public function testGeneratesDDLSnippets(): void
     {
-        self::assertEquals('CREATE DATABASE foobar', $this->platform->getCreateDatabaseSQL('foobar'));
-        self::assertEquals('DROP DATABASE foobar', $this->platform->getDropDatabaseSQL('foobar'));
-        self::assertEquals('DROP TABLE foobar', $this->platform->getDropTableSQL('foobar'));
+        self::assertSame('CREATE DATABASE foobar', $this->platform->getCreateDatabaseSQL('foobar'));
+        self::assertSame('DROP DATABASE foobar', $this->platform->getDropDatabaseSQL('foobar'));
+        self::assertSame('DROP TABLE foobar', $this->platform->getDropTableSQL('foobar'));
     }
 
     public function testGenerateTableWithAutoincrement(): void
@@ -290,15 +290,15 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
 
     public function testGeneratesTypeDeclarationForIntegers(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'INT',
             $this->platform->getIntegerTypeDeclarationSQL([]),
         );
-        self::assertEquals(
+        self::assertSame(
             'INT GENERATED BY DEFAULT AS IDENTITY',
             $this->platform->getIntegerTypeDeclarationSQL(['autoincrement' => true]),
         );
-        self::assertEquals(
+        self::assertSame(
             'INT GENERATED BY DEFAULT AS IDENTITY',
             $this->platform->getIntegerTypeDeclarationSQL(
                 ['autoincrement' => true, 'primary' => true],
@@ -318,15 +318,15 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
             ->setAllocationSize(20)
             ->create();
 
-        self::assertEquals(
+        self::assertSame(
             'CREATE SEQUENCE myseq INCREMENT BY 20 MINVALUE 1 START 1',
             $this->platform->getCreateSequenceSQL($sequence),
         );
-        self::assertEquals(
+        self::assertSame(
             'DROP SEQUENCE myseq CASCADE',
             $this->platform->getDropSequenceSQL('myseq'),
         );
-        self::assertEquals(
+        self::assertSame(
             "SELECT NEXTVAL('myseq')",
             $this->platform->getSequenceNextValSQL('myseq'),
         );
@@ -355,13 +355,13 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
     public function testModifyLimitQuery(): void
     {
         $sql = $this->platform->modifyLimitQuery('SELECT * FROM user', 10, 0);
-        self::assertEquals('SELECT * FROM user LIMIT 10', $sql);
+        self::assertSame('SELECT * FROM user LIMIT 10', $sql);
     }
 
     public function testModifyLimitQueryWithEmptyOffset(): void
     {
         $sql = $this->platform->modifyLimitQuery('SELECT * FROM user', 10);
-        self::assertEquals('SELECT * FROM user LIMIT 10', $sql);
+        self::assertSame('SELECT * FROM user LIMIT 10', $sql);
     }
 
     /**
@@ -491,7 +491,7 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
     {
         $schemaName = 'schema';
         $sql        = $this->platform->getCreateSchemaSQL($schemaName);
-        self::assertEquals('CREATE SCHEMA ' . $schemaName, $sql);
+        self::assertSame('CREATE SCHEMA ' . $schemaName, $sql);
     }
 
     /**
@@ -1001,7 +1001,7 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
     public function testInitializesTsvectorTypeMapping(): void
     {
         self::assertTrue($this->platform->hasDoctrineTypeMappingFor('tsvector'));
-        self::assertEquals(Types::TEXT, $this->platform->getDoctrineTypeMapping('tsvector'));
+        self::assertSame(Types::TEXT, $this->platform->getDoctrineTypeMapping('tsvector'));
     }
 
     public function testSupportsPartialIndexes(): void
@@ -1062,7 +1062,7 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
 
     public function testColumnCollationDeclarationSQL(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'COLLATE "en_US.UTF-8"',
             $this->platform->getColumnCollationDeclarationSQL('en_US.UTF-8'),
         );
@@ -1096,9 +1096,9 @@ final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
     public function testInitializesJsonTypeMapping(): void
     {
         self::assertTrue($this->platform->hasDoctrineTypeMappingFor('json'));
-        self::assertEquals(Types::JSON, $this->platform->getDoctrineTypeMapping('json'));
+        self::assertSame(Types::JSON, $this->platform->getDoctrineTypeMapping('json'));
         self::assertTrue($this->platform->hasDoctrineTypeMappingFor('jsonb'));
-        self::assertEquals(Types::JSON, $this->platform->getDoctrineTypeMapping('jsonb'));
+        self::assertSame(Types::JSON, $this->platform->getDoctrineTypeMapping('jsonb'));
     }
 
     public function testGetListSequencesSQL(): void

@@ -48,11 +48,11 @@ final class ResultMetadataTest extends FunctionalTestCase
 
         $result = $this->connection->executeQuery($sql);
 
-        self::assertEquals(2, $result->columnCount());
+        self::assertSame(2, $result->columnCount());
         // Depending on the platform, field names might have different case than in the SQL
         // query (for instance, Oracle turns unquoted identifiers into upper case).
-        self::assertEquals('test_int', strtolower($result->getColumnName(0)));
-        self::assertEquals('alternate_name', strtolower($result->getColumnName(1)));
+        self::assertSame('test_int', strtolower($result->getColumnName(0)));
+        self::assertSame('alternate_name', strtolower($result->getColumnName(1)));
     }
 
     #[TestWith([2])]
@@ -124,8 +124,8 @@ final class ResultMetadataTest extends FunctionalTestCase
 
         $result = $this->connection->executeQuery($sql);
 
-        self::assertEquals(2, $result->columnCount());
-        self::assertEquals('test_int', strtolower($result->getColumnName(0)));
-        self::assertEquals('alternate_name', strtolower($result->getColumnName(1)));
+        self::assertSame(2, $result->columnCount());
+        self::assertSame('test_int', strtolower($result->getColumnName(0)));
+        self::assertSame('alternate_name', strtolower($result->getColumnName(1)));
     }
 }

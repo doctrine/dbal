@@ -32,7 +32,7 @@ final class DateIntervalTest extends TestCase
         $expected = '+P02Y00M01DT01H02M03S';
         $actual   = $this->type->convertToDatabaseValue($interval, $this->platform);
 
-        self::assertEquals($expected, $actual);
+        self::assertSame($expected, $actual);
     }
 
     public function testDateIntervalConvertsToPHPValue(): void
@@ -40,7 +40,7 @@ final class DateIntervalTest extends TestCase
         $interval = $this->type->convertToPHPValue('+P02Y00M01DT01H02M03S', $this->platform);
 
         self::assertInstanceOf(DateInterval::class, $interval);
-        self::assertEquals('+P02Y00M01DT01H02M03S', $interval->format(DateIntervalType::FORMAT));
+        self::assertSame('+P02Y00M01DT01H02M03S', $interval->format(DateIntervalType::FORMAT));
     }
 
     public function testNegativeDateIntervalConvertsToDatabaseValue(): void
@@ -50,7 +50,7 @@ final class DateIntervalTest extends TestCase
 
         $actual = $this->type->convertToDatabaseValue($interval, $this->platform);
 
-        self::assertEquals('-P02Y00M01DT01H02M03S', $actual);
+        self::assertSame('-P02Y00M01DT01H02M03S', $actual);
     }
 
     public function testNegativeDateIntervalConvertsToPHPValue(): void
@@ -58,7 +58,7 @@ final class DateIntervalTest extends TestCase
         $interval = $this->type->convertToPHPValue('-P02Y00M01DT01H02M03S', $this->platform);
 
         self::assertInstanceOf(DateInterval::class, $interval);
-        self::assertEquals('-P02Y00M01DT01H02M03S', $interval->format(DateIntervalType::FORMAT));
+        self::assertSame('-P02Y00M01DT01H02M03S', $interval->format(DateIntervalType::FORMAT));
     }
 
     public function testDateIntervalFormatWithoutSignConvertsToPHPValue(): void
@@ -66,7 +66,7 @@ final class DateIntervalTest extends TestCase
         $interval = $this->type->convertToPHPValue('P02Y00M01DT01H02M03S', $this->platform);
 
         self::assertInstanceOf(DateInterval::class, $interval);
-        self::assertEquals('+P02Y00M01DT01H02M03S', $interval->format(DateIntervalType::FORMAT));
+        self::assertSame('+P02Y00M01DT01H02M03S', $interval->format(DateIntervalType::FORMAT));
     }
 
     public function testInvalidDateIntervalFormatConversion(): void

@@ -293,7 +293,7 @@ final class MySQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
 
         $table = $this->schemaManager->introspectTableByUnquotedName('test_alter_column_charset');
 
-        self::assertEquals('ascii', $table->getColumn('col_text')->getCharset());
+        self::assertSame('ascii', $table->getColumn('col_text')->getCharset());
     }
 
     public function testColumnCharsetChange(): void
@@ -323,7 +323,7 @@ final class MySQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
 
         $this->schemaManager->alterTable($diff);
 
-        self::assertEquals(
+        self::assertSame(
             'ascii',
             $this->schemaManager->introspectTableByUnquotedName('test_column_charset_change')
                 ->getColumn('col_string')
