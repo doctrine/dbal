@@ -332,7 +332,7 @@ final class TypeRegistryTest extends TestCase
         $failure = new RuntimeException('boom');
 
         $provider = new class ($failure) implements ServiceProviderInterface {
-            public function __construct(private RuntimeException $failure)
+            public function __construct(private readonly RuntimeException $failure)
             {
             }
 

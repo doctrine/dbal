@@ -24,7 +24,7 @@ final class CountingContainer implements ServiceProviderInterface
     public array $resolved = [];
 
     /** @param array<string, Type> $services */
-    public function __construct(private array $services = [])
+    public function __construct(private readonly array $services = [])
     {
     }
 

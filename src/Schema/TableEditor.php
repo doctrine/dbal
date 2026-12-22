@@ -28,7 +28,7 @@ final class TableEditor
     private array $renamedColumns = [];
 
     /** @var UnqualifiedNamedObjectSet<Index> */
-    private UnqualifiedNamedObjectSet $indexes;
+    private readonly UnqualifiedNamedObjectSet $indexes;
 
     /** @var list<IndexEditor> */
     private array $indexEditors = [];
