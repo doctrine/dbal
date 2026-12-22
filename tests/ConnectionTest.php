@@ -22,6 +22,7 @@ use Doctrine\DBAL\ServerVersionProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -498,7 +499,7 @@ class ConnectionTest extends TestCase
     {
         yield 'numeric' => [
             'fetchNumeric',
-            static function (Connection $connection, string $query, array $params, array $types) {
+            static function (Connection $connection, string $query, array $params, array $types): array|false {
                 return $connection->fetchNumeric($query, $params, $types);
             },
             ['bar'],
@@ -506,7 +507,7 @@ class ConnectionTest extends TestCase
 
         yield 'associative' => [
             'fetchAssociative',
-            static function (Connection $connection, string $query, array $params, array $types) {
+            static function (Connection $connection, string $query, array $params, array $types): array|false {
                 return $connection->fetchAssociative($query, $params, $types);
             },
             ['foo' => 'bar'],
@@ -580,7 +581,7 @@ class ConnectionTest extends TestCase
             ->willReturn($driverConnection);
         $driver->expects(self::once())
             ->method('getDatabasePlatform')
-            ->willReturnCallback(static function (ServerVersionProvider $versionProvider) use ($platform) {
+            ->willReturnCallback(static function (ServerVersionProvider $versionProvider) use ($platform): Stub {
                 self::assertSame('6.6.6', $versionProvider->getServerVersion());
 
                 return $platform;

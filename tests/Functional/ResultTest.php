@@ -44,12 +44,12 @@ class ResultTest extends FunctionalTestCase
     public static function methodProvider(): iterable
     {
         yield 'fetchNumeric' => [
-            static fn (Result $result) => $result->fetchNumeric(),
+            static fn (Result $result): array|false => $result->fetchNumeric(),
             false,
         ];
 
         yield 'fetchAssociative' => [
-            static fn (Result $result) => $result->fetchAssociative(),
+            static fn (Result $result): array|false => $result->fetchAssociative(),
             false,
         ];
 
