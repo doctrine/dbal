@@ -24,7 +24,7 @@ final class DriverTest extends AbstractDriverTestCase
         self::markTestSkipped('This test requires the pdo_sqlite driver.');
     }
 
-    protected static function getDatabaseNameForConnectionWithoutDatabaseNameParameter(): ?string
+    protected static function getDatabaseNameForConnectionWithoutDatabaseNameParameter(): string
     {
         return 'main';
     }
