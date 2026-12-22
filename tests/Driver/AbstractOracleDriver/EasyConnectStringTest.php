@@ -9,7 +9,7 @@ use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class EasyConnectStringTest extends TestCase
+final class EasyConnectStringTest extends TestCase
 {
     use VerifyDeprecations;
 

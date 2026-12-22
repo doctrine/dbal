@@ -15,7 +15,7 @@ use function file_get_contents;
 use function serialize;
 use function unserialize;
 
-class ArrayResultTest extends TestCase
+final class ArrayResultTest extends TestCase
 {
     private ArrayResult $result;
 

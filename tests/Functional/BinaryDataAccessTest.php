@@ -22,7 +22,7 @@ use function stream_get_contents;
 
 use const CASE_LOWER;
 
-class BinaryDataAccessTest extends FunctionalTestCase
+final class BinaryDataAccessTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

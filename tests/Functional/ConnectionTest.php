@@ -26,7 +26,7 @@ use Throwable;
 use function file_exists;
 use function unlink;
 
-class ConnectionTest extends FunctionalTestCase
+final class ConnectionTest extends FunctionalTestCase
 {
     private const TABLE = 'connection_test';
 

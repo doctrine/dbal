@@ -19,7 +19,7 @@ use function sprintf;
 use function str_contains;
 
 #[RequiresPhpExtension('oci8')]
-class ResultTest extends FunctionalTestCase
+final class ResultTest extends FunctionalTestCase
 {
     /**
      * Database connection parameters for functional test case

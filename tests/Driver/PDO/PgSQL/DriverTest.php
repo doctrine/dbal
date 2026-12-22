@@ -16,7 +16,7 @@ use function array_merge;
 
 use const PHP_VERSION_ID;
 
-class DriverTest extends AbstractDriverTestCase
+final class DriverTest extends AbstractDriverTestCase
 {
     private const DISABLE_PREPARES_ATTRIBUTE = PHP_VERSION_ID >= 80400
         ? Pgsql::ATTR_DISABLE_PREPARES

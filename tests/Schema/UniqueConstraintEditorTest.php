@@ -9,7 +9,7 @@ use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\UniqueConstraint;
 use PHPUnit\Framework\TestCase;
 
-class UniqueConstraintEditorTest extends TestCase
+final class UniqueConstraintEditorTest extends TestCase
 {
     public function testEmptyColumnNames(): void
     {

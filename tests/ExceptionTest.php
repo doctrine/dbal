@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 use function sprintf;
 
-class ExceptionTest extends TestCase
+final class ExceptionTest extends TestCase
 {
     public function testDriverRequiredWithUrl(): void
     {

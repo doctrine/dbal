@@ -10,7 +10,7 @@ use Doctrine\DBAL\Schema\Name\UnquotedIdentifierFolding;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class OptionallyQualifiedNameTest extends TestCase
+final class OptionallyQualifiedNameTest extends TestCase
 {
     public function testQualifiedQuoted(): void
     {

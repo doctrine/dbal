@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 use function sprintf;
 
-class DefaultValueTest extends FunctionalTestCase
+final class DefaultValueTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

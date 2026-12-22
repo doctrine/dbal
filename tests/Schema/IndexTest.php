@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
-class IndexTest extends TestCase
+final class IndexTest extends TestCase
 {
     use VerifyDeprecations;
 

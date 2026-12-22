@@ -7,7 +7,7 @@ namespace Doctrine\DBAL\Tests\Functional\SQL;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Tests\TestUtil;
 
-class ParserTest extends FunctionalTestCase
+final class ParserTest extends FunctionalTestCase
 {
     public function testMySQLEscaping(): void
     {

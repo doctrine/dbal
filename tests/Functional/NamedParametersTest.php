@@ -20,7 +20,7 @@ use function array_change_key_case;
 use const CASE_LOWER;
 
 /** @phpstan-import-type WrapperParameterType from Connection */
-class NamedParametersTest extends FunctionalTestCase
+final class NamedParametersTest extends FunctionalTestCase
 {
     /**
      * @phpstan-return iterable<int, array{

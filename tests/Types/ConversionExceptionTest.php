@@ -16,7 +16,7 @@ use function get_debug_type;
 use function sprintf;
 use function tmpfile;
 
-class ConversionExceptionTest extends TestCase
+final class ConversionExceptionTest extends TestCase
 {
     public function testConversionFailedPreviousException(): void
     {

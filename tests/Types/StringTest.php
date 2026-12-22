@@ -9,7 +9,7 @@ use Doctrine\DBAL\Types\StringType;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
-class StringTest extends TestCase
+final class StringTest extends TestCase
 {
     private AbstractPlatform&Stub $platform;
     private StringType $type;

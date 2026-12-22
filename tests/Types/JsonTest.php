@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 use function base64_encode;
 use function fopen;
 
-class JsonTest extends TestCase
+final class JsonTest extends TestCase
 {
     protected AbstractPlatform&Stub $platform;
     protected JsonType $type;

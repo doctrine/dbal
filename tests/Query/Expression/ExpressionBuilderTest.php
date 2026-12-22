@@ -10,7 +10,7 @@ use Doctrine\DBAL\Query\Expression\ExpressionBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ExpressionBuilderTest extends TestCase
+final class ExpressionBuilderTest extends TestCase
 {
     protected ExpressionBuilder $expr;
 

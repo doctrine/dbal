@@ -9,7 +9,7 @@ use Doctrine\DBAL\Platforms\MySQL\CollationMetadataProvider\CachingCollationMeta
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class CachingCollationMetadataProviderTest extends TestCase
+final class CachingCollationMetadataProviderTest extends TestCase
 {
     /**
      * @param non-empty-string  $collation

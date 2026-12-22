@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
-class TypeTest extends TestCase
+final class TypeTest extends TestCase
 {
     #[DataProvider('defaultTypesProvider')]
     public function testDefaultTypesAreRegistered(string $name): void

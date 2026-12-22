@@ -10,7 +10,7 @@ use Doctrine\DBAL\Schema\Name;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class AbstractOptionallyNamedObjectTest extends TestCase
+final class AbstractOptionallyNamedObjectTest extends TestCase
 {
     #[DataProvider('emptyNameProvider')]
     public function testEmptyName(?string $name): void

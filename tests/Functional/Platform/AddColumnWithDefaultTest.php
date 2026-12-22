@@ -11,7 +11,7 @@ use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Types\Types;
 use PHPUnit\Framework\Attributes\TestWith;
 
-class AddColumnWithDefaultTest extends FunctionalTestCase
+final class AddColumnWithDefaultTest extends FunctionalTestCase
 {
     public function testAddColumnWithDefault(): void
     {

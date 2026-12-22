@@ -18,7 +18,7 @@ use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ForeignKeyConstraintTest extends TestCase
+final class ForeignKeyConstraintTest extends TestCase
 {
     use VerifyDeprecations;
 

@@ -9,7 +9,7 @@ use Doctrine\DBAL\Types\SmallFloatType;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
-class SmallFloatTest extends TestCase
+final class SmallFloatTest extends TestCase
 {
     private AbstractPlatform&Stub $platform;
     private SmallFloatType $type;

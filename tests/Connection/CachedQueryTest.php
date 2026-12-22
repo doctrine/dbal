@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 
-class CachedQueryTest extends TestCase
+final class CachedQueryTest extends TestCase
 {
     #[DataProvider('providePsrCacheImplementations')]
     public function testCachedQuery(callable $psrCacheProvider): void

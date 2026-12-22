@@ -11,7 +11,7 @@ use Doctrine\DBAL\ParameterType;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\Test\TestLogger;
 
-class MiddlewareTest extends TestCase
+final class MiddlewareTest extends TestCase
 {
     private Driver $driver;
     private TestLogger $logger;

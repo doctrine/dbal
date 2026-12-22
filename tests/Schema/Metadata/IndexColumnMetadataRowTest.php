@@ -9,7 +9,7 @@ use Doctrine\DBAL\Schema\Metadata\IndexColumnMetadataRow;
 use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\TestCase;
 
-class IndexColumnMetadataRowTest extends TestCase
+final class IndexColumnMetadataRowTest extends TestCase
 {
     use VerifyDeprecations;
 

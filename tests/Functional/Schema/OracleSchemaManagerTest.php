@@ -22,7 +22,7 @@ use Doctrine\DBAL\Types\Types;
 
 use function array_map;
 
-class OracleSchemaManagerTest extends SchemaManagerFunctionalTestCase
+final class OracleSchemaManagerTest extends SchemaManagerFunctionalTestCase
 {
     protected function supportsPlatform(AbstractPlatform $platform): bool
     {

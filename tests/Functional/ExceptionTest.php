@@ -38,7 +38,7 @@ use const E_WARNING;
 use const PHP_OS_FAMILY;
 
 /** @phpstan-import-type Params from DriverManager */
-class ExceptionTest extends FunctionalTestCase
+final class ExceptionTest extends FunctionalTestCase
 {
     public function testPrimaryConstraintViolationException(): void
     {

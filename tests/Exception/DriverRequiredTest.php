@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 use function sprintf;
 
-class DriverRequiredTest extends TestCase
+final class DriverRequiredTest extends TestCase
 {
     public function testDriverRequiredWithUrl(): void
     {

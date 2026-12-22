@@ -18,7 +18,7 @@ use function fopen;
 use function implode;
 use function range;
 
-class BinaryTest extends TestCase
+final class BinaryTest extends TestCase
 {
     protected AbstractPlatform&Stub $platform;
     protected BinaryType $type;

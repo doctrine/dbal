@@ -15,7 +15,7 @@ use function assert;
 use function pg_send_query;
 use function sprintf;
 
-class ErrorHandlingTest extends FunctionalTestCase
+final class ErrorHandlingTest extends FunctionalTestCase
 {
     public function testQueryFailsOnBrokenConnection(): void
     {

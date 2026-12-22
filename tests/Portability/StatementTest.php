@@ -11,7 +11,7 @@ use Doctrine\DBAL\Portability\Statement;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-class StatementTest extends TestCase
+final class StatementTest extends TestCase
 {
     protected Statement $stmt;
     protected DriverStatement&MockObject $wrappedStmt;

@@ -9,7 +9,7 @@ use Doctrine\DBAL\Types\DecimalType;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
-class DecimalTest extends TestCase
+final class DecimalTest extends TestCase
 {
     private AbstractPlatform&Stub $platform;
     private DecimalType $type;

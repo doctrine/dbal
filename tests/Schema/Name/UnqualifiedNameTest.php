@@ -8,7 +8,7 @@ use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\Name\UnquotedIdentifierFolding;
 use PHPUnit\Framework\TestCase;
 
-class UnqualifiedNameTest extends TestCase
+final class UnqualifiedNameTest extends TestCase
 {
     public function testQuoted(): void
     {

@@ -14,7 +14,7 @@ use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Types\Types;
 
-class ForeignKeyExceptionTest extends FunctionalTestCase
+final class ForeignKeyExceptionTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

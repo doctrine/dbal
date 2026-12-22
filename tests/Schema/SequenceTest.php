@@ -14,7 +14,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\TestCase;
 
-class SequenceTest extends TestCase
+final class SequenceTest extends TestCase
 {
     use VerifyDeprecations;
 

@@ -12,7 +12,7 @@ use function json_last_error_msg;
 
 use const NAN;
 
-class SerializationFailedTest extends TestCase
+final class SerializationFailedTest extends TestCase
 {
     public function testNew(): void
     {

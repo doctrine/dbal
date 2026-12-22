@@ -9,7 +9,7 @@ use Doctrine\DBAL\Types\FloatType;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
-class FloatTest extends TestCase
+final class FloatTest extends TestCase
 {
     private AbstractPlatform&Stub $platform;
     private FloatType $type;

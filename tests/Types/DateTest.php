@@ -12,7 +12,7 @@ use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use function date_default_timezone_set;
 
 /** @extends BaseDateTypeTestCase<DateType> */
-class DateTest extends BaseDateTypeTestCase
+final class DateTest extends BaseDateTypeTestCase
 {
     use VerifyDeprecations;
 

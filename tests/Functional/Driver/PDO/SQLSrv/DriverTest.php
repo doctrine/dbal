@@ -16,7 +16,7 @@ use function array_merge;
 use function array_replace;
 
 #[RequiresPhpExtension('pdo_sqlsrv')]
-class DriverTest extends AbstractDriverTestCase
+final class DriverTest extends AbstractDriverTestCase
 {
     protected function setUp(): void
     {

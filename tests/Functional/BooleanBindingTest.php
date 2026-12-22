@@ -12,7 +12,7 @@ use Doctrine\DBAL\Tests\TestUtil;
 use Doctrine\DBAL\Types\Types;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-class BooleanBindingTest extends FunctionalTestCase
+final class BooleanBindingTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

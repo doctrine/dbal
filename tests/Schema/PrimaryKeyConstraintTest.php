@@ -8,7 +8,7 @@ use Doctrine\DBAL\Schema\Exception\InvalidPrimaryKeyConstraintDefinition;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use PHPUnit\Framework\TestCase;
 
-class PrimaryKeyConstraintTest extends TestCase
+final class PrimaryKeyConstraintTest extends TestCase
 {
     public function testEmptyReferencingColumnNames(): void
     {

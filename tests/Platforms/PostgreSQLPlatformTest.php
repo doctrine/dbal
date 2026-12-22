@@ -28,7 +28,7 @@ use function sprintf;
  * @extends AbstractPlatformTestCase<PostgreSQLPlatform>
  * @phpstan-import-type PlatformOptions from Column
  */
-class PostgreSQLPlatformTest extends AbstractPlatformTestCase
+final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
 {
     public function createPlatform(): AbstractPlatform
     {

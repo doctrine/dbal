@@ -11,7 +11,7 @@ use Doctrine\DBAL\Tests\TestUtil;
 
 use function iterator_to_array;
 
-class FetchTest extends FunctionalTestCase
+final class FetchTest extends FunctionalTestCase
 {
     private string $query;
 

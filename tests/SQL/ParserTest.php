@@ -15,7 +15,7 @@ use function implode;
 use function sprintf;
 use function str_repeat;
 
-class ParserTest extends TestCase implements Visitor
+final class ParserTest extends TestCase implements Visitor
 {
     /** @var list<string> */
     private array $result = [];

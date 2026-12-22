@@ -15,7 +15,7 @@ use Doctrine\DBAL\Types\Types;
 
 use function array_shift;
 
-class SQLServerSchemaManagerTest extends SchemaManagerFunctionalTestCase
+final class SQLServerSchemaManagerTest extends SchemaManagerFunctionalTestCase
 {
     protected function supportsPlatform(AbstractPlatform $platform): bool
     {

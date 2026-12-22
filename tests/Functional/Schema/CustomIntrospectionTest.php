@@ -23,7 +23,7 @@ use function sprintf;
  *
  * See bug #6185
  */
-class CustomIntrospectionTest extends FunctionalTestCase
+final class CustomIntrospectionTest extends FunctionalTestCase
 {
     public static function setUpBeforeClass(): void
     {

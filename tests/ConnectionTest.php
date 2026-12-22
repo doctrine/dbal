@@ -33,7 +33,7 @@ use RuntimeException;
  * @phpstan-import-type WrapperParameterTypeArray from Connection
  */
 #[RequiresPhpExtension('pdo_mysql')]
-class ConnectionTest extends TestCase
+final class ConnectionTest extends TestCase
 {
     private Connection $connection;
 

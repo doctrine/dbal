@@ -9,7 +9,7 @@ use Doctrine\DBAL\Types\GuidType;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
-class GuidTypeTest extends TestCase
+final class GuidTypeTest extends TestCase
 {
     private AbstractPlatform&Stub $platform;
     private GuidType $type;

@@ -27,7 +27,7 @@ use function count;
 use function implode;
 
 /** @extends AbstractPlatformTestCase<SQLitePlatform> */
-class SQLitePlatformTest extends AbstractPlatformTestCase
+final class SQLitePlatformTest extends AbstractPlatformTestCase
 {
     use VerifyDeprecations;
 

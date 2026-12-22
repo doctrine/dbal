@@ -8,7 +8,7 @@ use Doctrine\DBAL\Query\Expression\CompositeExpression;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class CompositeExpressionTest extends TestCase
+final class CompositeExpressionTest extends TestCase
 {
     public function testCount(): void
     {

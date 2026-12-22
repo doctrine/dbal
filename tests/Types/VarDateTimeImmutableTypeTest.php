@@ -14,7 +14,7 @@ use Doctrine\DBAL\Types\VarDateTimeImmutableType;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
-class VarDateTimeImmutableTypeTest extends TestCase
+final class VarDateTimeImmutableTypeTest extends TestCase
 {
     private AbstractPlatform&Stub $platform;
     private VarDateTimeImmutableType $type;

@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use ReflectionProperty;
 
 #[RequiresPhpExtension('mysqli')]
-class StatementTest extends FunctionalTestCase
+final class StatementTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

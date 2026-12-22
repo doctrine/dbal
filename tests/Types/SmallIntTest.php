@@ -9,7 +9,7 @@ use Doctrine\DBAL\Types\SmallIntType;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
-class SmallIntTest extends TestCase
+final class SmallIntTest extends TestCase
 {
     private AbstractPlatform&Stub $platform;
     private SmallIntType $type;

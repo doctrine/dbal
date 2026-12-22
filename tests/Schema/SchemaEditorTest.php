@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 use function array_map;
 use function array_shift;
 
-class SchemaEditorTest extends TestCase
+final class SchemaEditorTest extends TestCase
 {
     public function testEditorCreatesEmptySchema(): void
     {

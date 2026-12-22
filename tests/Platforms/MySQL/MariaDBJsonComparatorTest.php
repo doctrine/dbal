@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 
 use function sprintf;
 
-class MariaDBJsonComparatorTest extends TestCase
+final class MariaDBJsonComparatorTest extends TestCase
 {
     protected Comparator $comparator;
 

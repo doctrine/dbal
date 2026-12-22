@@ -11,7 +11,7 @@ use Doctrine\DBAL\Tests\TestUtil;
 
 use function in_array;
 
-class DriverTest extends AbstractDriverTestCase
+final class DriverTest extends AbstractDriverTestCase
 {
     protected function setUp(): void
     {

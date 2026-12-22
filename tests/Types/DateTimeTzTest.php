@@ -10,7 +10,7 @@ use Doctrine\DBAL\Types\DateTimeTzType;
 use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 
 /** @extends BaseDateTypeTestCase<DateTimeTzType> */
-class DateTimeTzTest extends BaseDateTypeTestCase
+final class DateTimeTzTest extends BaseDateTypeTestCase
 {
     use VerifyDeprecations;
 

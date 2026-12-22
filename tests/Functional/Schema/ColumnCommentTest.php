@@ -11,7 +11,7 @@ use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Types\Types;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-class ColumnCommentTest extends FunctionalTestCase
+final class ColumnCommentTest extends FunctionalTestCase
 {
     private static bool $initialized = false;
 

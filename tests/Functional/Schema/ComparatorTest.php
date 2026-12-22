@@ -20,7 +20,7 @@ use Doctrine\DBAL\Types\Types;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 
-class ComparatorTest extends FunctionalTestCase
+final class ComparatorTest extends FunctionalTestCase
 {
     private AbstractSchemaManager $schemaManager;
 

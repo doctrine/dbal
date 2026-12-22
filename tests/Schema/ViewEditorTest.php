@@ -9,7 +9,7 @@ use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
 use Doctrine\DBAL\Schema\View;
 use PHPUnit\Framework\TestCase;
 
-class ViewEditorTest extends TestCase
+final class ViewEditorTest extends TestCase
 {
     public function testSetUnquotedName(): void
     {

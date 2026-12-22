@@ -13,7 +13,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\TestCase;
 
-class TableDiffTest extends TestCase
+final class TableDiffTest extends TestCase
 {
     use VerifyDeprecations;
 

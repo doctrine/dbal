@@ -10,7 +10,7 @@ use Doctrine\DBAL\Tests\TestUtil;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 #[RequiresPhpExtension('pgsql')]
-class DriverTest extends AbstractPostgreSQLDriverTestCase
+final class DriverTest extends AbstractPostgreSQLDriverTestCase
 {
     protected function setUp(): void
     {

@@ -21,7 +21,7 @@ use function strtoupper;
 use function uniqid;
 
 /** @extends AbstractPlatformTestCase<OraclePlatform> */
-class OraclePlatformTest extends AbstractPlatformTestCase
+final class OraclePlatformTest extends AbstractPlatformTestCase
 {
     public function createPlatform(): AbstractPlatform
     {

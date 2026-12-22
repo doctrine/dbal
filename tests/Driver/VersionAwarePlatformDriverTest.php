@@ -20,7 +20,7 @@ use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class VersionAwarePlatformDriverTest extends TestCase
+final class VersionAwarePlatformDriverTest extends TestCase
 {
     #[DataProvider('mySQLVersionProvider')]
     public function testMySQLi(string $version, string $expectedClass): void

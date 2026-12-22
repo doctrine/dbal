@@ -9,7 +9,7 @@ use Doctrine\DBAL\Types\BlobType;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
-class BlobTest extends TestCase
+final class BlobTest extends TestCase
 {
     protected AbstractPlatform&Stub $platform;
     protected BlobType $type;

@@ -8,7 +8,7 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Tests\TestUtil;
 
-class AsciiTest extends FunctionalTestCase
+final class AsciiTest extends FunctionalTestCase
 {
     public function testAsciiBinding(): void
     {

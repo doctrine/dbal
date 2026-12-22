@@ -16,7 +16,7 @@ use Doctrine\DBAL\Schema\UniqueConstraint;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Types\Types;
 
-class ColumnRenameTest extends FunctionalTestCase
+final class ColumnRenameTest extends FunctionalTestCase
 {
     private AbstractSchemaManager $schemaManager;
 

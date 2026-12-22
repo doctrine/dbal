@@ -8,7 +8,7 @@ use Doctrine\DBAL\Driver\PDO\Exception\InvalidConfiguration;
 use Doctrine\DBAL\Driver\PDO\OCI\Driver;
 use Doctrine\DBAL\Tests\Driver\AbstractOracleDriverTestCase;
 
-class DriverTest extends AbstractOracleDriverTestCase
+final class DriverTest extends AbstractOracleDriverTestCase
 {
     public function testUserIsFalse(): void
     {

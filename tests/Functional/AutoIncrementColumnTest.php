@@ -14,7 +14,7 @@ use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Types\Types;
 
-class AutoIncrementColumnTest extends FunctionalTestCase
+final class AutoIncrementColumnTest extends FunctionalTestCase
 {
     private bool $shouldDisableIdentityInsert = false;
 

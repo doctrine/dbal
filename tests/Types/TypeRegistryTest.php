@@ -29,7 +29,7 @@ use function count;
 use function iterator_to_array;
 use function sprintf;
 
-class TypeRegistryTest extends TestCase
+final class TypeRegistryTest extends TestCase
 {
     private const TEST_TYPE_NAME       = 'test';
     private const OTHER_TEST_TYPE_NAME = 'other';

@@ -17,7 +17,7 @@ use function is_resource;
 use function json_decode;
 use function stream_get_contents;
 
-class JsonbObjectTest extends FunctionalTestCase
+final class JsonbObjectTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

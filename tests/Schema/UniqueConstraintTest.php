@@ -14,7 +14,7 @@ use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class UniqueConstraintTest extends TestCase
+final class UniqueConstraintTest extends TestCase
 {
     use VerifyDeprecations;
 

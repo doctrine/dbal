@@ -9,7 +9,7 @@ use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Tests\TestUtil;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-class FetchBooleanTest extends FunctionalTestCase
+final class FetchBooleanTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

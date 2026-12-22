@@ -11,7 +11,7 @@ use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\TestCase;
 use TypeError;
 
-class UniqueConstraintColumnMetadataRowTest extends TestCase
+final class UniqueConstraintColumnMetadataRowTest extends TestCase
 {
     use VerifyDeprecations;
 

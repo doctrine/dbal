@@ -7,7 +7,7 @@ namespace Doctrine\DBAL\Tests\Functional;
 use Doctrine\DBAL\Schema\Sequence;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
 
-class SequenceTest extends FunctionalTestCase
+final class SequenceTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

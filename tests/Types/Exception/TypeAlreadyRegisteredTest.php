@@ -8,7 +8,7 @@ use Doctrine\DBAL\Types\Exception\TypeAlreadyRegistered;
 use Doctrine\DBAL\Types\Type;
 use PHPUnit\Framework\TestCase;
 
-class TypeAlreadyRegisteredTest extends TestCase
+final class TypeAlreadyRegisteredTest extends TestCase
 {
     public function testNew(): void
     {

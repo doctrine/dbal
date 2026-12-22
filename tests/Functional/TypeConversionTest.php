@@ -26,7 +26,7 @@ use function date_default_timezone_set;
 use function implode;
 use function str_repeat;
 
-class TypeConversionTest extends FunctionalTestCase
+final class TypeConversionTest extends FunctionalTestCase
 {
     private static int $typeCounter = 0;
 

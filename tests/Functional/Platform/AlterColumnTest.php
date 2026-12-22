@@ -14,7 +14,7 @@ use Doctrine\DBAL\Types\Types;
 
 use function array_map;
 
-class AlterColumnTest extends FunctionalTestCase
+final class AlterColumnTest extends FunctionalTestCase
 {
     public function testColumnPositionRetainedAfterAltering(): void
     {

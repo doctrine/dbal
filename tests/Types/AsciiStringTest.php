@@ -9,7 +9,7 @@ use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\AsciiStringType;
 use PHPUnit\Framework\TestCase;
 
-class AsciiStringTest extends TestCase
+final class AsciiStringTest extends TestCase
 {
     private AsciiStringType $type;
 
