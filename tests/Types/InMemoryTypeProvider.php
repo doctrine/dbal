@@ -14,10 +14,10 @@ use Traversable;
 use function array_key_exists;
 
 /** @implements IteratorAggregate<string, Type> */
-final class InMemoryTypeProvider implements TypeProvider, IteratorAggregate
+final readonly class InMemoryTypeProvider implements TypeProvider, IteratorAggregate
 {
     /** @param array<string, Type> $types */
-    public function __construct(private readonly array $types)
+    public function __construct(private array $types)
     {
     }
 
