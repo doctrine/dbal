@@ -153,7 +153,7 @@ class Column extends AbstractNamedObject
                 throw UnknownColumnOption::new($name);
             }
 
-            $this->$method($value);
+            $this->{$method}($value);
         }
 
         return $this;
