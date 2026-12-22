@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Doctrine\DBAL\Driver\AbstractOracleDriver;
 
 use Doctrine\Deprecations\Deprecation;
+use Stringable;
 
 use function implode;
 use function is_array;
@@ -15,7 +16,7 @@ use function sprintf;
  *
  * @link https://docs.oracle.com/database/121/NETAG/naming.htm
  */
-final class EasyConnectString
+final class EasyConnectString implements Stringable
 {
     private function __construct(private readonly string $string)
     {
