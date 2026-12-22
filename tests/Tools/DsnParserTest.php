@@ -10,7 +10,6 @@ use Doctrine\DBAL\Tools\DsnParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-use function get_class;
 use function ksort;
 
 /** @phpstan-import-type Params from DriverManager */
@@ -185,7 +184,7 @@ final class DsnParserTest extends TestCase
 
     public function testDriverClassScheme(): void
     {
-        $driverClass = get_class(self::createStub(Driver::class));
+        $driverClass = self::createStub(Driver::class)::class;
         $parser      = new DsnParser(['custom' => $driverClass]);
         $actual      = $parser->parse('custom://foo:bar@localhost/baz');
 
