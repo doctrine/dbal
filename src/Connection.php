@@ -1380,8 +1380,8 @@ class Connection implements ServerVersionProvider
     /**
      * @internal
      *
-     * @param list<mixed>|array<string,mixed> $params
-     * @phpstan-param WrapperParameterTypeArray $types
+     * @param array<mixed> $params
+     * @phpstan-param array<WrapperParameterType> $types
      */
     final public function convertExceptionDuringQuery(
         Driver\Exception $e,
