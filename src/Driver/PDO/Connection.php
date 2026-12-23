@@ -108,11 +108,21 @@ final class Connection implements ConnectionInterface
         }
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * If the commit fails, the transaction is rolled back.
+     */
     public function commit(): void
     {
         try {
             $this->connection->commit();
         } catch (PDOException $exception) {
+            try {
+                $this->connection->rollBack();
+            } catch (PDOException) {
+            }
+
             throw Exception::new($exception);
         }
     }

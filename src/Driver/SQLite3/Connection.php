@@ -75,9 +75,23 @@ final class Connection implements ConnectionInterface
         $this->exec('BEGIN');
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * If the commit fails, the transaction is rolled back.
+     */
     public function commit(): void
     {
-        $this->exec('COMMIT');
+        try {
+            $this->exec('COMMIT');
+        } catch (Exception $exception) {
+            try {
+                $this->exec('ROLLBACK');
+            } catch (Exception) {
+            }
+
+            throw $exception;
+        }
     }
 
     public function rollBack(): void
