@@ -412,6 +412,7 @@ final class TypeRegistryTest extends TestCase
         $registry = new TypeRegistry(new CountingContainer(['money' => $type]));
 
         $map = iterator_to_array($registry);
+        self::assertArrayHasKey('money', $map);
 
         self::assertSame($type, $map['money']);
         self::assertArrayHasKey(Types::STRING, $map);

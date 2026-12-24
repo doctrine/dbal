@@ -268,9 +268,9 @@ final class ForeignKeyConstraintTest extends TestCase
         self::assertEquals([UnqualifiedName::unquoted('user_id')], $foreignKey->getReferencingColumnNames());
         self::assertEquals(OptionallyQualifiedName::unquoted('users'), $foreignKey->getReferencedTableName());
         self::assertEquals([UnqualifiedName::unquoted('id')], $foreignKey->getReferencedColumnNames());
-        self::assertEquals(MatchType::SIMPLE, $foreignKey->getMatchType());
-        self::assertEquals(ReferentialAction::NO_ACTION, $foreignKey->getOnUpdateAction());
-        self::assertEquals(ReferentialAction::NO_ACTION, $foreignKey->getOnDeleteAction());
-        self::assertEquals(Deferrability::NOT_DEFERRABLE, $foreignKey->getDeferrability());
+        self::assertSame(MatchType::SIMPLE, $foreignKey->getMatchType());
+        self::assertSame(ReferentialAction::NO_ACTION, $foreignKey->getOnUpdateAction());
+        self::assertSame(ReferentialAction::NO_ACTION, $foreignKey->getOnDeleteAction());
+        self::assertSame(Deferrability::NOT_DEFERRABLE, $foreignKey->getDeferrability());
     }
 }

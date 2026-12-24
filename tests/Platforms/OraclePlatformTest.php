@@ -48,12 +48,12 @@ final class OraclePlatformTest extends AbstractPlatformTestCase
     {
         $this->expectException(Exception::class);
 
-        self::assertEquals('RLIKE', $this->platform->getRegexpExpression());
+        self::assertSame('RLIKE', $this->platform->getRegexpExpression());
     }
 
     public function testGeneratesSqlSnippets(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'column1 || column2 || column3',
             $this->platform->getConcatExpression('column1', 'column2', 'column3'),
         );
@@ -61,19 +61,19 @@ final class OraclePlatformTest extends AbstractPlatformTestCase
 
     public function testGeneratesTransactionsCommands(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::READ_UNCOMMITTED),
         );
-        self::assertEquals(
+        self::assertSame(
             'SET TRANSACTION ISOLATION LEVEL READ COMMITTED',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::READ_COMMITTED),
         );
-        self::assertEquals(
+        self::assertSame(
             'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::REPEATABLE_READ),
         );
-        self::assertEquals(
+        self::assertSame(
             'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::SERIALIZABLE),
         );
@@ -81,30 +81,30 @@ final class OraclePlatformTest extends AbstractPlatformTestCase
 
     public function testCreateDatabaseSQL(): void
     {
-        self::assertEquals('CREATE USER foobar', $this->platform->getCreateDatabaseSQL('foobar'));
+        self::assertSame('CREATE USER foobar', $this->platform->getCreateDatabaseSQL('foobar'));
     }
 
     public function testDropDatabaseSQL(): void
     {
-        self::assertEquals('DROP USER foobar CASCADE', $this->platform->getDropDatabaseSQL('foobar'));
+        self::assertSame('DROP USER foobar CASCADE', $this->platform->getDropDatabaseSQL('foobar'));
     }
 
     public function testDropTable(): void
     {
-        self::assertEquals('DROP TABLE foobar', $this->platform->getDropTableSQL('foobar'));
+        self::assertSame('DROP TABLE foobar', $this->platform->getDropTableSQL('foobar'));
     }
 
     public function testGeneratesTypeDeclarationForIntegers(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'NUMBER(10)',
             $this->platform->getIntegerTypeDeclarationSQL([]),
         );
-        self::assertEquals(
+        self::assertSame(
             'NUMBER(10)',
             $this->platform->getIntegerTypeDeclarationSQL(['autoincrement' => true]),
         );
-        self::assertEquals(
+        self::assertSame(
             'NUMBER(10)',
             $this->platform->getIntegerTypeDeclarationSQL(
                 ['autoincrement' => true, 'primary' => true],
@@ -568,8 +568,8 @@ SQL
             ->create();
 
         self::assertTrue($table->isQuoted());
-        self::assertEquals('test', $table->getObjectName()->getUnqualifiedName()->getValue());
-        self::assertEquals('"test"', $table->getQuotedName($this->platform));
+        self::assertSame('test', $table->getObjectName()->getUnqualifiedName()->getValue());
+        self::assertSame('"test"', $table->getQuotedName($this->platform));
 
         $sql = $this->platform->getCreateTableSQL($table);
         self::assertEquals('CREATE TABLE "test" ("id" NUMBER(10) NOT NULL)', $sql[0]);

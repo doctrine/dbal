@@ -72,7 +72,7 @@ class MySQLPlatformTest extends AbstractMySQLPlatformTestCase
 
     public function testHasCorrectDefaultTransactionIsolationLevel(): void
     {
-        self::assertEquals(
+        self::assertSame(
             TransactionIsolationLevel::REPEATABLE_READ,
             $this->platform->getDefaultTransactionIsolationLevel(),
         );

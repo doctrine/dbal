@@ -62,7 +62,7 @@ final class QueryBuilderTest extends TestCase
 
         $qb->select('some_function()');
 
-        self::assertEquals('SELECT some_function()', (string) $qb);
+        self::assertSame('SELECT some_function()', (string) $qb);
     }
 
     public function testSimpleSelect(): void
@@ -72,7 +72,7 @@ final class QueryBuilderTest extends TestCase
         $qb->select('u.id')
            ->from('users', 'u');
 
-        self::assertEquals('SELECT u.id FROM users u', (string) $qb);
+        self::assertSame('SELECT u.id FROM users u', (string) $qb);
     }
 
     public function testSimpleSelectWithDistinct(): void
@@ -83,7 +83,7 @@ final class QueryBuilderTest extends TestCase
            ->distinct()
            ->from('users', 'u');
 
-        self::assertEquals('SELECT DISTINCT u.id FROM users u', (string) $qb);
+        self::assertSame('SELECT DISTINCT u.id FROM users u', (string) $qb);
     }
 
     public function testSelectWithSimpleWhere(): void
@@ -95,7 +95,7 @@ final class QueryBuilderTest extends TestCase
            ->from('users', 'u')
            ->where($expr->and($expr->eq('u.nickname', '?')));
 
-        self::assertEquals('SELECT u.id FROM users u WHERE u.nickname = ?', (string) $qb);
+        self::assertSame('SELECT u.id FROM users u WHERE u.nickname = ?', (string) $qb);
     }
 
     public function testSelectWithLeftJoin(): void
@@ -107,7 +107,7 @@ final class QueryBuilderTest extends TestCase
            ->from('users', 'u')
            ->leftJoin('u', 'phones', 'p', $expr->eq('p.user_id', 'u.id'));
 
-        self::assertEquals('SELECT u.*, p.* FROM users u LEFT JOIN phones p ON p.user_id = u.id', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u LEFT JOIN phones p ON p.user_id = u.id', (string) $qb);
     }
 
     public function testSelectWithJoin(): void
@@ -119,7 +119,7 @@ final class QueryBuilderTest extends TestCase
            ->from('users', 'u')
            ->join('u', 'phones', 'p', $expr->eq('p.user_id', 'u.id'));
 
-        self::assertEquals('SELECT u.*, p.* FROM users u INNER JOIN phones p ON p.user_id = u.id', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u INNER JOIN phones p ON p.user_id = u.id', (string) $qb);
     }
 
     public function testSelectWithJoinNoCondition(): void
@@ -130,7 +130,7 @@ final class QueryBuilderTest extends TestCase
             ->from('users', 'u')
             ->join('u', 'phones', 'p');
 
-        self::assertEquals('SELECT u.*, p.* FROM users u INNER JOIN phones p', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u INNER JOIN phones p', (string) $qb);
     }
 
     public function testSelectWithInnerJoin(): void
@@ -142,7 +142,7 @@ final class QueryBuilderTest extends TestCase
            ->from('users', 'u')
            ->innerJoin('u', 'phones', 'p', $expr->eq('p.user_id', 'u.id'));
 
-        self::assertEquals('SELECT u.*, p.* FROM users u INNER JOIN phones p ON p.user_id = u.id', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u INNER JOIN phones p ON p.user_id = u.id', (string) $qb);
     }
 
     public function testSelectWithRightJoin(): void
@@ -154,7 +154,7 @@ final class QueryBuilderTest extends TestCase
            ->from('users', 'u')
            ->rightJoin('u', 'phones', 'p', $expr->eq('p.user_id', 'u.id'));
 
-        self::assertEquals('SELECT u.*, p.* FROM users u RIGHT JOIN phones p ON p.user_id = u.id', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u RIGHT JOIN phones p ON p.user_id = u.id', (string) $qb);
     }
 
     public function testSelectWithFullJoin(): void
@@ -166,7 +166,7 @@ final class QueryBuilderTest extends TestCase
             ->from('users', 'u')
             ->fullJoin('u', 'phones', 'p', $expr->eq('p.user_id', 'u.id'));
 
-        self::assertEquals('SELECT u.*, p.* FROM users u FULL JOIN phones p ON p.user_id = u.id', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u FULL JOIN phones p ON p.user_id = u.id', (string) $qb);
     }
 
     public function testSelectWithAndWhereConditions(): void
@@ -178,7 +178,7 @@ final class QueryBuilderTest extends TestCase
            ->where('u.username = ?')
            ->andWhere('u.name = ?');
 
-        self::assertEquals('SELECT u.*, p.* FROM users u WHERE (u.username = ?) AND (u.name = ?)', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u WHERE (u.username = ?) AND (u.name = ?)', (string) $qb);
     }
 
     public function testSelectWithOrWhereConditions(): void
@@ -190,7 +190,7 @@ final class QueryBuilderTest extends TestCase
            ->where('u.username = ?')
            ->orWhere('u.name = ?');
 
-        self::assertEquals('SELECT u.*, p.* FROM users u WHERE (u.username = ?) OR (u.name = ?)', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u WHERE (u.username = ?) OR (u.name = ?)', (string) $qb);
     }
 
     public function testSelectWithOrOrWhereConditions(): void
@@ -202,7 +202,7 @@ final class QueryBuilderTest extends TestCase
            ->orWhere('u.username = ?')
            ->orWhere('u.name = ?');
 
-        self::assertEquals('SELECT u.*, p.* FROM users u WHERE (u.username = ?) OR (u.name = ?)', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u WHERE (u.username = ?) OR (u.name = ?)', (string) $qb);
     }
 
     public function testSelectWithAndOrWhereConditions(): void
@@ -216,7 +216,7 @@ final class QueryBuilderTest extends TestCase
            ->orWhere('u.name = ?')
            ->andWhere('u.name = ?');
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT u.*, p.* FROM users u'
                 . ' WHERE (((u.username = ?) AND (u.username = ?)) OR (u.name = ?)) AND (u.name = ?)',
             (string) $qb,
@@ -231,7 +231,7 @@ final class QueryBuilderTest extends TestCase
            ->from('users', 'u')
            ->groupBy('u.id');
 
-        self::assertEquals('SELECT u.*, p.* FROM users u GROUP BY u.id', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u GROUP BY u.id', (string) $qb);
     }
 
     public function testSelectAddGroupBy(): void
@@ -243,7 +243,7 @@ final class QueryBuilderTest extends TestCase
            ->groupBy('u.id')
            ->addGroupBy('u.foo');
 
-        self::assertEquals('SELECT u.*, p.* FROM users u GROUP BY u.id, u.foo', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u GROUP BY u.id, u.foo', (string) $qb);
     }
 
     public function testSelectAddGroupBys(): void
@@ -255,7 +255,7 @@ final class QueryBuilderTest extends TestCase
            ->groupBy('u.id')
            ->addGroupBy('u.foo', 'u.bar');
 
-        self::assertEquals('SELECT u.*, p.* FROM users u GROUP BY u.id, u.foo, u.bar', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u GROUP BY u.id, u.foo, u.bar', (string) $qb);
     }
 
     public function testSelectHaving(): void
@@ -267,7 +267,7 @@ final class QueryBuilderTest extends TestCase
            ->groupBy('u.id')
            ->having('u.name = ?');
 
-        self::assertEquals('SELECT u.*, p.* FROM users u GROUP BY u.id HAVING u.name = ?', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u GROUP BY u.id HAVING u.name = ?', (string) $qb);
     }
 
     public function testSelectAndHaving(): void
@@ -279,7 +279,7 @@ final class QueryBuilderTest extends TestCase
            ->groupBy('u.id')
            ->andHaving('u.name = ?');
 
-        self::assertEquals('SELECT u.*, p.* FROM users u GROUP BY u.id HAVING u.name = ?', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u GROUP BY u.id HAVING u.name = ?', (string) $qb);
     }
 
     public function testSelectHavingAndHaving(): void
@@ -292,7 +292,7 @@ final class QueryBuilderTest extends TestCase
            ->having('u.name = ?')
            ->andHaving('u.username = ?');
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT u.*, p.* FROM users u GROUP BY u.id HAVING (u.name = ?) AND (u.username = ?)',
             (string) $qb,
         );
@@ -308,7 +308,7 @@ final class QueryBuilderTest extends TestCase
            ->having('u.name = ?')
            ->orHaving('u.username = ?');
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT u.*, p.* FROM users u GROUP BY u.id HAVING (u.name = ?) OR (u.username = ?)',
             (string) $qb,
         );
@@ -324,7 +324,7 @@ final class QueryBuilderTest extends TestCase
            ->orHaving('u.name = ?')
            ->orHaving('u.username = ?');
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT u.*, p.* FROM users u GROUP BY u.id HAVING (u.name = ?) OR (u.username = ?)',
             (string) $qb,
         );
@@ -341,7 +341,7 @@ final class QueryBuilderTest extends TestCase
            ->orHaving('u.username = ?')
            ->andHaving('u.username = ?');
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT u.*, p.* FROM users u GROUP BY u.id HAVING ((u.name = ?) OR (u.username = ?)) AND (u.username = ?)',
             (string) $qb,
         );
@@ -355,7 +355,7 @@ final class QueryBuilderTest extends TestCase
            ->from('users', 'u')
            ->orderBy('u.name');
 
-        self::assertEquals('SELECT u.*, p.* FROM users u ORDER BY u.name', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u ORDER BY u.name', (string) $qb);
     }
 
     public function testSelectAddOrderBy(): void
@@ -367,7 +367,7 @@ final class QueryBuilderTest extends TestCase
            ->orderBy('u.name')
            ->addOrderBy('u.username', 'DESC');
 
-        self::assertEquals('SELECT u.*, p.* FROM users u ORDER BY u.name, u.username DESC', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u ORDER BY u.name, u.username DESC', (string) $qb);
     }
 
     public function testSelectAddAddOrderBy(): void
@@ -379,7 +379,7 @@ final class QueryBuilderTest extends TestCase
            ->addOrderBy('u.name')
            ->addOrderBy('u.username', 'DESC');
 
-        self::assertEquals('SELECT u.*, p.* FROM users u ORDER BY u.name, u.username DESC', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u ORDER BY u.name, u.username DESC', (string) $qb);
     }
 
     public function testEmptySelect(): void
@@ -401,7 +401,7 @@ final class QueryBuilderTest extends TestCase
            ->addSelect('p.*')
            ->from('users', 'u');
 
-        self::assertEquals('SELECT u.*, p.* FROM users u', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u', (string) $qb);
     }
 
     public function testSelectMultipleFrom(): void
@@ -413,7 +413,7 @@ final class QueryBuilderTest extends TestCase
            ->from('users', 'u')
            ->from('phonenumbers', 'p');
 
-        self::assertEquals('SELECT u.*, p.* FROM users u, phonenumbers p', (string) $qb);
+        self::assertSame('SELECT u.*, p.* FROM users u, phonenumbers p', (string) $qb);
     }
 
     public function testUpdate(): void
@@ -423,7 +423,7 @@ final class QueryBuilderTest extends TestCase
            ->set('foo', '?')
            ->set('bar', '?');
 
-        self::assertEquals('UPDATE users SET foo = ?, bar = ?', (string) $qb);
+        self::assertSame('UPDATE users SET foo = ?, bar = ?', (string) $qb);
     }
 
     public function testUpdateWhere(): void
@@ -433,7 +433,7 @@ final class QueryBuilderTest extends TestCase
            ->set('foo', '?')
            ->where('foo = ?');
 
-        self::assertEquals('UPDATE users SET foo = ? WHERE foo = ?', (string) $qb);
+        self::assertSame('UPDATE users SET foo = ? WHERE foo = ?', (string) $qb);
     }
 
     public function testDelete(): void
@@ -441,7 +441,7 @@ final class QueryBuilderTest extends TestCase
         $qb = new QueryBuilder($this->conn);
         $qb->delete('users');
 
-        self::assertEquals('DELETE FROM users', (string) $qb);
+        self::assertSame('DELETE FROM users', (string) $qb);
     }
 
     public function testDeleteWhere(): void
@@ -450,7 +450,7 @@ final class QueryBuilderTest extends TestCase
         $qb->delete('users')
            ->where('u.foo = ?');
 
-        self::assertEquals('DELETE FROM users WHERE u.foo = ?', (string) $qb);
+        self::assertSame('DELETE FROM users WHERE u.foo = ?', (string) $qb);
     }
 
     public function testInsertValues(): void
@@ -464,7 +464,7 @@ final class QueryBuilderTest extends TestCase
                 ],
             );
 
-        self::assertEquals('INSERT INTO users (foo, bar) VALUES(?, ?)', (string) $qb);
+        self::assertSame('INSERT INTO users (foo, bar) VALUES(?, ?)', (string) $qb);
     }
 
     public function testInsertReplaceValues(): void
@@ -484,7 +484,7 @@ final class QueryBuilderTest extends TestCase
                 ],
             );
 
-        self::assertEquals('INSERT INTO users (bar, foo) VALUES(?, ?)', (string) $qb);
+        self::assertSame('INSERT INTO users (bar, foo) VALUES(?, ?)', (string) $qb);
     }
 
     public function testInsertSetValue(): void
@@ -495,7 +495,7 @@ final class QueryBuilderTest extends TestCase
             ->setValue('bar', '?')
             ->setValue('foo', '?');
 
-        self::assertEquals('INSERT INTO users (foo, bar) VALUES(?, ?)', (string) $qb);
+        self::assertSame('INSERT INTO users (foo, bar) VALUES(?, ?)', (string) $qb);
     }
 
     public function testInsertValuesSetValue(): void
@@ -507,7 +507,7 @@ final class QueryBuilderTest extends TestCase
             )
             ->setValue('bar', '?');
 
-        self::assertEquals('INSERT INTO users (foo, bar) VALUES(?, ?)', (string) $qb);
+        self::assertSame('INSERT INTO users (foo, bar) VALUES(?, ?)', (string) $qb);
     }
 
     #[DataProvider('maxResultsProvider')]
@@ -533,7 +533,7 @@ final class QueryBuilderTest extends TestCase
         $qb = new QueryBuilder($this->conn);
         $qb->setFirstResult(10);
 
-        self::assertEquals(10, $qb->getFirstResult());
+        self::assertSame(10, $qb->getFirstResult());
     }
 
     private function prepareQueryBuilderToReset(): QueryBuilder
@@ -545,7 +545,7 @@ final class QueryBuilderTest extends TestCase
             ->where('u.name = ?')
             ->orderBy('u.name', 'ASC');
 
-        self::assertEquals('SELECT DISTINCT u.* FROM users u WHERE u.name = ? ORDER BY u.name ASC', (string) $qb);
+        self::assertSame('SELECT DISTINCT u.* FROM users u WHERE u.name = ? ORDER BY u.name ASC', (string) $qb);
 
         return $qb;
     }
@@ -554,21 +554,21 @@ final class QueryBuilderTest extends TestCase
     {
         $qb = $this->prepareQueryBuilderToReset()->distinct(false);
 
-        self::assertEquals('SELECT u.* FROM users u WHERE u.name = ? ORDER BY u.name ASC', (string) $qb);
+        self::assertSame('SELECT u.* FROM users u WHERE u.name = ? ORDER BY u.name ASC', (string) $qb);
     }
 
     public function testResetWhere(): void
     {
         $qb = $this->prepareQueryBuilderToReset()->resetWhere();
 
-        self::assertEquals('SELECT DISTINCT u.* FROM users u ORDER BY u.name ASC', (string) $qb);
+        self::assertSame('SELECT DISTINCT u.* FROM users u ORDER BY u.name ASC', (string) $qb);
     }
 
     public function testResetOrderBy(): void
     {
         $qb = $this->prepareQueryBuilderToReset()->resetOrderBy();
 
-        self::assertEquals('SELECT DISTINCT u.* FROM users u WHERE u.name = ?', (string) $qb);
+        self::assertSame('SELECT DISTINCT u.* FROM users u WHERE u.name = ?', (string) $qb);
     }
 
     private function prepareGroupedQueryBuilderToReset(): QueryBuilder
@@ -580,7 +580,7 @@ final class QueryBuilderTest extends TestCase
             ->having('COUNT(*) > ?')
             ->orderBy('COUNT(*)', 'DESC');
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT u.country, COUNT(*) FROM users u GROUP BY u.country HAVING COUNT(*) > ? ORDER BY COUNT(*) DESC',
             (string) $qb,
         );
@@ -592,7 +592,7 @@ final class QueryBuilderTest extends TestCase
     {
         $qb = $this->prepareGroupedQueryBuilderToReset()->resetHaving();
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT u.country, COUNT(*) FROM users u GROUP BY u.country ORDER BY COUNT(*) DESC',
             (string) $qb,
         );
@@ -602,7 +602,7 @@ final class QueryBuilderTest extends TestCase
     {
         $qb = $this->prepareGroupedQueryBuilderToReset()->resetGroupBy();
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT u.country, COUNT(*) FROM users u HAVING COUNT(*) > ? ORDER BY COUNT(*) DESC',
             (string) $qb,
         );
@@ -616,9 +616,9 @@ final class QueryBuilderTest extends TestCase
             $qb->expr()->eq('u.name', $qb->createNamedParameter(10, ParameterType::INTEGER)),
         );
 
-        self::assertEquals('SELECT u.* FROM users u WHERE u.name = :dcValue1', (string) $qb);
+        self::assertSame('SELECT u.* FROM users u WHERE u.name = :dcValue1', (string) $qb);
         self::assertEquals(10, $qb->getParameter('dcValue1'));
-        self::assertEquals(ParameterType::INTEGER, $qb->getParameterType('dcValue1'));
+        self::assertSame(ParameterType::INTEGER, $qb->getParameterType('dcValue1'));
     }
 
     public function testCreateNamedParameterCustomPlaceholder(): void
@@ -629,9 +629,9 @@ final class QueryBuilderTest extends TestCase
             $qb->expr()->eq('u.name', $qb->createNamedParameter(10, ParameterType::INTEGER, ':test')),
         );
 
-        self::assertEquals('SELECT u.* FROM users u WHERE u.name = :test', (string) $qb);
+        self::assertSame('SELECT u.* FROM users u WHERE u.name = :test', (string) $qb);
         self::assertEquals(10, $qb->getParameter('test'));
-        self::assertEquals(ParameterType::INTEGER, $qb->getParameterType('test'));
+        self::assertSame(ParameterType::INTEGER, $qb->getParameterType('test'));
     }
 
     public function testCreatePositionalParameter(): void
@@ -642,9 +642,9 @@ final class QueryBuilderTest extends TestCase
             $qb->expr()->eq('u.name', $qb->createPositionalParameter(10, ParameterType::INTEGER)),
         );
 
-        self::assertEquals('SELECT u.* FROM users u WHERE u.name = ?', (string) $qb);
+        self::assertSame('SELECT u.* FROM users u WHERE u.name = ?', (string) $qb);
         self::assertEquals(10, $qb->getParameter(0));
-        self::assertEquals(ParameterType::INTEGER, $qb->getParameterType(0));
+        self::assertSame(ParameterType::INTEGER, $qb->getParameterType(0));
     }
 
     public function testReferenceJoinFromJoin(): void
@@ -663,7 +663,7 @@ final class QueryBuilderTest extends TestCase
             'The given alias "invalid" is not part of any FROM or JOIN clause table. '
                 . 'The currently registered aliases are: news, nv.',
         );
-        self::assertEquals('', $qb->getSQL());
+        self::assertSame('', $qb->getSQL());
     }
 
     public function testSelectFromMasterWithWhereOnJoinedTables(): void
@@ -678,7 +678,7 @@ final class QueryBuilderTest extends TestCase
             ->where('nt.lang = ?')
             ->andWhere('n.deleted = 0');
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT COUNT(DISTINCT news.id) FROM newspages news'
                 . " INNER JOIN nodeversion nv ON nv.refId = news.id AND nv.refEntityname='Entity\\News'"
                 . ' INNER JOIN nodetranslation nt ON nv.nodetranslation = nt.id'
@@ -699,7 +699,7 @@ final class QueryBuilderTest extends TestCase
             ->where('u.id = a.user_id')
             ->andWhere('p.read = 1');
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT DISTINCT u.id FROM users u'
             . ' INNER JOIN permissions p ON p.user_id = u.id, articles a'
             . ' INNER JOIN comments c ON c.article_id = a.id'
@@ -719,7 +719,7 @@ final class QueryBuilderTest extends TestCase
             ->join('a', 'table_d', 'd', 'a.fk_d = d.id')
             ->join('c', 'table_e', 'e', 'e.fk_c = c.id AND e.fk_d = d.id');
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT a.id ' .
             'FROM table_a a ' .
             'INNER JOIN table_b b ON a.fk_b = b.id ' .
@@ -743,7 +743,7 @@ final class QueryBuilderTest extends TestCase
             ->join('c', 'table_e', 'e', 'e.fk_c = c.id AND e.fk_d = d.id')
             ->join('f', 'table_g', 'g', 'f.fk_g = g.id');
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT a.id ' .
             'FROM table_a a ' .
             'INNER JOIN table_b b ON a.fk_b = b.id ' .
@@ -768,7 +768,7 @@ final class QueryBuilderTest extends TestCase
 
         $clone = clone $qb;
 
-        self::assertEquals((string) $qb, (string) $clone);
+        self::assertSame((string) $qb, (string) $clone);
 
         $qb->andWhere('u.id = 1');
 
@@ -782,7 +782,7 @@ final class QueryBuilderTest extends TestCase
         $qb->select('id')
             ->from('users');
 
-        self::assertEquals('SELECT id FROM users', (string) $qb);
+        self::assertSame('SELECT id FROM users', (string) $qb);
     }
 
     public function testSimpleSelectWithMatchingTableAlias(): void
@@ -792,7 +792,7 @@ final class QueryBuilderTest extends TestCase
         $qb->select('id')
             ->from('users', 'users');
 
-        self::assertEquals('SELECT id FROM users', (string) $qb);
+        self::assertSame('SELECT id FROM users', (string) $qb);
     }
 
     public function testSelectWithSimpleWhereWithoutTableAlias(): void
@@ -803,7 +803,7 @@ final class QueryBuilderTest extends TestCase
             ->from('users')
             ->where('awesome=9001');
 
-        self::assertEquals('SELECT id, name FROM users WHERE awesome=9001', (string) $qb);
+        self::assertSame('SELECT id, name FROM users WHERE awesome=9001', (string) $qb);
     }
 
     public function testComplexSelectWithoutTableAliases(): void
@@ -818,7 +818,7 @@ final class QueryBuilderTest extends TestCase
             ->where('users.id = articles.user_id')
             ->andWhere('p.read = 1');
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT DISTINCT users.id FROM users'
                 . ' INNER JOIN permissions p ON p.user_id = users.id, articles'
                 . ' INNER JOIN comments c ON c.article_id = articles.id'
@@ -837,7 +837,7 @@ final class QueryBuilderTest extends TestCase
             ->innerJoin('u', 'permissions', 'p', 'p.user_id = u.id')
             ->innerJoin('articles', 'comments', 'c', 'c.article_id = articles.id');
 
-        self::assertEquals(
+        self::assertSame(
             'SELECT u.id FROM users u'
                 . ' INNER JOIN permissions p ON p.user_id = u.id, articles'
                 . ' INNER JOIN comments c ON c.article_id = articles.id',
@@ -852,7 +852,7 @@ final class QueryBuilderTest extends TestCase
         $qb->select('users.*')
             ->from('users');
 
-        self::assertEquals('SELECT users.* FROM users', (string) $qb);
+        self::assertSame('SELECT users.* FROM users', (string) $qb);
     }
 
     public function testSelectAllWithoutTableAlias(): void
@@ -862,7 +862,7 @@ final class QueryBuilderTest extends TestCase
         $qb->select('*')
             ->from('users');
 
-        self::assertEquals('SELECT * FROM users', (string) $qb);
+        self::assertSame('SELECT * FROM users', (string) $qb);
     }
 
     public function testSelectWithCTE(): void
@@ -884,7 +884,7 @@ final class QueryBuilderTest extends TestCase
             ->select('cb.*')
             ->from('cte_b', 'cb');
 
-        self::assertEquals(
+        self::assertSame(
             'WITH cte_a AS (SELECT ta.id, ta.name, ta.table_b_id FROM table_a ta WHERE ta.name LIKE :name)'
             . ', cte_b (virtual_id, virtual_name) AS '
             . '(SELECT ca.id AS virtual_id, ca.name AS virtual_name '
@@ -1554,7 +1554,7 @@ final class QueryBuilderTest extends TestCase
             ->from('users', 'u')
             ->addComment('This is a test query');
 
-        self::assertEquals(
+        self::assertSame(
             <<<'SQL'
             -- This is a test query
 
@@ -1573,7 +1573,7 @@ final class QueryBuilderTest extends TestCase
             ->addComment('Second comment')
             ->addComment('Third comment');
 
-        self::assertEquals(
+        self::assertSame(
             <<<'SQL'
             -- First comment
             -- Second comment
@@ -1597,7 +1597,7 @@ final class QueryBuilderTest extends TestCase
                 COMMENT,
             );
 
-        self::assertEquals(
+        self::assertSame(
             <<<'SQL'
             -- This is a multiline comment.
             -- It can span multiple lines.
@@ -1615,7 +1615,7 @@ final class QueryBuilderTest extends TestCase
             ->values(['name' => '?', 'email' => '?'])
             ->addComment('Insert operation');
 
-        self::assertEquals(
+        self::assertSame(
             <<<'SQL'
             -- Insert operation
 
@@ -1633,7 +1633,7 @@ final class QueryBuilderTest extends TestCase
             ->where('id = ?')
             ->addComment('Update operation');
 
-        self::assertEquals(
+        self::assertSame(
             <<<'SQL'
             -- Update operation
 
@@ -1650,7 +1650,7 @@ final class QueryBuilderTest extends TestCase
             ->where('id = ?')
             ->addComment('Delete operation');
 
-        self::assertEquals(
+        self::assertSame(
             <<<'SQL'
             -- Delete operation
 
@@ -1670,7 +1670,7 @@ final class QueryBuilderTest extends TestCase
             ->addComment('Comment 2')
             ->orderBy('u.name');
 
-        self::assertEquals(
+        self::assertSame(
             <<<'SQL'
             -- Comment 1
             -- Comment 2
@@ -1688,7 +1688,7 @@ final class QueryBuilderTest extends TestCase
             ->from('users', 'u')
             ->addComment('');
 
-        self::assertEquals(
+        self::assertSame(
             <<<'SQL'
             -- 
 
@@ -1705,7 +1705,7 @@ final class QueryBuilderTest extends TestCase
             ->from('users', 'u')
             ->addComment("Comment with 'quotes' and \"double quotes\"");
 
-        self::assertEquals(
+        self::assertSame(
             <<<'SQL'
             -- Comment with 'quotes' and "double quotes"
 
@@ -1723,7 +1723,7 @@ final class QueryBuilderTest extends TestCase
             ->from('users', 'u')
             ->addComment('Comment' . $lineTerminator . 'DROP TABLE users; --');
 
-        self::assertEquals(
+        self::assertSame(
             <<<'SQL'
             -- Comment
             -- DROP TABLE users; --

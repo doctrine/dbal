@@ -620,7 +620,7 @@ final class DataAccessTest extends FunctionalTestCase
         $date = $stmt->executeQuery()->fetchOne();
         self::assertNotFalse($date);
 
-        self::assertEquals($expected, date('Y-m-d H:i:s', strtotime($date)));
+        self::assertSame($expected, date('Y-m-d H:i:s', strtotime($date)));
     }
 
     /** @return array<string, array{callable(int): string, callable(Statement, int): void}> */

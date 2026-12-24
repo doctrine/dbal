@@ -27,7 +27,7 @@ final class StringTest extends TestCase
             ->method('getStringTypeDeclarationSQL')
             ->willReturn('TEST_STRING');
 
-        self::assertEquals('TEST_STRING', $this->type->getSQLDeclaration([], $platform));
+        self::assertSame('TEST_STRING', $this->type->getSQLDeclaration([], $platform));
     }
 
     public function testConvertToPHPValue(): void
@@ -43,7 +43,7 @@ final class StringTest extends TestCase
 
     public function testSQLConversion(): void
     {
-        self::assertEquals('t.foo', $this->type->convertToDatabaseValueSQL('t.foo', $this->platform));
-        self::assertEquals('t.foo', $this->type->convertToPHPValueSQL('t.foo', $this->platform));
+        self::assertSame('t.foo', $this->type->convertToDatabaseValueSQL('t.foo', $this->platform));
+        self::assertSame('t.foo', $this->type->convertToPHPValueSQL('t.foo', $this->platform));
     }
 }

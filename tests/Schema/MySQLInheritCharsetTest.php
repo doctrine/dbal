@@ -22,17 +22,17 @@ final class MySQLInheritCharsetTest extends TestCase
     {
         // default, no overrides
         $options = $this->getTableOptionsForOverride();
-        self::assertFalse(isset($options['charset']));
+        self::assertArrayNotHasKey('charset', $options);
 
         // explicit utf8
         $options = $this->getTableOptionsForOverride(['charset' => 'utf8']);
-        self::assertTrue(isset($options['charset']));
-        self::assertSame($options['charset'], 'utf8');
+        self::assertArrayHasKey('charset', $options);
+        self::assertSame('utf8', $options['charset']);
 
         // explicit utf8mb4
         $options = $this->getTableOptionsForOverride(['charset' => 'utf8mb4']);
-        self::assertTrue(isset($options['charset']));
-        self::assertSame($options['charset'], 'utf8mb4');
+        self::assertArrayHasKey('charset', $options);
+        self::assertSame('utf8mb4', $options['charset']);
     }
 
     public function testTableOptions(): void

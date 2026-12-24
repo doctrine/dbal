@@ -57,7 +57,7 @@ abstract class AbstractPlatformTestCase extends TestCase
 
     public function testQuoteIdentifier(): void
     {
-        self::assertEquals('"test"."test"', $this->platform->quoteIdentifier('test.test'));
+        self::assertSame('"test"."test"', $this->platform->quoteIdentifier('test.test'));
     }
 
     #[DataProvider('getReturnsForeignKeyReferentialActionSQL')]
@@ -94,7 +94,7 @@ abstract class AbstractPlatformTestCase extends TestCase
     public function testRegisterDoctrineMappingType(): void
     {
         $this->platform->registerDoctrineTypeMapping('foo', Types::INTEGER);
-        self::assertEquals(Types::INTEGER, $this->platform->getDoctrineTypeMapping('foo'));
+        self::assertSame(Types::INTEGER, $this->platform->getDoctrineTypeMapping('foo'));
     }
 
     public function testCaseInsensitiveDoctrineTypeMappingFromType(): void
@@ -211,7 +211,7 @@ abstract class AbstractPlatformTestCase extends TestCase
     {
         $indexDef = new Index('my_idx', ['user_name', 'last_login']);
 
-        self::assertEquals(
+        self::assertSame(
             $this->getGenerateIndexSql(),
             $this->platform->getCreateIndexSQL($indexDef, 'mytable'),
         );
@@ -224,7 +224,7 @@ abstract class AbstractPlatformTestCase extends TestCase
         $indexDef = new Index('index_name', ['test', 'test2'], true);
 
         $sql = $this->platform->getCreateIndexSQL($indexDef, 'test');
-        self::assertEquals($this->getGenerateUniqueIndexSql(), $sql);
+        self::assertSame($this->getGenerateUniqueIndexSql(), $sql);
     }
 
     abstract public function getGenerateUniqueIndexSql(): string;
@@ -265,7 +265,7 @@ abstract class AbstractPlatformTestCase extends TestCase
         $fk = new ForeignKeyConstraint(['fk_name_id'], 'other_table', ['id']);
 
         $sql = $this->platform->getCreateForeignKeySQL($fk, 'test');
-        self::assertEquals($this->getGenerateForeignKeySql(), $sql);
+        self::assertSame($this->getGenerateForeignKeySql(), $sql);
     }
 
     abstract protected function getGenerateForeignKeySql(): string;
@@ -278,7 +278,7 @@ abstract class AbstractPlatformTestCase extends TestCase
     public function testGeneratesBitAndComparisonExpressionSql(): void
     {
         $sql = $this->platform->getBitAndComparisonExpression('2', '4');
-        self::assertEquals($this->getBitAndComparisonExpressionSql('2', '4'), $sql);
+        self::assertSame($this->getBitAndComparisonExpressionSql('2', '4'), $sql);
     }
 
     protected function getBitOrComparisonExpressionSql(string $value1, string $value2): string
@@ -289,7 +289,7 @@ abstract class AbstractPlatformTestCase extends TestCase
     public function testGeneratesBitOrComparisonExpressionSql(): void
     {
         $sql = $this->platform->getBitOrComparisonExpression('2', '4');
-        self::assertEquals($this->getBitOrComparisonExpressionSql('2', '4'), $sql);
+        self::assertSame($this->getBitOrComparisonExpressionSql('2', '4'), $sql);
     }
 
     public function getGenerateConstraintUniqueIndexSql(): string
@@ -314,7 +314,7 @@ abstract class AbstractPlatformTestCase extends TestCase
 
     public function testGetCustomColumnDeclarationSql(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'foo MEDIUMINT(6) UNSIGNED',
             /** @phpstan-ignore argument.type */
             $this->platform->getColumnDeclarationSQL('foo', ['columnDefinition' => 'MEDIUMINT(6) UNSIGNED']),
@@ -324,7 +324,7 @@ abstract class AbstractPlatformTestCase extends TestCase
     public function testGetDefaultValueDeclarationSQL(): void
     {
         // non-timestamp value will get single quotes
-        self::assertEquals(" DEFAULT 'non_timestamp'", $this->platform->getDefaultValueDeclarationSQL([
+        self::assertSame(" DEFAULT 'non_timestamp'", $this->platform->getDefaultValueDeclarationSQL([
             'typeName' => Types::STRING,
             'default' => 'non_timestamp',
         ]));
@@ -353,7 +353,7 @@ abstract class AbstractPlatformTestCase extends TestCase
     public function testGetDefaultValueDeclarationSQLForIntegerTypes(): void
     {
         foreach ([Types::BIGINT, Types::INTEGER, Types::SMALLINT] as $type) {
-            self::assertEquals(
+            self::assertSame(
                 ' DEFAULT 1',
                 $this->platform->getDefaultValueDeclarationSQL([
                     'typeName' => $type,
@@ -969,7 +969,7 @@ abstract class AbstractPlatformTestCase extends TestCase
 
     public function testGetCommentOnColumnSQLWithoutQuoteCharacter(): void
     {
-        self::assertEquals(
+        self::assertSame(
             $this->getQuotedCommentOnColumnSQLWithoutQuoteCharacter(),
             $this->platform->getCommentOnColumnSQL('mytable', 'id', 'This is a comment'),
         );
@@ -982,7 +982,7 @@ abstract class AbstractPlatformTestCase extends TestCase
 
     public function testGetCommentOnColumnSQLWithQuoteCharacter(): void
     {
-        self::assertEquals(
+        self::assertSame(
             $this->getQuotedCommentOnColumnSQLWithQuoteCharacter(),
             $this->platform->getCommentOnColumnSQL('mytable', 'id', "It's a quote !"),
         );
@@ -1070,9 +1070,9 @@ abstract class AbstractPlatformTestCase extends TestCase
 
     public function testQuoteStringLiteral(): void
     {
-        self::assertEquals("'No quote'", $this->platform->quoteStringLiteral('No quote'));
-        self::assertEquals("'It''s a quote'", $this->platform->quoteStringLiteral("It's a quote"));
-        self::assertEquals("''''", $this->platform->quoteStringLiteral("'"));
+        self::assertSame("'No quote'", $this->platform->quoteStringLiteral('No quote'));
+        self::assertSame("'It''s a quote'", $this->platform->quoteStringLiteral("It's a quote"));
+        self::assertSame("''''", $this->platform->quoteStringLiteral("'"));
     }
 
     public function testReturnsGuidTypeDeclarationSQL(): void
@@ -1251,7 +1251,7 @@ abstract class AbstractPlatformTestCase extends TestCase
     public function testAsciiSQLDeclaration(string $expectedSql, array $column): void
     {
         $declarationSql = $this->platform->getAsciiStringTypeDeclarationSQL($column);
-        self::assertEquals($expectedSql, $declarationSql);
+        self::assertSame($expectedSql, $declarationSql);
     }
 
     /** @return array<int, array{string, array<string, mixed>}> */

@@ -59,26 +59,26 @@ final class SQLitePlatformTest extends AbstractPlatformTestCase
 
     public function testGeneratesSqlSnippets(): void
     {
-        self::assertEquals('REGEXP', $this->platform->getRegexpExpression());
-        self::assertEquals('SUBSTR(column, 5)', $this->platform->getSubstringExpression('column', '5'));
-        self::assertEquals('SUBSTR(column, 0, 5)', $this->platform->getSubstringExpression('column', '0', '5'));
+        self::assertSame('REGEXP', $this->platform->getRegexpExpression());
+        self::assertSame('SUBSTR(column, 5)', $this->platform->getSubstringExpression('column', '5'));
+        self::assertSame('SUBSTR(column, 0, 5)', $this->platform->getSubstringExpression('column', '0', '5'));
     }
 
     public function testGeneratesTransactionCommands(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'PRAGMA read_uncommitted = 0',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::READ_UNCOMMITTED),
         );
-        self::assertEquals(
+        self::assertSame(
             'PRAGMA read_uncommitted = 1',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::READ_COMMITTED),
         );
-        self::assertEquals(
+        self::assertSame(
             'PRAGMA read_uncommitted = 1',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::REPEATABLE_READ),
         );
-        self::assertEquals(
+        self::assertSame(
             'PRAGMA read_uncommitted = 1',
             $this->platform->getSetTransactionIsolationSQL(TransactionIsolationLevel::SERIALIZABLE),
         );
@@ -94,25 +94,25 @@ final class SQLitePlatformTest extends AbstractPlatformTestCase
 
     public function testGeneratesTypeDeclarationForSmallIntegers(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'SMALLINT',
             $this->platform->getSmallIntTypeDeclarationSQL([]),
         );
-        self::assertEquals(
+        self::assertSame(
             'INTEGER PRIMARY KEY AUTOINCREMENT',
             $this->platform->getSmallIntTypeDeclarationSQL(['autoincrement' => true]),
         );
-        self::assertEquals(
+        self::assertSame(
             'INTEGER PRIMARY KEY AUTOINCREMENT',
             $this->platform->getSmallIntTypeDeclarationSQL(
                 ['autoincrement' => true, 'primary' => true],
             ),
         );
-        self::assertEquals(
+        self::assertSame(
             'SMALLINT',
             $this->platform->getSmallIntTypeDeclarationSQL(['unsigned' => false]),
         );
-        self::assertEquals(
+        self::assertSame(
             'SMALLINT UNSIGNED',
             $this->platform->getSmallIntTypeDeclarationSQL(['unsigned' => true]),
         );
@@ -120,29 +120,29 @@ final class SQLitePlatformTest extends AbstractPlatformTestCase
 
     public function testGeneratesTypeDeclarationForIntegers(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'INTEGER',
             $this->platform->getIntegerTypeDeclarationSQL([]),
         );
-        self::assertEquals(
+        self::assertSame(
             'INTEGER PRIMARY KEY AUTOINCREMENT',
             $this->platform->getIntegerTypeDeclarationSQL(['autoincrement' => true]),
         );
-        self::assertEquals(
+        self::assertSame(
             'INTEGER PRIMARY KEY AUTOINCREMENT',
             $this->platform->getIntegerTypeDeclarationSQL(['autoincrement' => true, 'unsigned' => true]),
         );
-        self::assertEquals(
+        self::assertSame(
             'INTEGER PRIMARY KEY AUTOINCREMENT',
             $this->platform->getIntegerTypeDeclarationSQL(
                 ['autoincrement' => true, 'primary' => true],
             ),
         );
-        self::assertEquals(
+        self::assertSame(
             'INTEGER',
             $this->platform->getIntegerTypeDeclarationSQL(['unsigned' => false]),
         );
-        self::assertEquals(
+        self::assertSame(
             'INTEGER UNSIGNED',
             $this->platform->getIntegerTypeDeclarationSQL(['unsigned' => true]),
         );
@@ -150,29 +150,29 @@ final class SQLitePlatformTest extends AbstractPlatformTestCase
 
     public function testGeneratesTypeDeclarationForBigIntegers(): void
     {
-        self::assertEquals(
+        self::assertSame(
             'BIGINT',
             $this->platform->getBigIntTypeDeclarationSQL([]),
         );
-        self::assertEquals(
+        self::assertSame(
             'INTEGER PRIMARY KEY AUTOINCREMENT',
             $this->platform->getBigIntTypeDeclarationSQL(['autoincrement' => true]),
         );
-        self::assertEquals(
+        self::assertSame(
             'INTEGER PRIMARY KEY AUTOINCREMENT',
             $this->platform->getBigIntTypeDeclarationSQL(['autoincrement' => true, 'unsigned' => true]),
         );
-        self::assertEquals(
+        self::assertSame(
             'INTEGER PRIMARY KEY AUTOINCREMENT',
             $this->platform->getBigIntTypeDeclarationSQL(
                 ['autoincrement' => true, 'primary' => true],
             ),
         );
-        self::assertEquals(
+        self::assertSame(
             'BIGINT',
             $this->platform->getBigIntTypeDeclarationSQL(['unsigned' => false]),
         );
-        self::assertEquals(
+        self::assertSame(
             'BIGINT UNSIGNED',
             $this->platform->getBigIntTypeDeclarationSQL(['unsigned' => true]),
         );
@@ -229,19 +229,19 @@ final class SQLitePlatformTest extends AbstractPlatformTestCase
     public function testModifyLimitQuery(): void
     {
         $sql = $this->platform->modifyLimitQuery('SELECT * FROM user', 10, 0);
-        self::assertEquals('SELECT * FROM user LIMIT 10', $sql);
+        self::assertSame('SELECT * FROM user LIMIT 10', $sql);
     }
 
     public function testModifyLimitQueryWithEmptyOffset(): void
     {
         $sql = $this->platform->modifyLimitQuery('SELECT * FROM user', 10);
-        self::assertEquals('SELECT * FROM user LIMIT 10', $sql);
+        self::assertSame('SELECT * FROM user LIMIT 10', $sql);
     }
 
     public function testModifyLimitQueryWithOffsetAndEmptyLimit(): void
     {
         $sql = $this->platform->modifyLimitQuery('SELECT * FROM user', null, 10);
-        self::assertEquals('SELECT * FROM user LIMIT -1 OFFSET 10', $sql);
+        self::assertSame('SELECT * FROM user LIMIT -1 OFFSET 10', $sql);
     }
 
     public function testGenerateTableSqlShouldNotAutoQuotePrimaryKey(): void

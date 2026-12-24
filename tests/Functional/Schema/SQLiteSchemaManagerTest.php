@@ -343,7 +343,7 @@ SQL;
         );
 
         // with an empty table, non autoincrement rowid is always 1
-        self::assertEquals(1, $lastUsedIdAfterDelete);
+        self::assertSame(1, $lastUsedIdAfterDelete);
     }
 
     public function testOnlyOwnCommentIsParsed(): void

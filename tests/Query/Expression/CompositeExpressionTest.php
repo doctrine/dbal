@@ -44,7 +44,7 @@ final class CompositeExpressionTest extends TestCase
     #[DataProvider('provideDataForConvertToString')]
     public function testCompositeUsageAndGeneration(CompositeExpression $expr, string $expects): void
     {
-        self::assertEquals($expects, (string) $expr);
+        self::assertSame($expects, (string) $expr);
     }
 
     /** @return list<array{CompositeExpression, string}> */
