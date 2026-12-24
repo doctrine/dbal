@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Doctrine\DBAL\Tests\Functional\Schema\Types;
 
-final readonly class Money
+use Stringable;
+
+final readonly class Money implements Stringable
 {
     public function __construct(
         private string $value,

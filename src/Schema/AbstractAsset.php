@@ -423,7 +423,7 @@ abstract class AbstractAsset
                         . 'The current name %s will become %s in 5.0. '
                         . 'Please quote the name if the case needs to be preserved.',
                     $name,
-                    implode('.', array_map([$platform, 'quoteSingleIdentifier'], $futureParts)),
+                    implode('.', array_map($platform->quoteSingleIdentifier(...), $futureParts)),
                 );
             }
         }

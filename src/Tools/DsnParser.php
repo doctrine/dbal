@@ -17,8 +17,8 @@ use function parse_str;
 use function parse_url;
 use function preg_replace;
 use function rawurldecode;
+use function str_contains;
 use function str_replace;
-use function strpos;
 use function substr;
 
 /** @phpstan-import-type Params from DriverManager */
@@ -119,7 +119,7 @@ final class DsnParser
             return $this->parseRegularDatabaseUrlPath($url, $params);
         }
 
-        if (strpos($params['driver'], 'sqlite') !== false) {
+        if (str_contains($params['driver'], 'sqlite')) {
             return $this->parseSqliteDatabaseUrlPath($url, $params);
         }
 

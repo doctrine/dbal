@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Doctrine\DBAL\Query\Expression;
 
 use Countable;
+use Stringable;
 
 use function array_merge;
 use function array_values;
@@ -16,7 +17,7 @@ use function implode;
  *
  * This class is immutable.
  */
-class CompositeExpression implements Countable
+class CompositeExpression implements Countable, Stringable
 {
     /**
      * Constant that represents an AND composite expression.

@@ -25,6 +25,7 @@ use function str_contains;
 use function str_replace;
 use function str_starts_with;
 use function strlen;
+use function trim;
 
 use const CASE_LOWER;
 
@@ -126,8 +127,8 @@ SQL,
 
         // PostgreSQL returns identifiers that are keywords with quotes, we need them later, don't get
         // the idea to trim them here.
-        $localColumns   = array_map('trim', explode(',', $values[1]));
-        $foreignColumns = array_map('trim', explode(',', $values[3]));
+        $localColumns   = array_map(trim(...), explode(',', $values[1]));
+        $foreignColumns = array_map(trim(...), explode(',', $values[3]));
         $foreignTable   = $values[2];
 
         return new ForeignKeyConstraint(

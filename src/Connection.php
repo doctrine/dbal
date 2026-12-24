@@ -90,7 +90,7 @@ class Connection implements ServerVersionProvider
      * @var array<string,mixed>
      * @phpstan-var Params
      */
-    private array $params;
+    private readonly array $params;
 
     /**
      * The database platform object used by the connection or NULL before it's initialized.
@@ -105,7 +105,7 @@ class Connection implements ServerVersionProvider
      */
     private bool $isRollbackOnly = false;
 
-    private SchemaManagerFactory $schemaManagerFactory;
+    private readonly SchemaManagerFactory $schemaManagerFactory;
 
     /**
      * Initializes a new instance of the Connection class.

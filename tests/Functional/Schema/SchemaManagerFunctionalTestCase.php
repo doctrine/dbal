@@ -490,7 +490,7 @@ abstract class SchemaManagerFunctionalTestCase extends FunctionalTestCase
         self::assertCount(3, $tableIndexes);
 
         self::assertArrayHasKey('primary', $tableIndexes, 'listTableIndexes() has to return a "primary" array key.');
-        self::assertEquals(['id', 'other_id'], array_map('strtolower', $tableIndexes['primary']->getColumns()));
+        self::assertEquals(['id', 'other_id'], array_map(strtolower(...), $tableIndexes['primary']->getColumns()));
         self::assertTrue($tableIndexes['primary']->isUnique());
         self::assertTrue($tableIndexes['primary']->isPrimary());
 
@@ -498,7 +498,7 @@ abstract class SchemaManagerFunctionalTestCase extends FunctionalTestCase
             UnqualifiedName::unquoted('test_index_name'),
             $tableIndexes['test_index_name']->getObjectName(),
         );
-        self::assertEquals(['test'], array_map('strtolower', $tableIndexes['test_index_name']->getColumns()));
+        self::assertEquals(['test'], array_map(strtolower(...), $tableIndexes['test_index_name']->getColumns()));
         self::assertTrue($tableIndexes['test_index_name']->isUnique());
         self::assertFalse($tableIndexes['test_index_name']->isPrimary());
 
@@ -506,7 +506,10 @@ abstract class SchemaManagerFunctionalTestCase extends FunctionalTestCase
             UnqualifiedName::unquoted('test_composite_idx'),
             $tableIndexes['test_composite_idx']->getObjectName(),
         );
-        self::assertEquals(['id', 'test'], array_map('strtolower', $tableIndexes['test_composite_idx']->getColumns()));
+        self::assertEquals(
+            ['id', 'test'],
+            array_map(strtolower(...), $tableIndexes['test_composite_idx']->getColumns()),
+        );
         self::assertFalse($tableIndexes['test_composite_idx']->isUnique());
         self::assertFalse($tableIndexes['test_composite_idx']->isPrimary());
     }
@@ -544,7 +547,7 @@ abstract class SchemaManagerFunctionalTestCase extends FunctionalTestCase
             UnqualifiedName::unquoted('test'),
             $tableIndexes['test']->getObjectName(),
         );
-        self::assertEquals(['test'], array_map('strtolower', $tableIndexes['test']->getColumns()));
+        self::assertEquals(['test'], array_map(strtolower(...), $tableIndexes['test']->getColumns()));
         self::assertTrue($tableIndexes['test']->isUnique());
         self::assertFalse($tableIndexes['test']->isPrimary());
     }
@@ -712,7 +715,7 @@ abstract class SchemaManagerFunctionalTestCase extends FunctionalTestCase
         $table = $this->schemaManager->introspectTable('alter_table');
         self::assertCount(2, $table->getIndexes());
         self::assertTrue($table->hasIndex('foo_idx'));
-        self::assertEquals(['foo'], array_map('strtolower', $table->getIndex('foo_idx')->getColumns()));
+        self::assertEquals(['foo'], array_map(strtolower(...), $table->getIndex('foo_idx')->getColumns()));
         self::assertFalse($table->getIndex('foo_idx')->isPrimary());
         self::assertFalse($table->getIndex('foo_idx')->isUnique());
 
@@ -783,8 +786,8 @@ abstract class SchemaManagerFunctionalTestCase extends FunctionalTestCase
         $foreignKey = $fks[0];
 
         self::assertEquals('alter_table_foreign', strtolower($foreignKey->getForeignTableName()));
-        self::assertEquals(['foreign_key_test'], array_map('strtolower', $foreignKey->getLocalColumns()));
-        self::assertEquals(['id'], array_map('strtolower', $foreignKey->getForeignColumns()));
+        self::assertEquals(['foreign_key_test'], array_map(strtolower(...), $foreignKey->getLocalColumns()));
+        self::assertEquals(['id'], array_map(strtolower(...), $foreignKey->getForeignColumns()));
     }
 
     public function testAlterIntrospectedTablePreservesIndexesAndForeignKeys(): void
@@ -1058,7 +1061,7 @@ abstract class SchemaManagerFunctionalTestCase extends FunctionalTestCase
         self::assertCount(1, $foreignKeys);
         $foreignKey = $foreignKeys[0];
 
-        self::assertSame(['rename_fk_id'], array_map('strtolower', $foreignKey->getLocalColumns()));
+        self::assertSame(['rename_fk_id'], array_map(strtolower(...), $foreignKey->getLocalColumns()));
     }
 
     public function testRenameIndexUsedInForeignKeyConstraint(): void
@@ -2097,7 +2100,7 @@ abstract class SchemaManagerFunctionalTestCase extends FunctionalTestCase
         $table      = $schemaManager->introspectTable('test_switch_pk_order');
         $primaryKey = $table->getPrimaryKey();
         self::assertNotNull($primaryKey);
-        self::assertSame(['bar_id', 'foo_id'], array_map('strtolower', $primaryKey->getColumns()));
+        self::assertSame(['bar_id', 'foo_id'], array_map(strtolower(...), $primaryKey->getColumns()));
     }
 
     public function testDropColumnWithDefault(): void

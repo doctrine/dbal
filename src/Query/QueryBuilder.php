@@ -17,6 +17,7 @@ use Doctrine\DBAL\Query\ForUpdate\ConflictResolutionMode;
 use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Statement;
 use Doctrine\DBAL\Types\Type;
+use Stringable;
 
 use function array_filter;
 use function array_intersect;
@@ -44,7 +45,7 @@ use function substr;
  *
  * @phpstan-import-type WrapperParameterTypeArray from Connection
  */
-class QueryBuilder
+class QueryBuilder implements Stringable
 {
     /**
      * The complete SQL string for this query.

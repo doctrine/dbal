@@ -180,9 +180,9 @@ abstract class AbstractSchemaManager
      */
     public function tablesExist(array $names): bool
     {
-        $names = array_map('strtolower', $names);
+        $names = array_map(strtolower(...), $names);
 
-        return count($names) === count(array_intersect($names, array_map('strtolower', $this->listTableNames())));
+        return count($names) === count(array_intersect($names, array_map(strtolower(...), $this->listTableNames())));
     }
 
     /** @throws Exception */
