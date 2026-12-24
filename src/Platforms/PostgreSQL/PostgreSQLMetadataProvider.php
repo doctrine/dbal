@@ -631,7 +631,8 @@ final readonly class PostgreSQLMetadataProvider implements MetadataProvider
               AND r.contype = 'f'
             ORDER BY pkn.nspname,
                      pkc.relname,
-                     r.conname
+                     r.conname,
+                     fk_attnum.ord
         SQL,
             $this->buildTableQueryPredicate('pkn', $schemaName, 'pkc', $tableName, $params),
         );

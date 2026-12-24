@@ -17,6 +17,7 @@ use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint\ReferentialAction;
 use Doctrine\DBAL\Schema\ForeignKeyConstraintEditor;
+use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
@@ -215,6 +216,75 @@ final class ForeignKeyConstraintTest extends FunctionalTestCase
         $table = $sm->introspectTable('users');
 
         $this->assertForeignKeyConstraintListEquals($foreignKeyConstraints, array_values($table->getForeignKeys()));
+    }
+
+    /** @throws Exception */
+    public function testColumnOrderIntrospection(): void
+    {
+        $this->dropTableIfExists('users');
+        $this->dropTableIfExists('roles');
+
+        $roles = Table::editor()
+            ->setUnquotedName('roles')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('r_id1')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('r_id2')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedColumnNames('r_id1', 'r_id2')
+                    ->create(),
+            )
+            ->create();
+
+        $columns = $foreignKeyConstraints = [];
+
+        // PostgreSQL returns the columns in the right order by chance if there are only a few of them,
+        // or if the constraints are created in the order of their names
+        foreach (['fk_role5', 'fk_role4', 'fk_role3', 'fk_role2', 'fk_role1'] as $name) {
+            $columnNames = [$name . '_id1', $name . '_id2'];
+
+            foreach ($columnNames as $columnName) {
+                $columns[] = Column::editor()
+                    ->setUnquotedName($columnName)
+                    ->setTypeName(Types::INTEGER)
+                    ->create();
+            }
+
+            $foreignKeyConstraints[] = ForeignKeyConstraint::editor()
+                ->setUnquotedName($name)
+                ->setUnquotedReferencingColumnNames(...$columnNames)
+                ->setUnquotedReferencedTableName('roles')
+                ->setUnquotedReferencedColumnNames('r_id1', 'r_id2')
+                ->create();
+        }
+
+        $users = Table::editor()
+            ->setUnquotedName('users')
+            ->setColumns(...$columns)
+            ->setForeignKeyConstraints(...$foreignKeyConstraints)
+            ->create();
+
+        $sm = $this->connection->createSchemaManager();
+        $sm->createTable($roles);
+        $sm->createTable($users);
+
+        $introspectedConstraints = $sm->introspectTableForeignKeyConstraintsByUnquotedName('users');
+
+        self::assertCount(5, $introspectedConstraints);
+
+        foreach ($introspectedConstraints as $constraint) {
+            $this->assertUnqualifiedNameListEquals(
+                [UnqualifiedName::unquoted('r_id1'), UnqualifiedName::unquoted('r_id2')],
+                $constraint->getReferencedColumnNames(),
+            );
+        }
     }
 
     /** @throws Exception */
