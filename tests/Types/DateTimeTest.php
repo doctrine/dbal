@@ -10,7 +10,7 @@ use Doctrine\DBAL\Types\DateTimeType;
 use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 
 /** @extends BaseDateTypeTestCase<DateTimeType> */
-class DateTimeTest extends BaseDateTypeTestCase
+final class DateTimeTest extends BaseDateTypeTestCase
 {
     use VerifyDeprecations;
 

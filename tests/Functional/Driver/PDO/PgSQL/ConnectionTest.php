@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 #[RequiresPhpExtension('pdo_pgsql')]
-class ConnectionTest extends FunctionalTestCase
+final class ConnectionTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

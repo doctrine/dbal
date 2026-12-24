@@ -8,7 +8,7 @@ use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\BooleanType;
 use PHPUnit\Framework\TestCase;
 
-class BooleanTest extends TestCase
+final class BooleanTest extends TestCase
 {
     private BooleanType $type;
 

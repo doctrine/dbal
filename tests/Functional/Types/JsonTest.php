@@ -17,7 +17,7 @@ use function json_decode;
 use function ksort;
 use function stream_get_contents;
 
-class JsonTest extends FunctionalTestCase
+final class JsonTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

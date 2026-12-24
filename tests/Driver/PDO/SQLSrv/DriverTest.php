@@ -8,7 +8,7 @@ use Doctrine\DBAL\Driver\PDO\Exception\InvalidConfiguration;
 use Doctrine\DBAL\Driver\PDO\SQLSrv\Driver;
 use Doctrine\DBAL\Tests\Driver\AbstractSQLServerDriverTestCase;
 
-class DriverTest extends AbstractSQLServerDriverTestCase
+final class DriverTest extends AbstractSQLServerDriverTestCase
 {
     public function testUserIsFalse(): void
     {

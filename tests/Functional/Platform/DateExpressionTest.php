@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 use function sprintf;
 
-class DateExpressionTest extends FunctionalTestCase
+final class DateExpressionTest extends FunctionalTestCase
 {
     #[DataProvider('differenceProvider')]
     public function testDifference(string $date1, string $date2, int $expected): void

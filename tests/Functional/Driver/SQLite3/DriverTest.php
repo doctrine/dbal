@@ -13,7 +13,7 @@ use Doctrine\DBAL\Tests\TestUtil;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 #[RequiresPhpExtension('sqlite3')]
-class DriverTest extends AbstractDriverTestCase
+final class DriverTest extends AbstractDriverTestCase
 {
     protected function setUp(): void
     {
@@ -26,7 +26,7 @@ class DriverTest extends AbstractDriverTestCase
         self::markTestSkipped('This test requires the sqlite3 driver.');
     }
 
-    protected static function getDatabaseNameForConnectionWithoutDatabaseNameParameter(): ?string
+    protected static function getDatabaseNameForConnectionWithoutDatabaseNameParameter(): string
     {
         return 'main';
     }

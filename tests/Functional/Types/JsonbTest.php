@@ -10,7 +10,7 @@ use Doctrine\DBAL\Tests\Functional\Schema\ComparatorTestUtils;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Types\Types;
 
-class JsonbTest extends FunctionalTestCase
+final class JsonbTest extends FunctionalTestCase
 {
     public function testJsonbColumnIntrospection(): void
     {

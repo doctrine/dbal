@@ -11,7 +11,7 @@ use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
-class IndexEditorTest extends TestCase
+final class IndexEditorTest extends TestCase
 {
     public function testNameNotSet(): void
     {

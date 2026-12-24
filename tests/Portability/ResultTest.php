@@ -10,7 +10,7 @@ use Doctrine\DBAL\Portability\Result;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ResultTest extends TestCase
+final class ResultTest extends TestCase
 {
     /** @param non-empty-string $source */
     #[DataProvider('fetchProvider')]

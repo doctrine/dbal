@@ -26,7 +26,7 @@ use Doctrine\DBAL\Types\Types;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /** @extends AbstractPlatformTestCase<SQLServerPlatform> */
-class SQLServerPlatformTest extends AbstractPlatformTestCase
+final class SQLServerPlatformTest extends AbstractPlatformTestCase
 {
     public function createPlatform(): AbstractPlatform
     {

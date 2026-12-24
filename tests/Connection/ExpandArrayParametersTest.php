@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 use function hex2bin;
 
 /** @phpstan-import-type WrapperParameterTypeArray from Connection */
-class ExpandArrayParametersTest extends TestCase
+final class ExpandArrayParametersTest extends TestCase
 {
     /**
      * @phpstan-return iterable<array{

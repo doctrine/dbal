@@ -10,7 +10,7 @@ use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Tests\TestUtil;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-class ResultTest extends FunctionalTestCase
+final class ResultTest extends FunctionalTestCase
 {
     #[DataProvider('methodProvider')]
     public function testExceptionHandling(callable $method, mixed $expected): void

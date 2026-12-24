@@ -11,7 +11,7 @@ use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\OptionallyNamedObject;
 use PHPUnit\Framework\TestCase;
 
-class OptionallyUnqualifiedNamedObjectSetTest extends TestCase
+final class OptionallyUnqualifiedNamedObjectSetTest extends TestCase
 {
     public function testInstantiationWithoutArguments(): void
     {

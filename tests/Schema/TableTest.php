@@ -37,7 +37,7 @@ use PHPUnit\Framework\TestCase;
 use function array_keys;
 use function array_shift;
 
-class TableTest extends TestCase
+final class TableTest extends TestCase
 {
     use VerifyDeprecations;
 

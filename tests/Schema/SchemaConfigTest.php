@@ -8,7 +8,7 @@ use Doctrine\DBAL\Schema\SchemaConfig;
 use Doctrine\DBAL\Types\TypeProvider;
 use PHPUnit\Framework\TestCase;
 
-class SchemaConfigTest extends TestCase
+final class SchemaConfigTest extends TestCase
 {
     public function testSetTypeProviderReplacesRegistry(): void
     {

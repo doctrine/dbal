@@ -8,7 +8,7 @@ use Doctrine\DBAL\Driver as DriverInterface;
 use Doctrine\DBAL\Driver\SQLSrv\Driver;
 use Doctrine\DBAL\Tests\Driver\AbstractSQLServerDriverTestCase;
 
-class DriverTest extends AbstractSQLServerDriverTestCase
+final class DriverTest extends AbstractSQLServerDriverTestCase
 {
     protected function createDriver(): DriverInterface
     {

@@ -16,7 +16,7 @@ use Doctrine\DBAL\Types\Types;
 use PHPUnit\Framework\TestCase;
 
 /** @phpstan-import-type Params from DriverManager */
-class MySQLInheritCharsetTest extends TestCase
+final class MySQLInheritCharsetTest extends TestCase
 {
     public function testInheritTableOptionsFromDatabase(): void
     {

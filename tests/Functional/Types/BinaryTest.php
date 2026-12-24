@@ -16,7 +16,7 @@ use Doctrine\DBAL\Types\Types;
 use function random_bytes;
 use function str_replace;
 
-class BinaryTest extends FunctionalTestCase
+final class BinaryTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

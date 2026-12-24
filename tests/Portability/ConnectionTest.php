@@ -9,7 +9,7 @@ use Doctrine\DBAL\Portability\Connection;
 use Doctrine\DBAL\Portability\Converter;
 use PHPUnit\Framework\TestCase;
 
-class ConnectionTest extends TestCase
+final class ConnectionTest extends TestCase
 {
     public function testGetServerVersion(): void
     {

@@ -11,7 +11,7 @@ use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Types\Types;
 
-class AsciiStringTest extends FunctionalTestCase
+final class AsciiStringTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

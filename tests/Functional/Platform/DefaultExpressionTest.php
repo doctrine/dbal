@@ -17,7 +17,7 @@ use Doctrine\DBAL\Types\Types;
 
 use function sprintf;
 
-class DefaultExpressionTest extends FunctionalTestCase
+final class DefaultExpressionTest extends FunctionalTestCase
 {
     public function testCurrentDate(): void
     {

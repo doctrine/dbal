@@ -10,7 +10,7 @@ use Doctrine\DBAL\Types\BigIntType;
 use Doctrine\DBAL\Types\IntegerType;
 use Doctrine\DBAL\Types\SmallIntType;
 
-class DBAL752Test extends FunctionalTestCase
+final class DBAL752Test extends FunctionalTestCase
 {
     protected function setUp(): void
     {

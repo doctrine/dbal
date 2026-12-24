@@ -7,7 +7,7 @@ namespace Doctrine\DBAL\Tests\Platforms;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\MariaDB120300Platform;
 
-class MariaDB120300PlatformTest extends MariaDB110700PlatformTest
+final class MariaDB120300PlatformTest extends MariaDB110700PlatformTest
 {
     public function createPlatform(): AbstractPlatform
     {

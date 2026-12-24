@@ -9,7 +9,7 @@ use Doctrine\DBAL\Schema\Identifier;
 use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\TestCase;
 
-class IdentifierTest extends TestCase
+final class IdentifierTest extends TestCase
 {
     use VerifyDeprecations;
 

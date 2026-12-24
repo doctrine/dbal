@@ -9,7 +9,7 @@ use Doctrine\DBAL\Schema\Index\IndexedColumn;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use PHPUnit\Framework\TestCase;
 
-class IndexedColumnTest extends TestCase
+final class IndexedColumnTest extends TestCase
 {
     public function testNonPositiveColumnLength(): void
     {

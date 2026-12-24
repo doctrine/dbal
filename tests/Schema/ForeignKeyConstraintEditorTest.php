@@ -14,7 +14,7 @@ use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use PHPUnit\Framework\TestCase;
 
-class ForeignKeyConstraintEditorTest extends TestCase
+final class ForeignKeyConstraintEditorTest extends TestCase
 {
     public function testReferencedTableNameNotSet(): void
     {

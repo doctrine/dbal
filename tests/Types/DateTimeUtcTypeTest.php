@@ -15,7 +15,7 @@ use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
-class DateTimeUtcTypeTest extends TestCase
+final class DateTimeUtcTypeTest extends TestCase
 {
     use VerifyDeprecations;
 

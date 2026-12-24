@@ -13,7 +13,7 @@ use Doctrine\DBAL\Schema\Name\Parser\GenericNameParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class GenericNameParserTest extends TestCase
+final class GenericNameParserTest extends TestCase
 {
     private GenericNameParser $parser;
 

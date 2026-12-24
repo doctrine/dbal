@@ -29,7 +29,7 @@ use function array_shift;
 use function array_values;
 use function assert;
 
-class SQLiteSchemaManagerTest extends SchemaManagerFunctionalTestCase
+final class SQLiteSchemaManagerTest extends SchemaManagerFunctionalTestCase
 {
     use VerifyDeprecations;
 

@@ -8,7 +8,7 @@ use Doctrine\DBAL\Portability\Converter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ConverterTest extends TestCase
+final class ConverterTest extends TestCase
 {
     /**
      * @param list<mixed>|false $row

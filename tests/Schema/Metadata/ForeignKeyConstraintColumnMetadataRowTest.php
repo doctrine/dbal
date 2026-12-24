@@ -10,7 +10,7 @@ use Doctrine\DBAL\Schema\ForeignKeyConstraint\ReferentialAction;
 use Doctrine\DBAL\Schema\Metadata\ForeignKeyConstraintColumnMetadataRow;
 use PHPUnit\Framework\TestCase;
 
-class ForeignKeyConstraintColumnMetadataRowTest extends TestCase
+final class ForeignKeyConstraintColumnMetadataRowTest extends TestCase
 {
     public function testNeitherIdNorName(): void
     {

@@ -10,7 +10,7 @@ use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Schema\SQLiteSchemaManager;
 use PHPUnit\Framework\TestCase;
 
-class SQLiteSchemaManagerTest extends TestCase
+final class SQLiteSchemaManagerTest extends TestCase
 {
     /**
      * TODO move to functional test once SqliteSchemaManager::selectForeignKeyColumns can honor database/schema name

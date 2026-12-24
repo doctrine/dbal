@@ -8,7 +8,7 @@ use Doctrine\DBAL\Driver\PDO\Exception\InvalidConfiguration;
 use Doctrine\DBAL\Driver\PDO\SQLite\Driver;
 use Doctrine\DBAL\Tests\Driver\AbstractSQLiteDriverTestCase;
 
-class DriverTest extends AbstractSQLiteDriverTestCase
+final class DriverTest extends AbstractSQLiteDriverTestCase
 {
     public function testUserIsFalse(): void
     {

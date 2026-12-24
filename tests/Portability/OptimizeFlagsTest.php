@@ -10,7 +10,7 @@ use Doctrine\DBAL\Portability\Connection;
 use Doctrine\DBAL\Portability\OptimizeFlags;
 use PHPUnit\Framework\TestCase;
 
-class OptimizeFlagsTest extends TestCase
+final class OptimizeFlagsTest extends TestCase
 {
     private OptimizeFlags $optimizeFlags;
 

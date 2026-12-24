@@ -15,7 +15,7 @@ use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class AbstractAssetTest extends TestCase
+final class AbstractAssetTest extends TestCase
 {
     use VerifyDeprecations;
 

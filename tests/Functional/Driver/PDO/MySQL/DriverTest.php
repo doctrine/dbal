@@ -11,7 +11,7 @@ use Doctrine\DBAL\Tests\TestUtil;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 #[RequiresPhpExtension('pdo_mysql')]
-class DriverTest extends AbstractDriverTestCase
+final class DriverTest extends AbstractDriverTestCase
 {
     protected function setUp(): void
     {

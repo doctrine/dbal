@@ -28,7 +28,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use function sprintf;
 use function version_compare;
 
-class PostgreSQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
+final class PostgreSQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
 {
     protected function supportsPlatform(AbstractPlatform $platform): bool
     {

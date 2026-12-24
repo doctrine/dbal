@@ -8,7 +8,7 @@ use Doctrine\DBAL\Driver\IBMDB2\DataSourceName;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class DataSourceNameTest extends TestCase
+final class DataSourceNameTest extends TestCase
 {
     /** @param array<string, mixed> $params */
     #[DataProvider('connectionParametersProvider')]

@@ -12,7 +12,7 @@ use Doctrine\DBAL\Platforms\MySQLPlatform;
 use Doctrine\DBAL\Schema\ComparatorConfig;
 use Doctrine\DBAL\Tests\Schema\AbstractComparatorTestCase;
 
-class ComparatorTest extends AbstractComparatorTestCase
+final class ComparatorTest extends AbstractComparatorTestCase
 {
     protected function createComparator(ComparatorConfig $config): Comparator
     {

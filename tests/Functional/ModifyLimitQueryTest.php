@@ -18,7 +18,7 @@ use function count;
 
 use const CASE_LOWER;
 
-class ModifyLimitQueryTest extends FunctionalTestCase
+final class ModifyLimitQueryTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

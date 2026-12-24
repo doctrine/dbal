@@ -9,7 +9,7 @@ use Doctrine\DBAL\SQL\Parser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ConvertPositionalToNamedPlaceholdersTest extends TestCase
+final class ConvertPositionalToNamedPlaceholdersTest extends TestCase
 {
     /** @param array<int, string> $expectedOutputParamsMap */
     #[DataProvider('positionalToNamedPlaceholdersProvider')]

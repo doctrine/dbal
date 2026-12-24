@@ -10,7 +10,7 @@ use Doctrine\DBAL\Tests\FunctionalTestCase;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 #[RequiresPhpExtension('mysqli')]
-class ConnectionTest extends FunctionalTestCase
+final class ConnectionTest extends FunctionalTestCase
 {
     public function testHostnameIsRequiredForPersistentConnection(): void
     {

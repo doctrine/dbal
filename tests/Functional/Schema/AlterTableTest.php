@@ -22,7 +22,7 @@ use Doctrine\DBAL\Types\Types;
 
 use function array_values;
 
-class AlterTableTest extends FunctionalTestCase
+final class AlterTableTest extends FunctionalTestCase
 {
     public function testAddPrimaryKeyOnExistingColumn(): void
     {

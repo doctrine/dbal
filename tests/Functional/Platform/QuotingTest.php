@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 use function key;
 
-class QuotingTest extends FunctionalTestCase
+final class QuotingTest extends FunctionalTestCase
 {
     #[DataProvider('stringLiteralProvider')]
     public function testQuoteStringLiteral(string $string): void

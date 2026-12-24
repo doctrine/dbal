@@ -19,7 +19,7 @@ use Doctrine\DBAL\Types\Types;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /** @extends AbstractPlatformTestCase<DB2Platform> */
-class DB2PlatformTest extends AbstractPlatformTestCase
+final class DB2PlatformTest extends AbstractPlatformTestCase
 {
     public function createPlatform(): AbstractPlatform
     {

@@ -16,7 +16,7 @@ use function str_repeat;
  * This class holds tests that make sure generated SQL statements respect to platform restrictions
  * like maximum element name length
  */
-class PlatformRestrictionsTest extends FunctionalTestCase
+final class PlatformRestrictionsTest extends FunctionalTestCase
 {
     /**
      * Tests element names that are at the boundary of the identifier length limit.

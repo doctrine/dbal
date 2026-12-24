@@ -9,7 +9,7 @@ use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
 use Doctrine\DBAL\Schema\Sequence;
 use PHPUnit\Framework\TestCase;
 
-class SequenceEditorTest extends TestCase
+final class SequenceEditorTest extends TestCase
 {
     public function testNameNotSet(): void
     {

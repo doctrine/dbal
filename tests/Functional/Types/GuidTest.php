@@ -9,7 +9,7 @@ use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Types\Types;
 
-class GuidTest extends FunctionalTestCase
+final class GuidTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

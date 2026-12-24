@@ -13,7 +13,7 @@ use Doctrine\DBAL\Types\ConversionException;
 use Doctrine\DBAL\Types\DateTimeTzImmutableType;
 use PHPUnit\Framework\TestCase;
 
-class DateTimeTzImmutableTypeTest extends TestCase
+final class DateTimeTzImmutableTypeTest extends TestCase
 {
     private DateTimeTzImmutableType $type;
 

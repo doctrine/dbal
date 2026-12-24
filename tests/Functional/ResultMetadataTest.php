@@ -18,7 +18,7 @@ use function strtolower;
 
 use const PHP_VERSION_ID;
 
-class ResultMetadataTest extends FunctionalTestCase
+final class ResultMetadataTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

@@ -16,7 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 use function array_map;
 
-class RenameColumnTest extends FunctionalTestCase
+final class RenameColumnTest extends FunctionalTestCase
 {
     /**
      * @param non-empty-string $oldColumnName

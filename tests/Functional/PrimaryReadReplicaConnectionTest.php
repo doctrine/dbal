@@ -19,7 +19,7 @@ use function array_change_key_case;
 use const CASE_LOWER;
 
 /** @phpstan-import-type Params from DriverManager */
-class PrimaryReadReplicaConnectionTest extends FunctionalTestCase
+final class PrimaryReadReplicaConnectionTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

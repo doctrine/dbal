@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 
 use function array_values;
 
-class TableEditorTest extends TestCase
+final class TableEditorTest extends TestCase
 {
     public function testSetUnquotedName(): void
     {

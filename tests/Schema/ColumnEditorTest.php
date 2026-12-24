@@ -12,7 +12,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\TestCase;
 
-class ColumnEditorTest extends TestCase
+final class ColumnEditorTest extends TestCase
 {
     use VerifyDeprecations;
 

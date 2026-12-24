@@ -11,7 +11,7 @@ use Doctrine\DBAL\Tests\TestUtil;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 #[RequiresPhpExtension('sqlsrv')]
-class DriverTest extends AbstractDriverTestCase
+final class DriverTest extends AbstractDriverTestCase
 {
     protected function setUp(): void
     {
@@ -29,7 +29,7 @@ class DriverTest extends AbstractDriverTestCase
         return new Driver();
     }
 
-    protected static function getDatabaseNameForConnectionWithoutDatabaseNameParameter(): ?string
+    protected static function getDatabaseNameForConnectionWithoutDatabaseNameParameter(): string
     {
         return 'master';
     }

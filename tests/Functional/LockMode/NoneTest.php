@@ -18,7 +18,7 @@ use Doctrine\DBAL\Tests\TestUtil;
 use Doctrine\DBAL\TransactionIsolationLevel;
 use Doctrine\DBAL\Types\Types;
 
-class NoneTest extends FunctionalTestCase
+final class NoneTest extends FunctionalTestCase
 {
     private Connection $connection2;
 

@@ -13,7 +13,7 @@ use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Tools\DsnParser;
 use Doctrine\DBAL\Types\Types;
 
-class OtherSchemaTest extends FunctionalTestCase
+final class OtherSchemaTest extends FunctionalTestCase
 {
     public function testATableCanBeCreatedInAnotherSchema(): void
     {

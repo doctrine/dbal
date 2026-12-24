@@ -16,7 +16,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 use function method_exists;
 use function str_replace;
 
-class RunSqlCommandTest extends TestCase
+final class RunSqlCommandTest extends TestCase
 {
     private CommandTester $commandTester;
     private RunSqlCommand $command;

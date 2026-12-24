@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 #[RequiresPhpExtension('oci8')]
-class StatementTest extends FunctionalTestCase
+final class StatementTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

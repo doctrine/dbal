@@ -17,7 +17,7 @@ use const PHP_INT_MAX;
 use const PHP_INT_MIN;
 use const PHP_INT_SIZE;
 
-class BigIntTypeTest extends FunctionalTestCase
+final class BigIntTypeTest extends FunctionalTestCase
 {
     #[DataProvider('provideBigIntLiterals')]
     public function testSelectBigInt(string $sqlLiteral, int|string|null $expectedValue): void

@@ -19,7 +19,7 @@ use function array_keys;
 use function array_merge;
 use function strlen;
 
-class PortabilityTest extends FunctionalTestCase
+final class PortabilityTest extends FunctionalTestCase
 {
     protected function tearDown(): void
     {

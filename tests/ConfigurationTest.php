@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Unit tests for the configuration container.
  */
-class ConfigurationTest extends TestCase
+final class ConfigurationTest extends TestCase
 {
     /**
      * The configuration container instance under test.

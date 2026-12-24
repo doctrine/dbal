@@ -10,7 +10,7 @@ use Doctrine\DBAL\Schema\Name\UnquotedIdentifierFolding;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class IdentifierTest extends TestCase
+final class IdentifierTest extends TestCase
 {
     public function testIdentifierCannotBeEmpty(): void
     {

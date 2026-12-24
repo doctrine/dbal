@@ -13,7 +13,7 @@ use ReflectionProperty;
 
 use function sprintf;
 
-class StatementTest extends FunctionalTestCase
+final class StatementTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

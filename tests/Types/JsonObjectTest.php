@@ -16,7 +16,7 @@ use stdClass;
 use function base64_encode;
 use function fopen;
 
-class JsonObjectTest extends TestCase
+final class JsonObjectTest extends TestCase
 {
     protected AbstractPlatform&Stub $platform;
     protected JsonObjectType $type;

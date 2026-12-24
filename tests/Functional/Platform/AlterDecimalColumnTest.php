@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 use function sprintf;
 
-class AlterDecimalColumnTest extends FunctionalTestCase
+final class AlterDecimalColumnTest extends FunctionalTestCase
 {
     #[DataProvider('scaleAndPrecisionProvider')]
     public function testAlterPrecisionAndScale(int $newPrecision, int $newScale, string $typeName): void

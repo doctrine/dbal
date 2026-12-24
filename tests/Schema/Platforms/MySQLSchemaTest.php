@@ -19,7 +19,7 @@ use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Types\Types;
 use PHPUnit\Framework\TestCase;
 
-class MySQLSchemaTest extends TestCase
+final class MySQLSchemaTest extends TestCase
 {
     private AbstractPlatform $platform;
 

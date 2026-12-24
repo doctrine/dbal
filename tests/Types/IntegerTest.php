@@ -9,7 +9,7 @@ use Doctrine\DBAL\Types\IntegerType;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
-class IntegerTest extends TestCase
+final class IntegerTest extends TestCase
 {
     private AbstractPlatform&Stub $platform;
     private IntegerType $type;

@@ -25,7 +25,7 @@ use function strtotime;
 
 use const CASE_LOWER;
 
-class DataAccessTest extends FunctionalTestCase
+final class DataAccessTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

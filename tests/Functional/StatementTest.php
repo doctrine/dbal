@@ -26,7 +26,7 @@ use function ini_set;
 use function sprintf;
 use function stream_get_contents;
 
-class StatementTest extends FunctionalTestCase
+final class StatementTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

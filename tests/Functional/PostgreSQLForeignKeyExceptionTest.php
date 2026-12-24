@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 use function sprintf;
 
-class PostgreSQLForeignKeyExceptionTest extends FunctionalTestCase
+final class PostgreSQLForeignKeyExceptionTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

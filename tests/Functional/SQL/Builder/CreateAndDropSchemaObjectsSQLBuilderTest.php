@@ -14,7 +14,7 @@ use Doctrine\DBAL\Types\Types;
 
 use function strtolower;
 
-class CreateAndDropSchemaObjectsSQLBuilderTest extends FunctionalTestCase
+final class CreateAndDropSchemaObjectsSQLBuilderTest extends FunctionalTestCase
 {
     public function testCreateAndDropTablesWithCircularForeignKeys(): void
     {

@@ -8,7 +8,7 @@ use Doctrine\DBAL\Types\Exception\TypeNotRegistered;
 use Doctrine\DBAL\Types\Type;
 use PHPUnit\Framework\TestCase;
 
-class TypeNotRegisteredTest extends TestCase
+final class TypeNotRegisteredTest extends TestCase
 {
     public function testNew(): void
     {

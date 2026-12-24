@@ -11,7 +11,7 @@ use Doctrine\DBAL\Tests\Driver\AbstractOracleDriverTestCase;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 #[RequiresPhpExtension('oci8')]
-class DriverTest extends AbstractOracleDriverTestCase
+final class DriverTest extends AbstractOracleDriverTestCase
 {
     public function testPersistentAndExclusiveAreMutuallyExclusive(): void
     {

@@ -10,7 +10,7 @@ use Doctrine\DBAL\Schema\Name;
 use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\TestCase;
 
-class AbstractNamedObjectTest extends TestCase
+final class AbstractNamedObjectTest extends TestCase
 {
     use VerifyDeprecations;
 

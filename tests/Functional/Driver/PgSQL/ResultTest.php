@@ -20,7 +20,7 @@ use function pg_result_status;
 
 use const PGSQL_TUPLES_OK;
 
-class ResultTest extends FunctionalTestCase
+final class ResultTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

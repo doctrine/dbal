@@ -10,7 +10,7 @@ use Doctrine\DBAL\Schema\View;
 use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\TestCase;
 
-class ViewTest extends TestCase
+final class ViewTest extends TestCase
 {
     use VerifyDeprecations;
 

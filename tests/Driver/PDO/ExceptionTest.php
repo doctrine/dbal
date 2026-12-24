@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 
 #[RequiresPhpExtension('pdo')]
-class ExceptionTest extends TestCase
+final class ExceptionTest extends TestCase
 {
     private const ERROR_CODE = 666;
 

@@ -22,7 +22,7 @@ use function sprintf;
 
 use const E_WARNING;
 
-class TransactionTest extends FunctionalTestCase
+final class TransactionTest extends FunctionalTestCase
 {
     public function testBeginTransactionFailure(): void
     {

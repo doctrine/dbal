@@ -10,7 +10,7 @@ use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Tests\TestUtil;
 use Doctrine\DBAL\Types\Types;
 
-class DBAL6044Test extends FunctionalTestCase
+final class DBAL6044Test extends FunctionalTestCase
 {
     protected function setUp(): void
     {

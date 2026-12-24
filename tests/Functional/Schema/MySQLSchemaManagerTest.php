@@ -31,7 +31,7 @@ use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 
 use function array_keys;
 
-class MySQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
+final class MySQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
 {
     use VerifyDeprecations;
 

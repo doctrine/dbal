@@ -9,7 +9,7 @@ use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use PHPUnit\Framework\TestCase;
 
-class PrimaryKeyConstraintEditorTest extends TestCase
+final class PrimaryKeyConstraintEditorTest extends TestCase
 {
     public function testColumnNamesNotSet(): void
     {

@@ -19,7 +19,7 @@ use Doctrine\DBAL\Tests\TestUtil;
 use Doctrine\DBAL\Types\Types;
 use Throwable;
 
-class WriteTest extends FunctionalTestCase
+final class WriteTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

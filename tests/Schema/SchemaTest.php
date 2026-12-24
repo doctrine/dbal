@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 use function array_shift;
 use function strlen;
 
-class SchemaTest extends TestCase
+final class SchemaTest extends TestCase
 {
     use VerifyDeprecations;
 

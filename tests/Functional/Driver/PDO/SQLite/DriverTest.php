@@ -11,7 +11,7 @@ use Doctrine\DBAL\Tests\TestUtil;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 #[RequiresPhpExtension('pdo_sqlite')]
-class DriverTest extends AbstractDriverTestCase
+final class DriverTest extends AbstractDriverTestCase
 {
     protected function setUp(): void
     {
@@ -24,7 +24,7 @@ class DriverTest extends AbstractDriverTestCase
         self::markTestSkipped('This test requires the pdo_sqlite driver.');
     }
 
-    protected static function getDatabaseNameForConnectionWithoutDatabaseNameParameter(): ?string
+    protected static function getDatabaseNameForConnectionWithoutDatabaseNameParameter(): string
     {
         return 'main';
     }

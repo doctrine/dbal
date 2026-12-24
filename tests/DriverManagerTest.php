@@ -20,7 +20,7 @@ use function array_merge;
 use function in_array;
 
 /** @phpstan-import-type Params from DriverManager */
-class DriverManagerTest extends TestCase
+final class DriverManagerTest extends TestCase
 {
     use VerifyDeprecations;
 

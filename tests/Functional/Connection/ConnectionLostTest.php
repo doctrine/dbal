@@ -10,7 +10,7 @@ use Doctrine\DBAL\Tests\FunctionalTestCase;
 
 use function sleep;
 
-class ConnectionLostTest extends FunctionalTestCase
+final class ConnectionLostTest extends FunctionalTestCase
 {
     protected function setUp(): void
     {

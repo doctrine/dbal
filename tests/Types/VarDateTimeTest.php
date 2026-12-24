@@ -12,7 +12,7 @@ use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
-class VarDateTimeTest extends TestCase
+final class VarDateTimeTest extends TestCase
 {
     use VerifyDeprecations;
 
