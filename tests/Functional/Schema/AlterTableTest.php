@@ -13,12 +13,16 @@ use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ColumnEditor;
 use Doctrine\DBAL\Schema\ComparatorConfig;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
+use Doctrine\DBAL\Schema\Name\Identifier;
+use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
+use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Schema\TableEditor;
 use Doctrine\DBAL\Schema\UniqueConstraint;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Types\Types;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 use function array_values;
 
@@ -357,6 +361,72 @@ class AlterTableTest extends FunctionalTestCase
         });
     }
 
+    #[DataProvider('tableInNamedSchemaProvider')]
+    public function testAlterPrimaryKeyOfTableInNamedSchema(
+        UnqualifiedName $schemaName,
+        OptionallyQualifiedName $tableName,
+    ): void {
+        $table = $this->createTableInNamedSchema($schemaName, $tableName);
+
+        $this->testMigration($table, static function (TableEditor $editor): void {
+            $editor
+                ->dropPrimaryKeyConstraint()
+                ->addPrimaryKeyConstraint(
+                    PrimaryKeyConstraint::editor()
+                        ->setUnquotedColumnNames('id2')
+                        ->create(),
+                );
+        });
+    }
+
+    #[DataProvider('tableInNamedSchemaProvider')]
+    public function testDropIntrospectedPrimaryKeyOfTableInNamedSchema(
+        UnqualifiedName $schemaName,
+        OptionallyQualifiedName $tableName,
+    ): void {
+        $this->createTableInNamedSchema($schemaName, $tableName);
+
+        $table = $this->connection->createSchemaManager()
+            ->introspectTable($tableName->toString());
+
+        $this->testMigration($table, static function (TableEditor $editor): void {
+            $editor->dropPrimaryKeyConstraint();
+        });
+    }
+
+    /** @return iterable<string, array{UnqualifiedName, OptionallyQualifiedName}> */
+    public static function tableInNamedSchemaProvider(): iterable
+    {
+        yield 'unquoted' => [
+            UnqualifiedName::unquoted('other_schema'),
+            OptionallyQualifiedName::unquoted('alter_pk', 'other_schema'),
+        ];
+
+        yield 'quoted' => [
+            UnqualifiedName::quoted('Quoted_Schema'),
+            OptionallyQualifiedName::quoted('Alter_PK', 'Quoted_Schema'),
+        ];
+
+        yield 'unquoted table in quoted schema' => [
+            UnqualifiedName::quoted('Quoted_Schema'),
+            new OptionallyQualifiedName(Identifier::unquoted('alter_pk'), Identifier::quoted('Quoted_Schema')),
+        ];
+    }
+
+    public function testDropIntrospectedPrimaryKeyOfTableWithReservedName(): void
+    {
+        $this->ensureDroppingPrimaryKeyConstraintIsSupported();
+
+        $this->createTableWithPrimaryKey(OptionallyQualifiedName::unquoted('user'));
+
+        $table = $this->connection->createSchemaManager()
+            ->introspectTable('user');
+
+        $this->testMigration($table, static function (TableEditor $editor): void {
+            $editor->dropPrimaryKeyConstraint();
+        });
+    }
+
     public function testAlterTableKeepsUniqueConstraint(): void
     {
         $this->dropTableIfExists('users');
@@ -479,6 +549,45 @@ class AlterTableTest extends FunctionalTestCase
                         ->create(),
                 );
         });
+    }
+
+    private function createTableInNamedSchema(UnqualifiedName $schemaName, OptionallyQualifiedName $tableName): Table
+    {
+        if (! $this->connection->getDatabasePlatform()->supportsSchemas()) {
+            self::markTestSkipped('The currently used database platform does not support schemas.');
+        }
+
+        $this->ensureDroppingPrimaryKeyConstraintIsSupported();
+
+        $this->dropAndCreateSchema($schemaName);
+
+        return $this->createTableWithPrimaryKey($tableName);
+    }
+
+    private function createTableWithPrimaryKey(OptionallyQualifiedName $tableName): Table
+    {
+        $table = Table::editor()
+            ->setName($tableName)
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id1')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('id2')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedColumnNames('id1', 'id2')
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        return $table;
     }
 
     private function ensureDroppingPrimaryKeyConstraintIsSupported(): void
