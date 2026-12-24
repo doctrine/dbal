@@ -66,6 +66,7 @@ class UniqueConstraint extends AbstractOptionallyNamedObject
         array $flags = [],
         private readonly array $options = [],
         private ObjectOrigin $origin = ObjectOrigin::DECLARED,
+        private ?Index $backingIndex = null,
     ) {
         if (count($columns) < 1) {
             Deprecation::trigger(
@@ -234,6 +235,7 @@ class UniqueConstraint extends AbstractOptionallyNamedObject
 
         $this->flags[strtolower($flag)] = true;
         $this->origin                   = ObjectOrigin::DECLARED;
+        $this->backingIndex             = null;
 
         return $this;
     }
@@ -269,6 +271,14 @@ class UniqueConstraint extends AbstractOptionallyNamedObject
     }
 
     /**
+     * Returns the index that backs this constraint, if introspection reported one.
+     */
+    public function getBackingIndex(): ?Index
+    {
+        return $this->backingIndex;
+    }
+
+    /**
      * Removes a flag.
      *
      * @deprecated Use {@see UniqueConstraintEditor::setIsClustered()} instead.
@@ -284,7 +294,8 @@ class UniqueConstraint extends AbstractOptionallyNamedObject
 
         unset($this->flags[strtolower($flag)]);
 
-        $this->origin = ObjectOrigin::DECLARED;
+        $this->origin       = ObjectOrigin::DECLARED;
+        $this->backingIndex = null;
     }
 
     /** @deprecated */
