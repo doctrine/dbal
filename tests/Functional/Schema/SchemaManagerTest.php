@@ -8,6 +8,7 @@ use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Exception\TableExistsException;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\DBAL\Platforms\Exception\NotSupported;
+use Doctrine\DBAL\Platforms\MySQL80Platform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\AbstractSchemaManager;
 use Doctrine\DBAL\Schema\Column;
@@ -629,6 +630,72 @@ final class SchemaManagerTest extends FunctionalTestCase
             UnqualifiedName::quoted('Orders_index'),
             static fn (AbstractSchemaManager $sm): array => $sm->introspectTableIndexesByQuotedName('Orders'),
         ];
+    }
+
+    #[TestWith(['(LOWER(name))'])]
+    #[TestWith(['id, (LOWER(name))'])]
+    public function testIntrospectTableIndexesWithIndexOnExpression(string $keyParts): void
+    {
+        $index = $this->createTableWithIndexOnExpression($keyParts);
+
+        $this->assertIndexListEquals(
+            [$index],
+            $this->schemaManager->introspectTableIndexesByUnquotedName('expression_index'),
+        );
+    }
+
+    #[TestWith(['(LOWER(name))'])]
+    #[TestWith(['id, (LOWER(name))'])]
+    public function testIntrospectTableWithIndexOnExpression(string $keyParts): void
+    {
+        $index = $this->createTableWithIndexOnExpression($keyParts);
+
+        $this->assertIndexListEquals(
+            [$index],
+            $this->schemaManager->introspectTable('expression_index')
+                ->getIndexes(),
+        );
+    }
+
+    /**
+     * Creates a table with an index on a column and an index on the given key parts and returns the former.
+     */
+    private function createTableWithIndexOnExpression(string $keyParts): Index
+    {
+        $platform = $this->connection->getDatabasePlatform();
+
+        if (! $platform instanceof MySQL80Platform && ! $platform instanceof SQLitePlatform) {
+            self::markTestSkipped('This test covers indexes on expressions on MySQL 8.0+ and SQLite.');
+        }
+
+        $index = Index::editor()
+            ->setUnquotedName('expression_index_name')
+            ->setUnquotedColumnNames('name')
+            ->create();
+
+        $table = Table::editor()
+            ->setUnquotedName('expression_index')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('name')
+                    ->setTypeName(Types::STRING)
+                    ->setLength(32)
+                    ->create(),
+            )
+            ->setIndexes($index)
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        $this->connection->executeStatement(
+            sprintf('CREATE INDEX expression_index_expr ON expression_index (%s)', $keyParts),
+        );
+
+        return $index;
     }
 
     /** @param callable(AbstractSchemaManager): list<UniqueConstraint> $introspect */

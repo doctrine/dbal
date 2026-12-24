@@ -327,6 +327,8 @@ final readonly class SQLiteMetadataProvider implements MetadataProvider
                      JOIN pragma_index_info(i.name) c
             WHERE %s
               AND i.name NOT LIKE 'sqlite_%%'
+              -- exclude indexes on expressions
+              AND NOT EXISTS (SELECT 1 FROM pragma_index_info(i.name) WHERE name IS NULL)
             ORDER BY t.name,
                      i.name,
                      c.seqno
