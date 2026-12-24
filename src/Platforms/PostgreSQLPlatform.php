@@ -31,6 +31,7 @@ use function is_array;
 use function is_bool;
 use function is_numeric;
 use function is_string;
+use function preg_match;
 use function sprintf;
 use function str_contains;
 use function str_ends_with;
@@ -373,10 +374,20 @@ class PostgreSQLPlatform extends AbstractPlatform
 
     public function getDropIndexSQL(string $name, string $table): string
     {
-        if (str_ends_with($table, '"')) {
-            $primaryKeyName = substr($table, 0, -1) . '_pkey"';
+        $unqualifiedTable = $table;
+
+        if (preg_match('/^(?:"[^"]+"|[^".]+)\.(.+)$/', $table, $matches) === 1) {
+            $unqualifiedTable = $matches[1];
+        }
+
+        if (str_ends_with($unqualifiedTable, '"')) {
+            $primaryKeyName = substr($unqualifiedTable, 0, -1) . '_pkey"';
         } else {
-            $primaryKeyName = $table . '_pkey';
+            $primaryKeyName = $unqualifiedTable . '_pkey';
+        }
+
+        if (strtolower($name) === $name && trim($name, '"') === trim($primaryKeyName, '"')) {
+            $primaryKeyName = $name;
         }
 
         if ($name === '"primary"' || $name === $primaryKeyName) {

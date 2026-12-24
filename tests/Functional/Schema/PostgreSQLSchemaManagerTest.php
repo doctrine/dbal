@@ -11,6 +11,7 @@ use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\Exception\TableDoesNotExist;
 use Doctrine\DBAL\Schema\Index;
 use Doctrine\DBAL\Schema\Index\IndexType;
+use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use Doctrine\DBAL\Schema\Schema;
@@ -394,6 +395,29 @@ class PostgreSQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
         $schemaManager->dropSchemaObjects($schema);
 
         self::assertFalse($schemaManager->tablesExist(['test_autoincrement']));
+    }
+
+    public function testDropPrimaryKeyOfTableWithDotInName(): void
+    {
+        $this->connection->executeStatement('DROP TABLE IF EXISTS "dotted.name"');
+        $this->connection->executeStatement('CREATE TABLE "dotted.name" (id INTEGER PRIMARY KEY)');
+
+        $this->schemaManager->dropIndex('"dotted.name_pkey"', '"dotted.name"');
+
+        self::assertNull($this->schemaManager->introspectTablePrimaryKeyConstraint(
+            OptionallyQualifiedName::quoted('dotted.name'),
+        ));
+    }
+
+    public function testDropIndexWithPrimaryKeyNameInDifferentCase(): void
+    {
+        $this->dropTableIfExists('customers');
+        $this->connection->executeStatement('CREATE TABLE customers (id INTEGER PRIMARY KEY)');
+        $this->connection->executeStatement('CREATE INDEX "Customers_pkey" ON customers (id)');
+
+        $this->schemaManager->dropIndex('"Customers_pkey"', 'Customers');
+
+        self::assertCount(0, $this->schemaManager->introspectTableIndexesByUnquotedName('customers'));
     }
 
     public function testListTableDetailsWhenCurrentSchemaNameQuoted(): void
