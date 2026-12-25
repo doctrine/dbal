@@ -13,6 +13,7 @@ use Rector\Php80\Rector\Ternary\GetDebugTypeRector;
 use Rector\Php80\Rector\Ternary\TernaryToNullsafeCoalesceRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
 use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
+use Rector\Php82\Rector\Class_\ReadOnlyClassRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\NarrowUnusedSetUpDefinedPropertyRector;
 use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEqualsToSameRector;
 use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertIssetToSpecificMethodRector;
@@ -39,6 +40,7 @@ return RectorConfig::configure()
         FunctionFirstClassCallableRector::class,
         GetDebugTypeRector::class,
         NarrowUnusedSetUpDefinedPropertyRector::class,
+        ReadOnlyClassRector::class,
         ReadOnlyPropertyRector::class,
         StrContainsRector::class,
         StringableForToStringRector::class,

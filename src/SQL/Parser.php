@@ -26,7 +26,7 @@ use const PREG_NO_ERROR;
  *
  * @see https://github.com/php/php-src/blob/php-7.4.12/ext/pdo/pdo_sql_parser.re#L49-L69
  */
-final class Parser
+final readonly class Parser
 {
     private const SPECIAL_CHARS = ':\?\'"`\\[\\-\\/';
 
@@ -43,8 +43,8 @@ final class Parser
     // An unbounded run exhausts pcre.backtrack_limit on multi-megabyte statements.
     private const MAX_TOKENS_PER_MATCH = 64;
 
-    private readonly string $sqlPattern;
-    private readonly string $tokenPattern;
+    private string $sqlPattern;
+    private string $tokenPattern;
 
     public function __construct(bool $mySQLStringEscaping)
     {
