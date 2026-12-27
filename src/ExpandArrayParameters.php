@@ -8,11 +8,15 @@ use Doctrine\DBAL\ArrayParameters\Exception\MissingNamedParameter;
 use Doctrine\DBAL\ArrayParameters\Exception\MissingPositionalParameter;
 use Doctrine\DBAL\SQL\Parser\Visitor;
 use Doctrine\DBAL\Types\Type;
+use TypeError;
 
 use function array_fill;
 use function array_key_exists;
 use function count;
+use function get_debug_type;
 use function implode;
+use function is_array;
+use function sprintf;
 use function substr;
 
 /** @phpstan-import-type WrapperParameterTypeArray from Connection */
@@ -96,6 +100,11 @@ final class ExpandArrayParameters implements Visitor
             return;
         }
 
+        if (! is_array($value)) {
+            // @phpstan-ignore missingType.checkedException
+            throw new TypeError(sprintf('Parameter "%s" must be an array, %s given.', $key, get_debug_type($value)));
+        }
+
         if (count($value) === 0) {
             $this->convertedSQL[] = 'NULL';
 
@@ -111,7 +120,7 @@ final class ExpandArrayParameters implements Visitor
         return $this->convertedTypes;
     }
 
-    /** @param list<mixed> $values */
+    /** @param array<mixed> $values */
     private function appendTypedParameter(array $values, string|ParameterType|Type $type): void
     {
         $this->convertedSQL[] = implode(', ', array_fill(0, count($values), '?'));
