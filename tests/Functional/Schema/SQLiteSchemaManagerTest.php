@@ -245,6 +245,32 @@ SQL;
         $this->connection->executeStatement('CREATE TABLE products (name VARCHAR( 64 ), price DECIMAL( 10 , 2 ))');
     }
 
+    public function testIntrospectTableColumnsWithDigitsInTypeNames(): void
+    {
+        $this->createTableWithDigitsInTypeNames();
+
+        [$column] = $this->schemaManager->introspectTableColumnsByUnquotedName('products');
+
+        self::assertSame(Types::STRING, $column->getTypeName());
+        self::assertSame(50, $column->getLength());
+    }
+
+    public function testIntrospectSchemaWithDigitsInTypeNames(): void
+    {
+        $this->createTableWithDigitsInTypeNames();
+
+        $column = $this->schemaManager->introspectSchema()->getTable('products')->getColumn('name');
+
+        self::assertSame(Types::STRING, $column->getTypeName());
+        self::assertSame(50, $column->getLength());
+    }
+
+    private function createTableWithDigitsInTypeNames(): void
+    {
+        $this->dropTableIfExists('products');
+        $this->connection->executeStatement('CREATE TABLE products (name VARCHAR2(50))');
+    }
+
     public function testIntrospectTableColumnsWithUntypedColumn(): void
     {
         $this->createTableWithUntypedColumn();
