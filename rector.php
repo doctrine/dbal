@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
+use Rector\CodingStyle\Rector\Closure\ClosureDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\ConsistentImplodeRector;
 use Rector\CodingStyle\Rector\FuncCall\FunctionFirstClassCallableRector;
 use Rector\Config\RectorConfig;
@@ -36,6 +37,7 @@ return RectorConfig::configure()
         AssertEqualsToSameRector::class,
         AssertIssetToSpecificMethodRector::class,
         ClassOnObjectRector::class,
+        ClosureDelegatingCallToFirstClassCallableRector::class,
         ClosureReturnTypeRector::class,
         ConsistentImplodeRector::class,
         FinalizeTestCaseClassRector::class,

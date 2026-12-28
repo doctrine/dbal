@@ -73,9 +73,7 @@ abstract class AbstractSchemaManager
      */
     public function listDatabases(): array
     {
-        return array_map(function (array $row): string {
-            return $this->_getPortableDatabaseDefinition($row);
-        }, $this->connection->fetchAllAssociative(
+        return array_map($this->_getPortableDatabaseDefinition(...), $this->connection->fetchAllAssociative(
             $this->platform->getListDatabasesSQL(),
         ));
     }
@@ -106,9 +104,7 @@ abstract class AbstractSchemaManager
     public function listSequences(): array
     {
         return $this->filterAssetNames(
-            array_map(function (array $row): Sequence {
-                return $this->_getPortableSequenceDefinition($row);
-            }, $this->connection->fetchAllAssociative(
+            array_map($this->_getPortableSequenceDefinition(...), $this->connection->fetchAllAssociative(
                 $this->platform->getListSequencesSQL(
                     $this->getDatabase(__METHOD__),
                 ),
@@ -203,9 +199,7 @@ abstract class AbstractSchemaManager
     public function listTableNames(): array
     {
         return $this->filterAssetNames(
-            array_map(function (array $row): string {
-                return $this->_getPortableTableDefinition($row);
-            }, $this->selectTableNames(
+            array_map($this->_getPortableTableDefinition(...), $this->selectTableNames(
                 $this->getDatabase(__METHOD__),
             )->fetchAllAssociative()),
         );
@@ -516,9 +510,7 @@ abstract class AbstractSchemaManager
      */
     public function listViews(): array
     {
-        return array_map(function (array $row): View {
-            return $this->_getPortableViewDefinition($row);
-        }, $this->connection->fetchAllAssociative(
+        return array_map($this->_getPortableViewDefinition(...), $this->connection->fetchAllAssociative(
             $this->platform->getListViewsSQL(
                 $this->getDatabase(__METHOD__),
             ),

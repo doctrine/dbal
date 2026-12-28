@@ -674,9 +674,7 @@ class SQLServerPlatform extends AbstractPlatform
      */
     private function getRenameSQL(string ...$arguments): string
     {
-        return $this->getExecSQL('sp_rename', ...array_map(function (string $argument): string {
-            return $this->quoteNationalStringLiteral($argument);
-        }, $arguments));
+        return $this->getExecSQL('sp_rename', ...array_map($this->quoteNationalStringLiteral(...), $arguments));
     }
 
     /**
