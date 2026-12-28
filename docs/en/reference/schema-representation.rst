@@ -15,8 +15,8 @@ model work.
 Schema representation is completely decoupled from the Doctrine ORM.
 You can also use it in any other project to implement database migrations
 or for SQL schema generation for any metadata model that your
-application has. You can generate a Schema, as the example below
-shows:
+application has. The following example assumes that ``$myPlatform``
+supports sequences:
 
 .. code-block:: php
 
@@ -110,19 +110,13 @@ foreign key, sequence and index changes.
     <?php
     $schemaManager = $connection->createSchemaManager();
     $comparator = $schemaManager->createComparator();
-    $schemaDiff = $comparator->compare($fromSchema, $toSchema);
+    $schemaDiff = $comparator->compareSchemas($fromSchema, $toSchema);
 
-    $queries = $schemaDiff->toSql($myPlatform); // queries to get from one to another schema.
-    $saveQueries = $schemaDiff->toSaveSql($myPlatform);
+    $queries = $connection->getDatabasePlatform()->getAlterSchemaSQL($schemaDiff);
 
-The Save Diff mode is a specific mode that prevents the deletion of
-tables and sequences that might occur when making a diff of your
-schema. This is often necessary when your target schema is not
-complete but only describes a subset of your application.
-
-All methods that generate SQL queries for you make much effort to
-get the order of generation correct, so that no problems will ever
-occur with missing links of foreign keys.
+Review the generated SQL before executing it. If ``$toSchema`` describes
+only part of the database, the SQL can include statements that drop
+tables or sequences present in ``$fromSchema`` but absent from ``$toSchema``.
 
 Schema Assets
 -------------
