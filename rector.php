@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Rector\CodeQuality\Rector\BooleanOr\RepeatedOrEqualToInArrayRector;
 use Rector\CodingStyle\Rector\FuncCall\ConsistentImplodeRector;
 use Rector\CodingStyle\Rector\FuncCall\FunctionFirstClassCallableRector;
 use Rector\Config\RectorConfig;
@@ -42,6 +43,7 @@ return RectorConfig::configure()
         NarrowUnusedSetUpDefinedPropertyRector::class,
         ReadOnlyClassRector::class,
         ReadOnlyPropertyRector::class,
+        RepeatedOrEqualToInArrayRector::class,
         StrContainsRector::class,
         StringableForToStringRector::class,
         TernaryToNullsafeCoalesceRector::class,

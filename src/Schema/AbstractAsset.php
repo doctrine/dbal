@@ -20,6 +20,7 @@ use function crc32;
 use function dechex;
 use function explode;
 use function implode;
+use function in_array;
 use function sprintf;
 use function str_contains;
 use function str_replace;
@@ -334,7 +335,7 @@ abstract class AbstractAsset
             __METHOD__,
         );
 
-        return isset($identifier[0]) && ($identifier[0] === '`' || $identifier[0] === '"' || $identifier[0] === '[');
+        return isset($identifier[0]) && in_array($identifier[0], ['`', '"', '['], true);
     }
 
     /**

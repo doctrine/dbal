@@ -16,6 +16,7 @@ use function explode;
 use function func_get_arg;
 use function func_num_args;
 use function implode;
+use function in_array;
 use function is_string;
 use function preg_match;
 use function sprintf;
@@ -109,7 +110,7 @@ SQL,
                 break;
         }
 
-        if ($dbType === 'char' || $dbType === 'nchar' || $dbType === 'binary') {
+        if (in_array($dbType, ['char', 'nchar', 'binary'], true)) {
             $fixed = true;
         }
 
@@ -127,7 +128,7 @@ SQL,
             $options['comment'] = $tableColumn['comment'];
         }
 
-        if ($length !== 0 && ($type === 'text' || $type === 'string' || $type === 'binary')) {
+        if ($length !== 0 && in_array($type, ['text', 'string', 'binary'], true)) {
             $options['length'] = $length;
         }
 

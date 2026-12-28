@@ -12,6 +12,7 @@ use PDOException;
 use PDOStatement;
 
 use function assert;
+use function in_array;
 
 final readonly class Connection implements ConnectionInterface
 {
@@ -92,7 +93,7 @@ final readonly class Connection implements ConnectionInterface
         }
 
         // pdo_mysql & pdo_sqlite return '0', pdo_sqlsrv returns '' or false depending on the PHP version
-        if ($value === '0' || $value === '' || $value === false) {
+        if (in_array($value, ['0', '', false], true)) {
             throw NoIdentityValue::new();
         }
 

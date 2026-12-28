@@ -28,6 +28,7 @@ use Doctrine\DBAL\Types\Exception\TypesException;
 
 use function assert;
 use function implode;
+use function in_array;
 use function preg_match;
 use function sprintf;
 use function str_replace;
@@ -237,7 +238,7 @@ final readonly class SQLServerMetadataProvider implements MetadataProvider
             $editor->setScale((int) $scale);
         }
 
-        if ($dbType === 'char' || $dbType === 'nchar' || $dbType === 'binary') {
+        if (in_array($dbType, ['char', 'nchar', 'binary'], true)) {
             $editor->setFixed(true);
         }
 
@@ -245,7 +246,7 @@ final readonly class SQLServerMetadataProvider implements MetadataProvider
             $editor->setComment($description);
         }
 
-        if ($length !== 0 && ($type === 'text' || $type === 'string' || $type === 'binary')) {
+        if ($length !== 0 && in_array($type, ['text', 'string', 'binary'], true)) {
             $editor->setLength($length);
         }
 

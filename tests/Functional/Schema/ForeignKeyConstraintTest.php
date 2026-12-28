@@ -25,6 +25,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 use function array_intersect_key;
 use function array_values;
+use function in_array;
 use function sprintf;
 
 final class ForeignKeyConstraintTest extends FunctionalTestCase
@@ -396,8 +397,11 @@ final class ForeignKeyConstraintTest extends FunctionalTestCase
                 && ! $platform instanceof MySQL80Platform
         ) {
             if (
-                $action === ReferentialAction::SET_DEFAULT || $action === ReferentialAction::SET_NULL
-                    || $action === ReferentialAction::CASCADE
+                in_array($action, [
+                    ReferentialAction::SET_DEFAULT,
+                    ReferentialAction::SET_NULL,
+                    ReferentialAction::CASCADE,
+                ], true)
             ) {
                 return false;
             }
