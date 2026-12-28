@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 
 final class ExpressionBuilderTest extends TestCase
 {
-    protected ExpressionBuilder $expr;
+    private ExpressionBuilder $expr;
 
     protected function setUp(): void
     {

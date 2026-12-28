@@ -18,7 +18,7 @@ final class ConfigurationTest extends TestCase
     /**
      * The configuration container instance under test.
      */
-    protected Configuration $config;
+    private Configuration $config;
 
     protected function setUp(): void
     {

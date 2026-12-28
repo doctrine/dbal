@@ -13,8 +13,8 @@ use PHPUnit\Framework\TestCase;
 
 final class StatementTest extends TestCase
 {
-    protected Statement $stmt;
-    protected DriverStatement&MockObject $wrappedStmt;
+    private Statement $stmt;
+    private DriverStatement&MockObject $wrappedStmt;
 
     protected function setUp(): void
     {

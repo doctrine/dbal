@@ -20,7 +20,7 @@ use function sprintf;
 
 final class MariaDBJsonComparatorTest extends TestCase
 {
-    protected Comparator $comparator;
+    private Comparator $comparator;
 
     /** @var Table[] */
     private array $tables = [];
