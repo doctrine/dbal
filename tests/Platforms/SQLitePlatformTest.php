@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace Doctrine\DBAL\Tests\Platforms;
 
 use Doctrine\DBAL\Exception;
-use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\SQLite;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ColumnDiff;
-use Doctrine\DBAL\Schema\Comparator;
 use Doctrine\DBAL\Schema\ComparatorConfig;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint\Deferrability;
@@ -31,12 +29,12 @@ final class SQLitePlatformTest extends AbstractPlatformTestCase
 {
     use VerifyDeprecations;
 
-    public function createPlatform(): AbstractPlatform
+    public function createPlatform(): SQLitePlatform
     {
         return new SQLitePlatform();
     }
 
-    protected function createComparator(): Comparator
+    protected function createComparator(): SQLite\Comparator
     {
         return new SQLite\Comparator($this->platform, new ComparatorConfig());
     }

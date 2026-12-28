@@ -6,7 +6,6 @@ namespace Doctrine\DBAL\Tests\Platforms;
 
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Exception\InvalidColumnDeclaration;
-use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\OraclePlatform;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
@@ -23,7 +22,7 @@ use function uniqid;
 /** @extends AbstractPlatformTestCase<OraclePlatform> */
 final class OraclePlatformTest extends AbstractPlatformTestCase
 {
-    public function createPlatform(): AbstractPlatform
+    public function createPlatform(): OraclePlatform
     {
         return new OraclePlatform();
     }

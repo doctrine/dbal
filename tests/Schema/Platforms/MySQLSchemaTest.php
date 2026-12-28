@@ -11,7 +11,6 @@ use Doctrine\DBAL\Platforms\MySQL\CollationMetadataProvider;
 use Doctrine\DBAL\Platforms\MySQL\DefaultTableOptions;
 use Doctrine\DBAL\Platforms\MySQLPlatform;
 use Doctrine\DBAL\Schema\Column;
-use Doctrine\DBAL\Schema\Comparator;
 use Doctrine\DBAL\Schema\ComparatorConfig;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
@@ -91,7 +90,7 @@ final class MySQLSchemaTest extends TestCase
         );
     }
 
-    private function createComparator(): Comparator
+    private function createComparator(): MySQL\Comparator
     {
         return new MySQL\Comparator(
             new MySQLPlatform(),

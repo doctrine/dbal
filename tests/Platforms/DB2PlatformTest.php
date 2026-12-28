@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Doctrine\DBAL\Tests\Platforms;
 
 use Doctrine\DBAL\Exception\InvalidColumnDeclaration;
-use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\DB2Platform;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ColumnDiff;
@@ -21,7 +20,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /** @extends AbstractPlatformTestCase<DB2Platform> */
 final class DB2PlatformTest extends AbstractPlatformTestCase
 {
-    public function createPlatform(): AbstractPlatform
+    public function createPlatform(): DB2Platform
     {
         return new DB2Platform();
     }
