@@ -530,6 +530,37 @@ data.
     $conn->insert('user', ['username' => 'jwage']);
     // INSERT INTO user (username) VALUES (?) (jwage)
 
+lastInsertId()
+~~~~~~~~~~~~~~
+
+Return the value generated for the identity column by the last ``INSERT``
+statement:
+
+.. code-block:: php
+
+    <?php
+    $conn->insert('user', ['username' => 'jwage']);
+    $id = $conn->lastInsertId();
+
+.. warning::
+
+    Call ``lastInsertId()`` right after the ``INSERT`` statement. On MySQL and
+    MariaDB, the value is lost as soon as another statement is executed on the
+    same connection. This includes the statements that end a transaction or a
+    savepoint, so the value has to be read before calling ``commit()``:
+
+    .. code-block:: php
+
+        <?php
+
+        use Doctrine\DBAL\Connection;
+
+        $id = $conn->transactional(static function (Connection $conn): int|string {
+            $conn->insert('user', ['username' => 'jwage']);
+
+            return $conn->lastInsertId();
+        });
+
 update()
 ~~~~~~~~~
 
