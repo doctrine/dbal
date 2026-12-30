@@ -48,6 +48,19 @@ class EscapedQuestionMarkTest extends FunctionalTestCase
         self::assertSame('really??', $this->connection->fetchOne($sql));
     }
 
+    public function testWordThatEndsInEDoesNotStartAnEscapeString(): void
+    {
+        if (! TestUtil::isDriverOneOf('pgsql')) {
+            self::markTestSkipped('PDO reads the last letter of the word as the start of an escape string');
+        }
+
+        $sql = <<<'SQL'
+        SELECT name'a\' || '??'
+        SQL;
+
+        self::assertSame('a\\??', $this->connection->fetchOne($sql));
+    }
+
     /** @return iterable<string, array{string, list<string>, string}> */
     public static function escapedQuestionMarkProvider(): iterable
     {
@@ -73,6 +86,46 @@ class EscapedQuestionMarkTest extends FunctionalTestCase
             SQL,
             [],
             'yes',
+        ];
+
+        yield 'escape string with a quote, without parameters' => [
+            <<<'SQL'
+            SELECT E'it\'s ??'
+            SQL,
+            [],
+            "it's ??",
+        ];
+
+        yield 'escape string with a quote, next to a parameter' => [
+            <<<'SQL'
+            SELECT e'it\'s ?? ?' || ?
+            SQL,
+            ['!'],
+            "it's ?? ?!",
+        ];
+
+        yield 'escape string with a doubled quote' => [
+            <<<'SQL'
+            SELECT E'it''s\' ??'
+            SQL,
+            [],
+            "it's' ??",
+        ];
+
+        yield 'operator after an escape string that ends in a backslash' => [
+            <<<'SQL'
+            SELECT E'\\' || CASE WHEN '{"a": 1}'::jsonb ?? 'a' THEN '??' END
+            SQL,
+            [],
+            '\\??',
+        ];
+
+        yield 'unicode escape string' => [
+            <<<'SQL'
+            SELECT U&'d\0061ta ??' || ?
+            SQL,
+            ['!'],
+            'data ??!',
         ];
 
         yield 'string literal next to a parameter' => [

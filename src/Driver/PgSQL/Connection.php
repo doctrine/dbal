@@ -27,7 +27,7 @@ final class Connection implements ConnectionInterface
 
     public function __construct(private readonly PgSqlConnection $connection)
     {
-        $this->parser = new Parser(false);
+        $this->parser = new Parser(false, true);
     }
 
     public function __destruct()
