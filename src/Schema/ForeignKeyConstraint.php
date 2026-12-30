@@ -633,7 +633,7 @@ class ForeignKeyConstraint extends AbstractOptionallyNamedObject
     {
         try {
             return array_map(
-                static fn (string $columnName): UnqualifiedName => Parsers::parseUnqualifiedName($columnName),
+                Parsers::parseUnqualifiedName(...),
                 $columnNames,
             );
         } catch (Throwable $e) {

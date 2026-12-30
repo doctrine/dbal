@@ -67,7 +67,7 @@ final class UniqueConstraintEditor
         string ...$otherColumnNames,
     ): self {
         $this->columnNames = array_map(
-            static fn (string $name): UnqualifiedName => UnqualifiedName::unquoted($name),
+            UnqualifiedName::unquoted(...),
             array_merge([$firstColumnName], array_values($otherColumnNames)),
         );
 
@@ -83,7 +83,7 @@ final class UniqueConstraintEditor
         string ...$otherColumnNames,
     ): self {
         $this->columnNames = array_map(
-            static fn (string $name): UnqualifiedName => UnqualifiedName::quoted($name),
+            UnqualifiedName::quoted(...),
             array_merge([$firstColumnName], array_values($otherColumnNames)),
         );
 

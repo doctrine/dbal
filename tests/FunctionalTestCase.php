@@ -372,7 +372,7 @@ abstract class FunctionalTestCase extends TestCase
     protected function toComparableUnqualifiedNameList(array $names): array
     {
         return array_map(
-            fn (UnqualifiedName $name): UnqualifiedName => $this->toComparableUnqualifiedName($name),
+            $this->toComparableUnqualifiedName(...),
             $names,
         );
     }
@@ -415,7 +415,7 @@ abstract class FunctionalTestCase extends TestCase
     protected function toComparableColumnList(array $columns): array
     {
         return array_map(
-            fn (Column $column): Column => $this->toComparableColumn($column),
+            $this->toComparableColumn(...),
             $columns,
         );
     }
@@ -464,7 +464,7 @@ abstract class FunctionalTestCase extends TestCase
     protected function toComparableIndexedColumnList(array $indexedColumns): array
     {
         return array_map(
-            fn (IndexedColumn $indexedColumn): IndexedColumn => $this->toComparableIndexedColumn($indexedColumn),
+            $this->toComparableIndexedColumn(...),
             $indexedColumns,
         );
     }
@@ -521,7 +521,7 @@ abstract class FunctionalTestCase extends TestCase
     protected function toComparableIndexList(array $indexes): array
     {
         return array_map(
-            fn (Index $index): Index => $this->toComparableIndex($index),
+            $this->toComparableIndex(...),
             $indexes,
         );
     }
@@ -620,9 +620,7 @@ abstract class FunctionalTestCase extends TestCase
     protected function toComparableForeignKeyConstraintList(array $constraints): array
     {
         return array_map(
-            fn (ForeignKeyConstraint $constraint): ForeignKeyConstraint => $this->toComparableForeignKeyConstraint(
-                $constraint,
-            ),
+            $this->toComparableForeignKeyConstraint(...),
             $constraints,
         );
     }
@@ -687,7 +685,7 @@ abstract class FunctionalTestCase extends TestCase
     protected function toComparableUniqueConstraintList(array $constraints): array
     {
         return array_map(
-            fn (UniqueConstraint $constraint): UniqueConstraint => $this->toComparableUniqueConstraint($constraint),
+            $this->toComparableUniqueConstraint(...),
             $constraints,
         );
     }
