@@ -21,8 +21,8 @@ use function range;
 
 final class BinaryTest extends TestCase
 {
-    protected AbstractPlatform&Stub $platform;
-    protected BinaryType $type;
+    private AbstractPlatform&Stub $platform;
+    private BinaryType $type;
 
     protected function setUp(): void
     {

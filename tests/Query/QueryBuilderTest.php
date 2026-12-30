@@ -27,7 +27,7 @@ use function hex2bin;
 /** @phpstan-import-type WrapperParameterTypeArray from Connection */
 final class QueryBuilderTest extends TestCase
 {
-    protected Connection&MockObject $conn;
+    private Connection&MockObject $conn;
 
     protected function setUp(): void
     {

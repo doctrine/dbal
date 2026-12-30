@@ -20,6 +20,7 @@ use Rector\PHPUnit\CodeQuality\Rector\Class_\NarrowUnusedSetUpDefinedPropertyRec
 use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEqualsToSameRector;
 use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertIssetToSpecificMethodRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
+use Rector\Privatization\Rector\Property\PrivatizeFinalClassPropertyRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
@@ -46,6 +47,7 @@ return RectorConfig::configure()
         GetDebugTypeRector::class,
         NarrowObjectReturnTypeRector::class,
         NarrowUnusedSetUpDefinedPropertyRector::class,
+        PrivatizeFinalClassPropertyRector::class,
         ReadOnlyClassRector::class,
         ReadOnlyPropertyRector::class,
         StrContainsRector::class,

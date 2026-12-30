@@ -11,8 +11,8 @@ use PHPUnit\Framework\TestCase;
 
 final class BlobTest extends TestCase
 {
-    protected AbstractPlatform&Stub $platform;
-    protected BlobType $type;
+    private AbstractPlatform&Stub $platform;
+    private BlobType $type;
 
     protected function setUp(): void
     {

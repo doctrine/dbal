@@ -17,8 +17,8 @@ use function fopen;
 
 final class JsonTest extends TestCase
 {
-    protected AbstractPlatform&Stub $platform;
-    protected JsonType $type;
+    private AbstractPlatform&Stub $platform;
+    private JsonType $type;
 
     protected function setUp(): void
     {
