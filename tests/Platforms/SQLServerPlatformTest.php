@@ -7,12 +7,10 @@ namespace Doctrine\DBAL\Tests\Platforms;
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Exception\InvalidColumnDeclaration;
 use Doctrine\DBAL\LockMode;
-use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\SQLServer;
 use Doctrine\DBAL\Platforms\SQLServerPlatform;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ColumnDiff;
-use Doctrine\DBAL\Schema\Comparator;
 use Doctrine\DBAL\Schema\ComparatorConfig;
 use Doctrine\DBAL\Schema\DefaultExpression\CurrentDate;
 use Doctrine\DBAL\Schema\Index;
@@ -28,12 +26,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /** @extends AbstractPlatformTestCase<SQLServerPlatform> */
 final class SQLServerPlatformTest extends AbstractPlatformTestCase
 {
-    public function createPlatform(): AbstractPlatform
+    public function createPlatform(): SQLServerPlatform
     {
         return new SQLServerPlatform();
     }
 
-    protected function createComparator(): Comparator
+    protected function createComparator(): SQLServer\Comparator
     {
         return new SQLServer\Comparator($this->platform, '', new ComparatorConfig());
     }

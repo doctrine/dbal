@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Doctrine\DBAL\Tests\Platforms;
 
-use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\MySQL84Platform;
 
 final class MySQL84PlatformTest extends MySQLPlatformTest
 {
-    public function createPlatform(): AbstractPlatform
+    public function createPlatform(): MySQL84Platform
     {
         return new MySQL84Platform();
     }

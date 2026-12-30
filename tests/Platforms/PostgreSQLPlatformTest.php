@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Doctrine\DBAL\Tests\Platforms;
 
-use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ColumnDiff;
@@ -30,7 +29,7 @@ use function sprintf;
  */
 final class PostgreSQLPlatformTest extends AbstractPlatformTestCase
 {
-    public function createPlatform(): AbstractPlatform
+    public function createPlatform(): PostgreSQLPlatform
     {
         return new PostgreSQLPlatform();
     }

@@ -21,6 +21,7 @@ use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEqualsToSameRector;
 use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertIssetToSpecificMethodRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
 use Rector\TypeDeclaration\Rector\FuncCall\AddArrayFunctionClosureParamTypeRector;
 
@@ -43,6 +44,7 @@ return RectorConfig::configure()
         FinalizeTestCaseClassRector::class,
         FunctionFirstClassCallableRector::class,
         GetDebugTypeRector::class,
+        NarrowObjectReturnTypeRector::class,
         NarrowUnusedSetUpDefinedPropertyRector::class,
         ReadOnlyClassRector::class,
         ReadOnlyPropertyRector::class,
