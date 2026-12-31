@@ -17,6 +17,7 @@ use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint\ReferentialAction;
 use Doctrine\DBAL\Schema\ForeignKeyConstraintEditor;
+use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
@@ -24,6 +25,8 @@ use Doctrine\DBAL\Types\Types;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 use function array_intersect_key;
+use function array_map;
+use function array_merge;
 use function array_values;
 use function sprintf;
 
@@ -215,6 +218,69 @@ final class ForeignKeyConstraintTest extends FunctionalTestCase
         $table = $sm->introspectTable('users');
 
         $this->assertForeignKeyConstraintListEquals($foreignKeyConstraints, array_values($table->getForeignKeys()));
+    }
+
+    /** @throws Exception */
+    public function testColumnOrderIntrospection(): void
+    {
+        $this->dropTableIfExists('users');
+        $this->dropTableIfExists('roles');
+
+        $createColumn = static fn (string $name): Column => Column::editor()
+            ->setUnquotedName($name)
+            ->setTypeName(Types::INTEGER)
+            ->create();
+
+        $referencedColumnNames = ['r_id1', 'r_id2', 'r_id3', 'r_id4'];
+
+        $roles = Table::editor()
+            ->setUnquotedName('roles')
+            ->setColumns(...array_map($createColumn, $referencedColumnNames))
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedColumnNames(...$referencedColumnNames)
+                    ->create(),
+            )
+            ->create();
+
+        $columns = $foreignKeyConstraints = [];
+
+        // PostgreSQL can reorder the columns of a constraint only if it uses quicksort, which takes at least 7 rows
+        // that aren't sorted by constraint name yet. Two constraints of four columns make 8 rows, and creating them
+        // in reverse name order makes the rows unsorted.
+        foreach (['fk_role2', 'fk_role1'] as $name) {
+            $columnNames = [$name . '_id1', $name . '_id2', $name . '_id3', $name . '_id4'];
+
+            $columns = array_merge($columns, array_map($createColumn, $columnNames));
+
+            $foreignKeyConstraints[] = ForeignKeyConstraint::editor()
+                ->setUnquotedName($name)
+                ->setUnquotedReferencingColumnNames(...$columnNames)
+                ->setUnquotedReferencedTableName('roles')
+                ->setUnquotedReferencedColumnNames(...$referencedColumnNames)
+                ->create();
+        }
+
+        $users = Table::editor()
+            ->setUnquotedName('users')
+            ->setColumns(...$columns)
+            ->setForeignKeyConstraints(...$foreignKeyConstraints)
+            ->create();
+
+        $sm = $this->connection->createSchemaManager();
+        $sm->createTable($roles);
+        $sm->createTable($users);
+
+        $introspectedConstraints = $sm->introspectTableForeignKeyConstraintsByUnquotedName('users');
+
+        self::assertCount(2, $introspectedConstraints);
+
+        foreach ($introspectedConstraints as $constraint) {
+            $this->assertUnqualifiedNameListEquals(
+                array_map(UnqualifiedName::unquoted(...), $referencedColumnNames),
+                $constraint->getReferencedColumnNames(),
+            );
+        }
     }
 
     /** @throws Exception */
