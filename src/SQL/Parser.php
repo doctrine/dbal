@@ -35,10 +35,17 @@ final class Parser
     private const MULTICHAR            = ':{2,}';
     private const NAMED_PARAMETER      = ':[a-zA-Z0-9_]+';
     private const POSITIONAL_PARAMETER = '(?<!\\?)\\?(?!\\?)';
+    private const ESCAPED_PLACEHOLDER  = '\\?\\?';
     private const ONE_LINE_COMMENT     = '--[^\r\n]*';
     private const MULTI_LINE_COMMENT   = '/\*[^*]*+\*++(?:[^/*][^*]*+\*++)*+/';
     private const SPECIAL              = '[' . self::SPECIAL_CHARS . ']';
     private const OTHER                = '[^' . self::SPECIAL_CHARS . ']++';
+
+    // PostgreSQL only: in E'...' a backslash escapes a quote. Words are read whole, so name'...' is no such string.
+    private const ESCAPE_STRING = "[eE]'[^'\\\\]*+(?:(?:\\\\.|'')[^'\\\\]*+)*+'";
+    private const WORD_CHARS    = 'A-Za-z0-9_$\x80-\xff';
+    private const WORD          = '[' . self::WORD_CHARS . ']++';
+    private const NOT_WORD      = '[^' . self::SPECIAL_CHARS . self::WORD_CHARS . ']++';
 
     // An unbounded run exhausts pcre.backtrack_limit on multi-megabyte statements.
     private const MAX_TOKENS_PER_MATCH = 64;
@@ -46,7 +53,7 @@ final class Parser
     private readonly string $sqlPattern;
     private readonly string $tokenPattern;
 
-    public function __construct(bool $mySQLStringEscaping)
+    public function __construct(bool $mySQLStringEscaping, bool $postgreSQLEscapeStrings = false)
     {
         if ($mySQLStringEscaping) {
             $patterns = [
@@ -66,14 +73,14 @@ final class Parser
             self::MULTICHAR,
             self::ONE_LINE_COMMENT,
             self::MULTI_LINE_COMMENT,
-            self::OTHER,
-        ]);
+        ], $postgreSQLEscapeStrings ? [self::ESCAPE_STRING, self::WORD, self::NOT_WORD] : [self::OTHER]);
 
         $this->sqlPattern   = sprintf('(%s)', implode('|', $patterns));
         $this->tokenPattern = '~\\G'
             . '(?P<named>' . self::NAMED_PARAMETER . ')'
             . '|(?P<positional>' . self::POSITIONAL_PARAMETER . ')'
-            . '|(?P<other>(?&token){1,' . self::MAX_TOKENS_PER_MATCH . '}+|' . self::SPECIAL . ')'
+            . '|(?P<other>(?&token){1,' . self::MAX_TOKENS_PER_MATCH . '}+|' . self::ESCAPED_PLACEHOLDER . '|'
+                . self::SPECIAL . ')'
             . '(?(DEFINE)(?<token>' . $this->sqlPattern . '))'
             . '~s';
     }

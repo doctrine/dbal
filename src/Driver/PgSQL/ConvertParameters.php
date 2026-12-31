@@ -33,6 +33,12 @@ final class ConvertParameters implements Visitor
 
     public function acceptOther(string $sql): void
     {
+        if ($sql === '??') {
+            $this->buffer[] = '?';
+
+            return;
+        }
+
         $this->buffer[] = $sql;
     }
 

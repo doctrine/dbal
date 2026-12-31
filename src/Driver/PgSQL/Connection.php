@@ -18,6 +18,7 @@ use function pg_result_error;
 use function pg_send_prepare;
 use function pg_send_query;
 use function pg_version;
+use function str_contains;
 use function uniqid;
 
 final class Connection implements ConnectionInterface
@@ -26,7 +27,7 @@ final class Connection implements ConnectionInterface
 
     public function __construct(private readonly PgSqlConnection $connection)
     {
-        $this->parser = new Parser(false);
+        $this->parser = new Parser(false, true);
     }
 
     public function __destruct()
@@ -60,18 +61,16 @@ final class Connection implements ConnectionInterface
 
     public function query(string $sql): Result
     {
-        if (@pg_send_query($this->connection, $sql) !== true) {
-            throw new Exception(pg_last_error($this->connection));
+        if (str_contains($sql, '??')) {
+            $visitor = new ConvertParameters();
+            $this->parser->parse($sql, $visitor);
+
+            if ($visitor->getParameterMap() === []) {
+                $sql = $visitor->getSQL();
+            }
         }
 
-        $result = @pg_get_result($this->connection);
-        assert($result !== false);
-
-        if ((bool) pg_result_error($result)) {
-            throw Exception::fromResult($result);
-        }
-
-        return new Result($result);
+        return $this->send($sql);
     }
 
     /** {@inheritDoc} */
@@ -85,7 +84,7 @@ final class Connection implements ConnectionInterface
 
     public function exec(string $sql): int
     {
-        return $this->query($sql)->rowCount();
+        return $this->send($sql)->rowCount();
     }
 
     /** {@inheritDoc} */
@@ -125,5 +124,22 @@ final class Connection implements ConnectionInterface
     public function getNativeConnection(): PgSqlConnection
     {
         return $this->connection;
+    }
+
+    /** @throws Exception */
+    private function send(string $sql): Result
+    {
+        if (@pg_send_query($this->connection, $sql) !== true) {
+            throw new Exception(pg_last_error($this->connection));
+        }
+
+        $result = @pg_get_result($this->connection);
+        assert($result !== false);
+
+        if ((bool) pg_result_error($result)) {
+            throw Exception::fromResult($result);
+        }
+
+        return new Result($result);
     }
 }
