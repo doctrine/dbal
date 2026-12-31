@@ -9,6 +9,7 @@ use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use Doctrine\DBAL\Schema\Table;
+use Doctrine\DBAL\Tests\Functional\Schema\ComparatorTestUtils;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Types\EnumType;
 use Doctrine\DBAL\Types\Type;
@@ -131,6 +132,30 @@ final class EnumTypeTest extends FunctionalTestCase
         self::assertNull($table->getColumn('my_enum')->getDefault());
     }
 
+    public function testCompareEnumValuesWithBackslashes(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('my_enum_table')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('owner_type')
+                    ->setTypeName(Types::ENUM)
+                    ->setValues(['App\\Entity\\User', 'App\\Entity\\Team'])
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        $schemaManager = $this->connection->createSchemaManager();
+
+        self::assertTrue(ComparatorTestUtils::diffFromActualToDesiredTable(
+            $schemaManager,
+            $schemaManager->createComparator(),
+            $table,
+        )->isEmpty());
+    }
+
     /** @return iterable<string, array{string, list<string>}> */
     public static function provideEnumDefinitions(): iterable
     {
@@ -142,6 +167,8 @@ final class EnumTypeTest extends FunctionalTestCase
         yield 'with quotes' => ['ENUM("a\'b", "c\'d", "e\'f")', ['a\'b', 'c\'d', 'e\'f']];
         yield 'with commas' => ['ENUM("a,b", "c,d", "e,f")', ['a,b', 'c,d', 'e,f']];
         yield 'with parentheses' => ['ENUM("(a)", "(b)", "(c)")', ['(a)', '(b)', '(c)']];
+        yield 'with backslashes' => ['ENUM("App\\\\User", "\\\\n")', ['App\\User', '\\n']];
+        yield 'with line breaks' => ['ENUM("a\\nb", "c\\r\\nd")', ["a\nb", "c\r\nd"]];
         yield 'with quotes and commas' => ['ENUM("a\'b", "c\'d", "e\'f")', ['a\'b', 'c\'d', 'e\'f']];
         yield 'with quotes and parentheses' => ['ENUM("(a)", "(b)", "(c)")', ['(a)', '(b)', '(c)']];
         yield 'with commas and parentheses' => ['ENUM("(a,b)", "(c,d)", "(e,f)")', ['(a,b)', '(c,d)', '(e,f)']];

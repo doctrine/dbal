@@ -39,7 +39,7 @@ use function strtr;
 final readonly class MySQLMetadataProvider implements MetadataProvider
 {
     /** @see https://mariadb.com/kb/en/library/string-literals/#escape-sequences */
-    private const MARIADB_ESCAPE_SEQUENCES = [
+    private const ESCAPE_SEQUENCES = [
         '\\0' => "\0",
         "\\'" => "'",
         '\\"' => '"',
@@ -52,7 +52,7 @@ final readonly class MySQLMetadataProvider implements MetadataProvider
         '\\%' => '%',
         '\\_' => '_',
 
-        // Internally, MariaDB escapes single quotes using the standard syntax
+        // Internally, MySQL and MariaDB escape single quotes using the standard syntax
         "''" => "'",
     ];
 
@@ -313,7 +313,7 @@ final readonly class MySQLMetadataProvider implements MetadataProvider
         assert($result !== false);
 
         return array_map(
-            static fn (string $match): string => strtr($match, ["''" => "'"]),
+            static fn (string $match): string => strtr($match, self::ESCAPE_SEQUENCES),
             $matches[1],
         );
     }
@@ -342,7 +342,7 @@ final readonly class MySQLMetadataProvider implements MetadataProvider
         }
 
         if (preg_match('/^\'(.*)\'$/', $columnDefault, $matches) === 1) {
-            return strtr($matches[1], self::MARIADB_ESCAPE_SEQUENCES);
+            return strtr($matches[1], self::ESCAPE_SEQUENCES);
         }
 
         return match ($columnDefault) {
