@@ -29,6 +29,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 use function array_keys;
+use function array_values;
 use function current;
 
 abstract class AbstractComparatorTestCase extends TestCase
@@ -702,6 +703,38 @@ abstract class AbstractComparatorTestCase extends TestCase
         $renamedColumns = RenameColumnTest::getRenamedColumns($tableDiff);
         self::assertArrayHasKey('foo', $renamedColumns);
         self::assertEquals('bar', $renamedColumns['foo']->getObjectName()->toString());
+    }
+
+    public function testCompareColumnRenamedAfterItWasAdded(): void
+    {
+        $tableA = Table::editor()
+            ->setUnquotedName('foo')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->create();
+
+        $tableB = $tableA->edit()
+            ->addColumn(
+                Column::editor()
+                    ->setUnquotedName('bar')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->renameColumnByUnquotedName('bar', 'baz')
+            ->create();
+
+        $tableDiff = $this->comparator->compareTables($tableA, $tableB);
+
+        self::assertCount(0, $tableDiff->getDroppedColumns());
+        self::assertCount(0, $tableDiff->getChangedColumns());
+
+        $addedColumns = array_values($tableDiff->getAddedColumns());
+        self::assertCount(1, $addedColumns);
+        self::assertSame('baz', $addedColumns[0]->getObjectName()->toString());
     }
 
     public function testDetectRenameColumnDisabled(): void
