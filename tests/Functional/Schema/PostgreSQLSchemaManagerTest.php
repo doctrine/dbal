@@ -43,6 +43,21 @@ class PostgreSQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
         );
     }
 
+    public function testIntrospectSequencesWithSameNameInDifferentSchemas(): void
+    {
+        $this->dropAndCreateSchema(UnqualifiedName::unquoted('other_schema'));
+        $this->connection->beginTransaction();
+        $this->connection->executeStatement('DROP SEQUENCE IF EXISTS public.order_seq');
+        $this->connection->executeStatement('CREATE SEQUENCE public.order_seq INCREMENT BY 3');
+        $this->connection->executeStatement('CREATE SEQUENCE other_schema.order_seq INCREMENT BY 7');
+        $this->connection->executeStatement('SET LOCAL search_path TO other_schema');
+
+        $schema = $this->schemaManager->introspectSchema();
+
+        self::assertSame(3, $schema->getSequence('public.order_seq')->getAllocationSize());
+        self::assertSame(7, $schema->getSequence('other_schema.order_seq')->getAllocationSize());
+    }
+
     public function testSupportDomainTypeFallback(): void
     {
         $createDomainTypeSQL = 'CREATE DOMAIN MyMoney AS DECIMAL(18,2)';

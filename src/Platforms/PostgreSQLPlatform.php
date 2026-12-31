@@ -164,6 +164,7 @@ class PostgreSQLPlatform extends AbstractPlatform
     {
         return 'SELECT sequence_name AS relname,
                        sequence_schema AS schemaname,
+                       current_schema() AS current_schema,
                        minimum_value AS min_value,
                        increment AS increment_by
                 FROM   information_schema.sequences
