@@ -404,7 +404,21 @@ final readonly class MySQLMetadataProvider implements MetadataProvider
             implode(' AND ', $conditions),
         );
 
-        foreach ($this->connection->iterateNumeric($sql, $params) as $row) {
+        $rows = $this->connection->fetchAllNumeric($sql, $params);
+
+        $expressionIndexes = [];
+
+        foreach ($rows as $row) {
+            if ($row[4] === null) {
+                $expressionIndexes[$row[0]][$row[1]] = true;
+            }
+        }
+
+        foreach ($rows as $row) {
+            if (isset($expressionIndexes[$row[0]][$row[1]])) {
+                continue;
+            }
+
             if ($row[5] !== null) {
                 $length = (int) $row[5];
                 assert($length > 0);

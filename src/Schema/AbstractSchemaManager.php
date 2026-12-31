@@ -28,6 +28,7 @@ use function assert;
 use function count;
 use function func_get_arg;
 use function func_num_args;
+use function in_array;
 use function strtolower;
 
 /**
@@ -1414,6 +1415,12 @@ abstract class AbstractSchemaManager
 
         $indexes = [];
         foreach ($result as $indexKey => $data) {
+            $hasExpressions = in_array(null, $data['columns'], true);
+
+            if ($hasExpressions) {
+                continue;
+            }
+
             $indexes[$indexKey] = new Index(
                 $data['name'],
                 $data['columns'],
