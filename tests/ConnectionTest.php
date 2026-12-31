@@ -103,16 +103,15 @@ final class ConnectionTest extends TestCase
     #[DataProvider('getQueryMethods')]
     public function testDriverExceptionIsWrapped(callable $callback): void
     {
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage(
-            'An exception occurred while executing a query: SQLSTATE[HY000]: General error: 1 near "MUUHAAAAHAAAA"',
-        );
-
         $connection = DriverManager::getConnection([
             'driver' => 'pdo_sqlite',
             'memory' => true,
         ]);
 
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage(
+            'An exception occurred while executing a query: SQLSTATE[HY000]: General error: 1 near "MUUHAAAAHAAAA"',
+        );
         $callback($connection, 'MUUHAAAAHAAAA');
     }
 

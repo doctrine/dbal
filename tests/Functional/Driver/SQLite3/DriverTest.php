@@ -41,18 +41,17 @@ final class DriverTest extends AbstractDriverTestCase
         $params = $this->connection->getParams();
         unset($params['path'], $params['memory']);
 
-        $this->expectException(DriverException::class);
-        $this->expectExceptionMessage(
-            'An exception occurred in the driver: '
-                . 'Invalid connection settings: specify either the "path" or the "memory" parameter for SQLite3.',
-        );
-
         $connection = new Connection(
             $params,
             $this->connection->getDriver(),
             $this->connection->getConfiguration(),
         );
 
+        $this->expectException(DriverException::class);
+        $this->expectExceptionMessage(
+            'An exception occurred in the driver: '
+                . 'Invalid connection settings: specify either the "path" or the "memory" parameter for SQLite3.',
+        );
         $connection->fetchOne('SELECT 1');
     }
 
@@ -62,18 +61,17 @@ final class DriverTest extends AbstractDriverTestCase
         $params['path']   = __DIR__ . '/dont-create-me.db';
         $params['memory'] = true;
 
-        $this->expectException(DriverException::class);
-        $this->expectExceptionMessage(
-            'An exception occurred in the driver: '
-                . 'Invalid connection settings: specifying both parameters "path" and "memory" is ambiguous.',
-        );
-
         $connection = new Connection(
             $params,
             $this->connection->getDriver(),
             $this->connection->getConfiguration(),
         );
 
+        $this->expectException(DriverException::class);
+        $this->expectExceptionMessage(
+            'An exception occurred in the driver: '
+                . 'Invalid connection settings: specifying both parameters "path" and "memory" is ambiguous.',
+        );
         $connection->fetchOne('SELECT 1');
     }
 }

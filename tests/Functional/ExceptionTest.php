@@ -75,8 +75,6 @@ final class ExceptionTest extends FunctionalTestCase
 
     public function testTableExistsException(): void
     {
-        $schemaManager = $this->connection->createSchemaManager();
-
         $table = Table::editor()
             ->setUnquotedName('alreadyexist_table')
             ->setColumns(
@@ -87,8 +85,11 @@ final class ExceptionTest extends FunctionalTestCase
             )
             ->create();
 
+        $this->dropAndCreateTable($table);
+
+        $schemaManager = $this->connection->createSchemaManager();
+
         $this->expectException(Exception\TableExistsException::class);
-        $schemaManager->createTable($table);
         $schemaManager->createTable($table);
     }
 

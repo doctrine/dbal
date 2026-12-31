@@ -116,14 +116,11 @@ final class ColumnTest extends TestCase
 
     public function testOptionsShouldNotBeIgnored(): void
     {
+        $type = Type::getType(Types::INTEGER);
+
         $this->expectException(UnknownColumnOption::class);
         $this->expectExceptionMessage('The "unknown_option" column option is not supported.');
-
-        $col1 = new Column('bar', Type::getType(Types::INTEGER), ['unknown_option' => 'bar', 'notnull' => true]);
-        self::assertTrue($col1->getNotnull());
-
-        $col2 = new Column('bar', Type::getType(Types::INTEGER), ['unknown_option' => 'bar', 'notnull' => false]);
-        self::assertFalse($col2->getNotnull());
+        new Column('bar', $type, ['unknown_option' => 'bar']);
     }
 
     public function createColumn(): Column

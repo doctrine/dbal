@@ -70,23 +70,21 @@ final class DriverManagerTest extends TestCase
     #[RequiresPhpExtension('pdo_sqlite')]
     public function testInvalidWrapperClass(): void
     {
-        $this->expectException(Exception::class);
-
         $options = [
             'driver' => 'pdo_sqlite',
             'memory' => true,
             'wrapperClass' => stdClass::class,
         ];
 
+        $this->expectException(Exception::class);
         DriverManager::getConnection($options);
     }
 
     public function testInvalidDriverClass(): void
     {
-        $this->expectException(Exception::class);
-
         $options = ['driverClass' => stdClass::class];
 
+        $this->expectException(Exception::class);
         DriverManager::getConnection($options);
     }
 
