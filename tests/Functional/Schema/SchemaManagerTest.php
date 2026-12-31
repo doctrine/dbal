@@ -518,6 +518,73 @@ final class SchemaManagerTest extends FunctionalTestCase
         );
     }
 
+    public function testDropTableReferencedByForeignKeyOfRemainingTable(): void
+    {
+        $this->dropTableIfExists('orders');
+        $this->dropTableIfExists('articles');
+
+        $articles = Table::editor()
+            ->setUnquotedName('articles')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $orders = Table::editor()
+            ->setUnquotedName('orders')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('article_id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+            )
+            ->setForeignKeyConstraints(
+                ForeignKeyConstraint::editor()
+                    ->setUnquotedName('articles_fk')
+                    ->setUnquotedReferencingColumnNames('article_id')
+                    ->setUnquotedReferencedTableName('articles')
+                    ->setUnquotedReferencedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $this->schemaManager->createTable($articles);
+        $this->schemaManager->createTable($orders);
+
+        $oldOrders = $this->schemaManager->introspectTableByUnquotedName('orders');
+
+        $oldSchema = Schema::editor()
+            ->setTables($this->schemaManager->introspectTableByUnquotedName('articles'), $oldOrders)
+            ->create();
+
+        $newSchema = Schema::editor()
+            ->setTables($oldOrders->edit()->setForeignKeyConstraints()->create())
+            ->create();
+
+        $diff = $this->schemaManager->createComparator()
+            ->compareSchemas($oldSchema, $newSchema);
+
+        $this->schemaManager->alterSchema($diff);
+
+        self::assertFalse($this->schemaManager->tableExists('articles'));
+        self::assertEmpty(
+            $this->schemaManager->introspectTableByUnquotedName('orders')
+                ->getForeignKeys(),
+        );
+    }
+
     public function testReplaceIndexBackingForeignKey(): void
     {
         $this->dropTableIfExists('index_replacement_child');

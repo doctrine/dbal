@@ -47,6 +47,7 @@ use Doctrine\Deprecations\Deprecation;
 use function addcslashes;
 use function array_map;
 use function array_merge;
+use function array_slice;
 use function array_unique;
 use function array_values;
 use function assert;
@@ -1229,21 +1230,72 @@ abstract class AbstractPlatform
             }
         }
 
-        $sql = array_merge(
-            $sql,
-            $this->getCreateTablesSQL(
-                $diff->getCreatedTables(),
-            ),
-            $this->getDropTablesSQL(
-                $diff->getDroppedTables(),
-            ),
-        );
+        $droppedTables = $diff->getDroppedTables();
+
+        $alterSQLBeforeDroppingTables = [];
+        $alterSQLAfterDroppingTables  = [];
 
         foreach ($diff->getAlteredTables() as $tableDiff) {
-            $sql = array_merge($sql, $this->getAlterTableSQL($tableDiff));
+            if ($this->dropsForeignKeyReferencingAnyOf($tableDiff, $droppedTables)) {
+                $alterSQLBeforeDroppingTables = array_merge(
+                    $alterSQLBeforeDroppingTables,
+                    $this->getAlterTableSQL($tableDiff),
+                );
+
+                continue;
+            }
+
+            $alterSQLAfterDroppingTables = array_merge(
+                $alterSQLAfterDroppingTables,
+                $this->getAlterTableSQL($tableDiff),
+            );
         }
 
-        return $sql;
+        // The last statements drop the tables. The ones before them detach foreign keys owned by the dropped tables.
+        $dropTablesSQL     = $this->getDropTablesSQL($droppedTables);
+        $detachForeignKeys = count($dropTablesSQL) - count($droppedTables);
+
+        return array_merge(
+            $sql,
+            $this->getCreateTablesSQL($diff->getCreatedTables()),
+            array_slice($dropTablesSQL, 0, $detachForeignKeys),
+            $alterSQLBeforeDroppingTables,
+            array_slice($dropTablesSQL, $detachForeignKeys),
+            $alterSQLAfterDroppingTables,
+        );
+    }
+
+    /**
+     * Tells whether the given table diff drops a foreign key that references any of the given tables.
+     *
+     * @param array<Table> $tables
+     */
+    private function dropsForeignKeyReferencingAnyOf(TableDiff $diff, array $tables): bool
+    {
+        // Table names are case-insensitive on some platforms (SQLite, SQL Server), so compare them case-insensitively.
+        // At worst, this moves a table diff earlier than needed.
+        $folding = UnquotedIdentifierFolding::LOWER;
+
+        foreach ($diff->getDroppedForeignKeys() as $foreignKey) {
+            $referencedTableName = $foreignKey->getReferencedTableName();
+
+            foreach ($tables as $table) {
+                $droppedTableName = $table->getObjectName();
+
+                if ($referencedTableName->getQualifier() === null || $droppedTableName->getQualifier() === null) {
+                    $referencesTable = $referencedTableName->getUnqualifiedName()
+                        ->equals($droppedTableName->getUnqualifiedName(), $folding);
+                } else {
+                    $referencesTable = $referencedTableName->equals($droppedTableName, $folding);
+                }
+
+                if ($referencesTable) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
