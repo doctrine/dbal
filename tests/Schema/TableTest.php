@@ -121,12 +121,12 @@ final class TableTest extends TestCase
         self::assertFalse($table->hasColumn('foo'), 'Should not have foo column anymore');
         self::assertCount(1, $table->getColumns());
 
-        self::assertEquals(['bar' => 'foo'], $table->getRenamedColumns());
+        self::assertSame(['bar' => 'foo'], $table->getRenamedColumns());
         $table->renameColumn('bar', 'baz');
 
         self::assertTrue($table->hasColumn('baz'), 'Should now have baz column');
         self::assertFalse($table->hasColumn('bar'), 'Should not have bar column anymore');
-        self::assertEquals(['baz' => 'foo'], $table->getRenamedColumns());
+        self::assertSame(['baz' => 'foo'], $table->getRenamedColumns());
         self::assertCount(1, $table->getColumns());
     }
 
@@ -149,7 +149,7 @@ final class TableTest extends TestCase
         self::assertTrue($table->hasColumn('bar'), 'Should now have bar column');
         self::assertFalse($table->hasColumn('foo'), 'Should not have foo column anymore');
         self::assertCount(1, $table->getColumns());
-        self::assertEquals(['bar' => 'foo'], $table->getRenamedColumns());
+        self::assertSame(['bar' => 'foo'], $table->getRenamedColumns());
 
         $table = $table->edit()
             ->renameColumnByUnquotedName('bar', 'baz')
@@ -161,7 +161,7 @@ final class TableTest extends TestCase
         // The result of multiple consecutive edit-rename-column-and-create operations is different from
         // Table::renameColumn(): each edit records the rename relative to the table it started from, so the renames
         // do not chain across edits.
-        self::assertEquals(['baz' => 'bar'], $table->getRenamedColumns());
+        self::assertSame(['baz' => 'bar'], $table->getRenamedColumns());
         self::assertCount(1, $table->getColumns());
     }
 
@@ -685,7 +685,7 @@ final class TableTest extends TestCase
             ->create();
 
         self::assertTrue($table->hasOption('foo'));
-        self::assertEquals('bar', $table->getOption('foo'));
+        self::assertSame('bar', $table->getOption('foo'));
     }
 
     public function testBuilderSetPrimaryKey(): void
@@ -825,7 +825,7 @@ final class TableTest extends TestCase
             ->create();
 
         self::assertTrue($table->hasOption('foo'));
-        self::assertEquals('bar', $table->getOption('foo'));
+        self::assertSame('bar', $table->getOption('foo'));
     }
 
     public function testAddForeignKeyConstraintUnknownLocalColumnThrowsException(): void
@@ -873,7 +873,7 @@ final class TableTest extends TestCase
         self::assertInstanceOf(ForeignKeyConstraint::class, $constraint);
 
         self::assertTrue($constraint->hasOption('foo'));
-        self::assertEquals('bar', $constraint->getOption('foo'));
+        self::assertSame('bar', $constraint->getOption('foo'));
     }
 
     public function testAddIndexWithCaseSensitiveColumnProblem(): void
@@ -895,7 +895,7 @@ final class TableTest extends TestCase
             ->create();
 
         self::assertTrue($table->hasIndex('my_idx'));
-        self::assertEquals(['ID'], $table->getIndex('my_idx')->getColumns());
+        self::assertSame(['ID'], $table->getIndex('my_idx')->getColumns());
         self::assertTrue($table->getIndex('my_idx')->spansColumns(['id']));
     }
 
@@ -1020,7 +1020,7 @@ final class TableTest extends TestCase
         self::assertNotNull($index);
 
         self::assertTrue($table->hasIndex($index->getName()));
-        self::assertEquals(['id'], $index->getColumns());
+        self::assertSame(['id'], $index->getColumns());
     }
 
     public function testAddForeignKeyDoesNotCreateDuplicateIndex(): void

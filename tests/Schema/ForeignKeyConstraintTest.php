@@ -206,7 +206,7 @@ final class ForeignKeyConstraintTest extends TestCase
         $this->expectNoDeprecationWithIdentifier('https://github.com/doctrine/dbal/pull/6728');
         $foreignKey = new ForeignKeyConstraint(['user_id'], 'users', ['id'], '', $options);
 
-        self::assertEquals($expected, $foreignKey->getDeferrability());
+        self::assertSame($expected, $foreignKey->getDeferrability());
     }
 
     /**

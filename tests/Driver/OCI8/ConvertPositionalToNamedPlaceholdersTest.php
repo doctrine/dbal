@@ -24,7 +24,7 @@ final class ConvertPositionalToNamedPlaceholdersTest extends TestCase
         $parser->parse($inputSQL, $visitor);
 
         self::assertSame($expectedOutputSQL, $visitor->getSQL());
-        self::assertEquals($expectedOutputParamsMap, $visitor->getParameterMap());
+        self::assertSame($expectedOutputParamsMap, $visitor->getParameterMap());
     }
 
     /** @return list<array{string, string, array<int, string>}> */

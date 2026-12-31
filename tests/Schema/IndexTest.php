@@ -33,7 +33,7 @@ final class IndexTest extends TestCase
         self::assertEquals(UnqualifiedName::unquoted('foo'), $idx->getObjectName());
         $columns = $idx->getColumns();
         self::assertCount(2, $columns);
-        self::assertEquals(['bar', 'baz'], $columns);
+        self::assertSame(['bar', 'baz'], $columns);
         self::assertFalse($idx->isUnique());
         self::assertFalse($idx->isPrimary());
     }
@@ -271,7 +271,7 @@ final class IndexTest extends TestCase
         self::assertCount(2, $indexedColumns);
 
         self::assertEquals(UnqualifiedName::unquoted('first_name'), $indexedColumns[0]->getColumnName());
-        self::assertEquals(16, $indexedColumns[0]->getLength());
+        self::assertSame(16, $indexedColumns[0]->getLength());
 
         self::assertEquals(UnqualifiedName::unquoted('last_name'), $indexedColumns[1]->getColumnName());
         self::assertNull($indexedColumns[1]->getLength());
@@ -305,7 +305,7 @@ final class IndexTest extends TestCase
         $this->expectDeprecationWithIdentifier('https://github.com/doctrine/dbal/pull/6886');
         $index = new Index('idx_user_name', ['name'], false, false, $flags);
 
-        self::assertEquals($expectedType, $index->getType());
+        self::assertSame($expectedType, $index->getType());
     }
 
     /** @param list<string> $flags */
@@ -318,7 +318,7 @@ final class IndexTest extends TestCase
         $this->expectNoDeprecationWithIdentifier('https://github.com/doctrine/dbal/pull/6886');
         $index = new Index('idx_user_name', ['user_id'], $isUnique, false, $flags);
 
-        self::assertEquals($expectedType, $index->getType());
+        self::assertSame($expectedType, $index->getType());
     }
 
     #[TestWith([null])]
@@ -328,7 +328,7 @@ final class IndexTest extends TestCase
         $this->expectNoDeprecationWithIdentifier('https://github.com/doctrine/dbal/pull/6886');
         $index = new Index('idx_user_name', ['user_id'], false, false, [], ['where' => $predicate]);
 
-        self::assertEquals($predicate, $index->getPredicate());
+        self::assertSame($predicate, $index->getPredicate());
     }
 
     public function testEmptyPredicate(): void

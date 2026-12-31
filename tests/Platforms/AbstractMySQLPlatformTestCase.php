@@ -183,7 +183,7 @@ abstract class AbstractMySQLPlatformTestCase extends AbstractPlatformTestCase
 
         $sql = $this->platform->getAlterTableSQL($diff);
 
-        self::assertEquals([
+        self::assertSame([
             'ALTER TABLE foo ADD PRIMARY KEY (bar)',
             'CREATE UNIQUE INDEX UNIQ_8C73652178240498 ON foo (baz)',
         ], $sql);
@@ -270,7 +270,7 @@ abstract class AbstractMySQLPlatformTestCase extends AbstractPlatformTestCase
             ->create();
 
         $sql = $this->platform->getCreateTableSQL($table);
-        self::assertEquals(
+        self::assertSame(
             [
                 'CREATE TABLE fulltext_table (text LONGTEXT NOT NULL, '
                 . 'FULLTEXT INDEX fulltext_text (text)) '
@@ -302,7 +302,7 @@ abstract class AbstractMySQLPlatformTestCase extends AbstractPlatformTestCase
             ->create();
 
         $sql = $this->platform->getCreateTableSQL($table);
-        self::assertEquals(
+        self::assertSame(
             [
                 'CREATE TABLE spatial_table (point LONGTEXT NOT NULL, SPATIAL INDEX spatial_text (point)) '
                 . 'ENGINE = MyISAM',

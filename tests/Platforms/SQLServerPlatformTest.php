@@ -583,7 +583,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
             )
             ->create();
 
-        self::assertEquals(
+        self::assertSame(
             ['CREATE TABLE tbl (id INT NOT NULL, PRIMARY KEY NONCLUSTERED (id))'],
             $this->platform->getCreateTableSQL($table),
         );
@@ -684,7 +684,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
                 . "N'SCHEMA', 'testschema', N'TABLE', 'test', N'COLUMN', 'id'",
         ];
 
-        self::assertEquals($expectedSql, $this->platform->getCreateTableSQL($table));
+        self::assertSame($expectedSql, $this->platform->getCreateTableSQL($table));
     }
 
     public function testAlterTableWithSchemaColumnComments(): void
@@ -712,7 +712,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
                 . "N'SCHEMA', 'testschema', N'TABLE', 'mytable', N'COLUMN', 'quota'",
         ];
 
-        self::assertEquals($expectedSql, $this->platform->getAlterTableSQL($tableDiff));
+        self::assertSame($expectedSql, $this->platform->getAlterTableSQL($tableDiff));
     }
 
     public function testAlterTableWithSchemaDropColumnComments(): void
@@ -746,7 +746,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
                 . ", N'SCHEMA', 'testschema', N'TABLE', 'mytable', N'COLUMN', 'quota'",
         ];
 
-        self::assertEquals($expectedSql, $this->platform->getAlterTableSQL($tableDiff));
+        self::assertSame($expectedSql, $this->platform->getAlterTableSQL($tableDiff));
     }
 
     public function testAlterTableWithSchemaUpdateColumnComments(): void
@@ -780,7 +780,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
                 . "N'SCHEMA', 'testschema', N'TABLE', 'mytable', N'COLUMN', 'quota'",
         ];
 
-        self::assertEquals($expectedSql, $this->platform->getAlterTableSQL($tableDiff));
+        self::assertSame($expectedSql, $this->platform->getAlterTableSQL($tableDiff));
     }
 
     public function testInitializesDoctrineTypeMappings(): void
@@ -1191,7 +1191,7 @@ final class SQLServerPlatformTest extends AbstractPlatformTestCase
 
         $expectedSql = ['ALTER TABLE testschema.mytable ALTER COLUMN quota INT NOT NULL'];
 
-        self::assertEquals($expectedSql, $this->platform->getAlterTableSQL($tableDiff));
+        self::assertSame($expectedSql, $this->platform->getAlterTableSQL($tableDiff));
     }
 
     #[DataProvider('getLockHints')]

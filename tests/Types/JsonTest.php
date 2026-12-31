@@ -59,7 +59,7 @@ final class JsonTest extends TestCase
 
         $phpValue = $this->type->convertToPHPValue($databaseValue, $this->platform);
 
-        self::assertEquals($value, $phpValue);
+        self::assertSame($value, $phpValue);
     }
 
     #[DataProvider('providerFailure')]

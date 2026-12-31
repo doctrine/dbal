@@ -44,7 +44,7 @@ final class VarDateTimeTest extends TestCase
         $date = $this->type->convertToPHPValue('1985-09-01 00:00:00', $this->platform);
         self::assertInstanceOf(DateTime::class, $date);
         self::assertSame('1985-09-01 00:00:00', $date->format('Y-m-d H:i:s'));
-        self::assertEquals('000000', $date->format('u'));
+        self::assertSame('000000', $date->format('u'));
     }
 
     public function testInvalidDateTimeFormatConversion(): void
@@ -58,7 +58,7 @@ final class VarDateTimeTest extends TestCase
         $date = $this->type->convertToPHPValue('1985-09-01 00:00:00.123456', $this->platform);
         self::assertInstanceOf(DateTime::class, $date);
         self::assertSame('1985-09-01 00:00:00', $date->format('Y-m-d H:i:s'));
-        self::assertEquals('123456', $date->format('u'));
+        self::assertSame('123456', $date->format('u'));
     }
 
     public function testNullConversion(): void
