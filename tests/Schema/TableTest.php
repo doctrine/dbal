@@ -622,8 +622,6 @@ final class TableTest extends TestCase
 
     public function testAddTwoPrimaryThrowsException(): void
     {
-        $this->expectException(SchemaException::class);
-
         $columns = [
             Column::editor()
                 ->setUnquotedName('foo')
@@ -639,6 +637,8 @@ final class TableTest extends TestCase
             new Index('the_primary', ['foo'], true, true),
             new Index('other_primary', ['bar'], true, true),
         ];
+
+        $this->expectException(SchemaException::class);
         Table::editor()
             ->setUnquotedName('foo')
             ->setColumns(...$columns)
@@ -648,8 +648,6 @@ final class TableTest extends TestCase
 
     public function testAddTwoIndexesWithSameNameThrowsException(): void
     {
-        $this->expectException(SchemaException::class);
-
         $columns = [
             Column::editor()
                 ->setUnquotedName('foo')
@@ -664,6 +662,8 @@ final class TableTest extends TestCase
             new Index('an_idx', ['foo'], false, false),
             new Index('an_idx', ['bar'], false, false),
         ];
+
+        $this->expectException(SchemaException::class);
         Table::editor()
             ->setUnquotedName('foo')
             ->setColumns(...$columns)
@@ -779,8 +779,6 @@ final class TableTest extends TestCase
 
     public function testBuilderAddIndexWithInvalidNameThrowsException(): void
     {
-        $this->expectException(SchemaException::class);
-
         $table = Table::editor()
             ->setUnquotedName('foo')
             ->setColumns(
@@ -791,6 +789,7 @@ final class TableTest extends TestCase
             )
             ->create();
 
+        $this->expectException(SchemaException::class);
         $table->addIndex(['bar'], 'invalid name %&/');
     }
 
@@ -1997,8 +1996,6 @@ final class TableTest extends TestCase
 
     public function testRemoveUniqueConstraintUnknownNameThrowsException(): void
     {
-        $this->expectException(SchemaException::class);
-
         $table = Table::editor()
             ->setUnquotedName('foo')
             ->setColumns(
@@ -2009,6 +2006,7 @@ final class TableTest extends TestCase
             )
             ->create();
 
+        $this->expectException(SchemaException::class);
         $table->removeUniqueConstraint('unique_constraint');
     }
 

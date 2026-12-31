@@ -75,11 +75,10 @@ final class SchemaTest extends TestCase
 
     public function testCreateTableTwiceThrowsException(): void
     {
-        $this->expectException(SchemaException::class);
-
         $table  = $this->createTable('foo');
         $tables = [$table, $table];
 
+        $this->expectException(SchemaException::class);
         new Schema($tables);
     }
 
@@ -221,12 +220,11 @@ final class SchemaTest extends TestCase
 
     public function testAddSequenceTwiceThrowsException(): void
     {
-        $this->expectException(SchemaException::class);
-
         $sequence = Sequence::editor()
             ->setUnquotedName('a_seq')
             ->create();
 
+        $this->expectException(SchemaException::class);
         new Schema([], [$sequence, $sequence]);
     }
 

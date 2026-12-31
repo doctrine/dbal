@@ -896,10 +896,10 @@ final class QueryBuilderTest extends TestCase
 
     public function testSelectWithCTEAndEmptyColumns(): void
     {
+        $qb = new QueryBuilder($this->conn);
+
         $this->expectException(QueryException::class);
         $this->expectExceptionMessage('Columns defined in CTE "cte_a" should not be an empty array.');
-
-        $qb = new QueryBuilder($this->conn);
         $qb->with('cte_a', 'SELECT 1 as id', []);
     }
 
@@ -1510,9 +1510,9 @@ final class QueryBuilderTest extends TestCase
 
     public function testOnlyAddUnionThrowQueryException(): void
     {
-        $this->expectException(QueryException::class);
-
         $qb = new QueryBuilder($this->conn);
+
+        $this->expectException(QueryException::class);
         $qb->addUnion('SELECT 1 AS field_one', UnionType::DISTINCT);
     }
 
