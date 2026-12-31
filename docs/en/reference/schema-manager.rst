@@ -234,9 +234,9 @@ the changes on the database:
 .. code-block:: php
 
     <?php
-    $statements = $schemaManager->createComparator()
-        ->compareSchemas($fromSchema, $toSchema)
-        ->toSql($conn->getDatabasePlatform());
+    $schemaDiff = $schemaManager->createComparator()
+        ->compareSchemas($fromSchema, $toSchema);
+    $statements = $conn->getDatabasePlatform()->getAlterSchemaSQL($schemaDiff);
 
 The ``$statements`` list should give you the SQL statements to drop the user
 table:
@@ -244,11 +244,12 @@ table:
 .. code-block:: php
 
     <?php
-    print_r($sql);
+    print_r($statements);
 
     /*
-    array(
-      0 => 'DROP TABLE user'
+    Array
+    (
+        [0] => DROP TABLE user
     )
     */
 
