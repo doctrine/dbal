@@ -47,7 +47,7 @@ final class QueryCacheProfileTest extends TestCase
             $this->connectionParams,
         );
 
-        self::assertEquals(self::CACHE_KEY, $cacheKey, 'The returned cache key should match the given one');
+        self::assertSame(self::CACHE_KEY, $cacheKey, 'The returned cache key should match the given one');
     }
 
     public function testShouldGenerateAnAutomaticKeyIfNoKeyHasBeenGiven(): void
@@ -133,7 +133,7 @@ final class QueryCacheProfileTest extends TestCase
             $this->connectionParams,
         );
 
-        self::assertEquals($firstCacheKey, $secondCacheKey, 'Cache keys should be the same');
+        self::assertSame($firstCacheKey, $secondCacheKey, 'Cache keys should be the same');
     }
 
     public function testShouldGenerateDifferentPasswordInTheParams(): void
@@ -158,7 +158,7 @@ final class QueryCacheProfileTest extends TestCase
             ],
         );
 
-        self::assertEquals(
+        self::assertSame(
             $firstRealCacheKey,
             $secondRealCacheKey,
             'Cache keys for different password should be the same',

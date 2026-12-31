@@ -31,7 +31,7 @@ final class DateTimeTest extends BaseDateTypeTestCase
         $expected = $date->format($this->platform->getDateTimeFormatString());
         $actual   = $this->type->convertToDatabaseValue($date, $this->platform);
 
-        self::assertEquals($expected, $actual);
+        self::assertSame($expected, $actual);
     }
 
     public function testDateTimeConvertsToPHPValue(): void
@@ -54,7 +54,7 @@ final class DateTimeTest extends BaseDateTypeTestCase
 
         $actual = $this->type->convertToPHPValue($date, $this->platform);
 
-        self::assertEquals('1985-09-01 10:10:10', $actual->format('Y-m-d H:i:s'));
+        self::assertSame('1985-09-01 10:10:10', $actual->format('Y-m-d H:i:s'));
     }
 
     public function testIsDeprecated(): void

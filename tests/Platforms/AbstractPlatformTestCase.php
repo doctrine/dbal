@@ -170,7 +170,7 @@ abstract class AbstractPlatformTestCase extends TestCase
             ->create();
 
         $sql = $this->platform->getCreateTableSQL($table);
-        self::assertEquals($this->getGenerateTableSql(), $sql[0]);
+        self::assertSame($this->getGenerateTableSql(), $sql[0]);
     }
 
     abstract public function getGenerateTableSql(): string;
@@ -201,7 +201,7 @@ abstract class AbstractPlatformTestCase extends TestCase
             ->create();
 
         $sql = $this->platform->getCreateTableSQL($table);
-        self::assertEquals($this->getGenerateTableWithMultiColumnUniqueIndexSql(), $sql);
+        self::assertSame($this->getGenerateTableWithMultiColumnUniqueIndexSql(), $sql);
     }
 
     /** @return string[] */
@@ -450,7 +450,7 @@ abstract class AbstractPlatformTestCase extends TestCase
             ->create();
 
         $sql = $this->platform->getCreateTableSQL($table);
-        self::assertEquals($this->getQuotedColumnInPrimaryKeySQL(), $sql);
+        self::assertSame($this->getQuotedColumnInPrimaryKeySQL(), $sql);
     }
 
     /** @return string[] */
@@ -483,7 +483,7 @@ abstract class AbstractPlatformTestCase extends TestCase
             ->create();
 
         $sql = $this->platform->getCreateTableSQL($table);
-        self::assertEquals($this->getQuotedColumnInIndexSQL(), $sql);
+        self::assertSame($this->getQuotedColumnInIndexSQL(), $sql);
     }
 
     public function testQuotedNameInIndexSQL(): void
@@ -506,7 +506,7 @@ abstract class AbstractPlatformTestCase extends TestCase
             ->create();
 
         $sql = $this->platform->getCreateTableSQL($table);
-        self::assertEquals($this->getQuotedNameInIndexSQL(), $sql);
+        self::assertSame($this->getQuotedNameInIndexSQL(), $sql);
     }
 
     public function testQuotedColumnInForeignKeyPropagation(): void
@@ -565,7 +565,7 @@ abstract class AbstractPlatformTestCase extends TestCase
             ->create();
 
         $sql = $this->platform->getCreateTableSQL($table);
-        self::assertEquals($this->getQuotedColumnInForeignKeySQL(), $sql);
+        self::assertSame($this->getQuotedColumnInForeignKeySQL(), $sql);
     }
 
     public function testQuotesReservedKeywordInUniqueConstraintDeclarationSQL(): void
@@ -1111,7 +1111,7 @@ abstract class AbstractPlatformTestCase extends TestCase
 
         $expectedSql = $this->getAlterStringToFixedStringSQL();
 
-        self::assertEquals($expectedSql, $sql);
+        self::assertSame($expectedSql, $sql);
     }
 
     /** @return string[] */

@@ -31,7 +31,7 @@ final class DateTimeTzTest extends BaseDateTypeTestCase
         $expected = $date->format($this->platform->getDateTimeTzFormatString());
         $actual   = $this->type->convertToDatabaseValue($date, $this->platform);
 
-        self::assertEquals($expected, $actual);
+        self::assertSame($expected, $actual);
     }
 
     public function testDateTimeConvertsToPHPValue(): void

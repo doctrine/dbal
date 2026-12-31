@@ -33,8 +33,8 @@ final class TimeTest extends BaseDateTypeTestCase
     {
         $time = $this->type->convertToPHPValue('01:23:34', $this->platform);
 
-        self::assertEquals('01:23:34', $time->format('H:i:s'));
-        self::assertEquals('1970-01-01', $time->format('Y-m-d'));
+        self::assertSame('01:23:34', $time->format('H:i:s'));
+        self::assertSame('1970-01-01', $time->format('Y-m-d'));
     }
 
     public function testInvalidTimeFormatConversion(): void

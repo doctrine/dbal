@@ -146,7 +146,7 @@ final class DB2PlatformTest extends AbstractPlatformTestCase
             )
             ->create();
 
-        self::assertEquals(
+        self::assertSame(
             [
                 'CREATE TABLE test (id INTEGER NOT NULL, name VARCHAR(50) NOT NULL, PRIMARY KEY (id))',
                 'CREATE INDEX IDX_D87F7E0C5E237E06 ON test (name)',
@@ -194,7 +194,7 @@ final class DB2PlatformTest extends AbstractPlatformTestCase
             )
             ->create();
 
-        self::assertEquals(
+        self::assertSame(
             [
                 'CREATE TABLE test (id INTEGER NOT NULL, fk_1 INTEGER NOT NULL, fk_2 INTEGER NOT NULL'
                     . ', PRIMARY KEY (id))',
@@ -235,7 +235,7 @@ final class DB2PlatformTest extends AbstractPlatformTestCase
             )
             ->create();
 
-        self::assertEquals(
+        self::assertSame(
             [
                 'CREATE TABLE test (id INTEGER NOT NULL, check_max INTEGER NOT NULL, '
                     . 'check_min INTEGER NOT NULL, PRIMARY KEY (id), CHECK (check_max <= 10), CHECK (check_min >= 10))',

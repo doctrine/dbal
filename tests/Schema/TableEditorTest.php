@@ -199,7 +199,7 @@ final class TableEditorTest extends TestCase
             $table->getPrimaryKeyConstraint(),
         );
 
-        self::assertEquals(['user_name' => 'username'], $table->getRenamedColumns());
+        self::assertSame(['user_name' => 'username'], $table->getRenamedColumns());
     }
 
     public function testRenameColumnToExistingName(): void
@@ -300,7 +300,7 @@ final class TableEditorTest extends TestCase
             ->dropColumnByUnquotedName('id')
             ->create();
 
-        self::assertEquals([$column2], $table->getColumns());
+        self::assertSame([$column2], $table->getColumns());
     }
 
     public function testDropNonExistingColumn(): void

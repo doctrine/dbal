@@ -261,7 +261,7 @@ final class SQLitePlatformTest extends AbstractPlatformTestCase
             ->create();
 
         $createTableSQL = $this->platform->getCreateTableSQL($table);
-        self::assertEquals(
+        self::assertSame(
             'CREATE TABLE test ("like" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL)',
             $createTableSQL[0],
         );
@@ -361,7 +361,7 @@ final class SQLitePlatformTest extends AbstractPlatformTestCase
             'CREATE INDEX IDX_8D93D6493D8E604F ON user (parent)',
         ];
 
-        self::assertEquals($sql, $this->platform->getCreateTableSQL($table));
+        self::assertSame($sql, $this->platform->getCreateTableSQL($table));
     }
 
     public function testAlterTable(): void
@@ -465,7 +465,7 @@ final class SQLitePlatformTest extends AbstractPlatformTestCase
             'CREATE INDEX IDX_8D93D6495A8A6C8D ON user (comment)',
         ];
 
-        self::assertEquals($sql, $this->platform->getAlterTableSQL($diff));
+        self::assertSame($sql, $this->platform->getAlterTableSQL($diff));
     }
 
     /**

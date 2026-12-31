@@ -109,7 +109,7 @@ final class ArrayResultTest extends TestCase
         self::assertSame('a', $result->getColumnName(0));
         self::assertSame('a', $result->getColumnName(1));
 
-        self::assertEquals([1, 2], $result->fetchNumeric());
+        self::assertSame([1, 2], $result->fetchNumeric());
     }
 
     public function testSerialize(): void

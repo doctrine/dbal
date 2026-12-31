@@ -40,14 +40,14 @@ final class ColumnTest extends TestCase
         self::assertTrue($column->getUnsigned());
         self::assertFalse($column->getNotnull());
         self::assertTrue($column->getFixed());
-        self::assertEquals('baz', $column->getDefault());
+        self::assertSame('baz', $column->getDefault());
 
-        self::assertEquals(['charset' => 'utf8', 'enumType' => self::class], $column->getPlatformOptions());
+        self::assertSame(['charset' => 'utf8', 'enumType' => self::class], $column->getPlatformOptions());
         self::assertTrue($column->hasPlatformOption('charset'));
-        self::assertEquals('utf8', $column->getPlatformOption('charset'));
+        self::assertSame('utf8', $column->getPlatformOption('charset'));
         self::assertFalse($column->hasPlatformOption('collation'));
         self::assertTrue($column->hasPlatformOption('enumType'));
-        self::assertEquals(self::class, $column->getPlatformOption('enumType'));
+        self::assertSame(self::class, $column->getPlatformOption('enumType'));
     }
 
     public function testToArrayWithType(): void
@@ -203,7 +203,7 @@ final class ColumnTest extends TestCase
 
         $columnArray = $column->toArray();
         self::assertArrayHasKey('comment', $columnArray);
-        self::assertEquals('foo', $columnArray['comment']);
+        self::assertSame('foo', $columnArray['comment']);
     }
 
     /** @throws Exception */

@@ -51,7 +51,7 @@ final class MySQLSchemaTest extends TestCase
             $sqls[] = $this->platform->getCreateForeignKeySQL($fk, $tableOld->getQuotedName($this->platform));
         }
 
-        self::assertEquals(['ALTER TABLE test ADD FOREIGN KEY (foo_id) REFERENCES test_foreign (foo_id)'], $sqls);
+        self::assertSame(['ALTER TABLE test ADD FOREIGN KEY (foo_id) REFERENCES test_foreign (foo_id)'], $sqls);
     }
 
     public function testClobNoAlterTable(): void
@@ -84,7 +84,7 @@ final class MySQLSchemaTest extends TestCase
 
         $sql = $this->platform->getAlterTableSQL($diff);
 
-        self::assertEquals(
+        self::assertSame(
             ['ALTER TABLE test ADD PRIMARY KEY (id)'],
             $sql,
         );

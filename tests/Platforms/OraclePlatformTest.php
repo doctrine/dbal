@@ -571,8 +571,8 @@ SQL
         self::assertSame('"test"', $table->getQuotedName($this->platform));
 
         $sql = $this->platform->getCreateTableSQL($table);
-        self::assertEquals('CREATE TABLE "test" ("id" NUMBER(10) NOT NULL)', $sql[0]);
-        self::assertEquals('CREATE SEQUENCE "test_SEQ" START WITH 1 MINVALUE 1 INCREMENT BY 1', $sql[2]);
+        self::assertSame('CREATE TABLE "test" ("id" NUMBER(10) NOT NULL)', $sql[0]);
+        self::assertSame('CREATE SEQUENCE "test_SEQ" START WITH 1 MINVALUE 1 INCREMENT BY 1', $sql[2]);
         $createTriggerStatement = <<<'EOD'
 CREATE TRIGGER "test_AI_PK"
    BEFORE INSERT
@@ -596,7 +596,7 @@ BEGIN
 END;
 EOD;
 
-        self::assertEquals($createTriggerStatement, $sql[3]);
+        self::assertSame($createTriggerStatement, $sql[3]);
     }
 
     protected function getQuotesReservedKeywordInUniqueConstraintDeclarationSQL(): string

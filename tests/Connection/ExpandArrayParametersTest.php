@@ -400,9 +400,9 @@ final class ExpandArrayParametersTest extends TestCase
     ): void {
         [$query, $params, $types] = $this->expandArrayParameters($query, $params, $types);
 
-        self::assertEquals($expectedQuery, $query, 'Query was not rewritten correctly.');
+        self::assertSame($expectedQuery, $query, 'Query was not rewritten correctly.');
         self::assertEquals($expectedParams, $params, 'Params dont match');
-        self::assertEquals($expectedTypes, $types, 'Types dont match');
+        self::assertSame($expectedTypes, $types, 'Types dont match');
     }
 
     /**

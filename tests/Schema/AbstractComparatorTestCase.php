@@ -260,7 +260,7 @@ abstract class AbstractComparatorTestCase extends TestCase
         $renamedColumns = RenameColumnTest::getRenamedColumns($tableDiff);
         self::assertCount(1, $renamedColumns);
         self::assertArrayHasKey('datecolumn1', $renamedColumns);
-        self::assertEquals(['new_datecolumn2'], $this->getObjectNames($tableDiff->getAddedColumns()));
+        self::assertSame(['new_datecolumn2'], $this->getObjectNames($tableDiff->getAddedColumns()));
 
         self::assertCount(0, $tableDiff->getDroppedColumns());
         self::assertCount(1, $tableDiff->getChangedColumns());
@@ -701,7 +701,7 @@ abstract class AbstractComparatorTestCase extends TestCase
 
         $renamedColumns = RenameColumnTest::getRenamedColumns($tableDiff);
         self::assertArrayHasKey('foo', $renamedColumns);
-        self::assertEquals('bar', $renamedColumns['foo']->getObjectName()->toString());
+        self::assertSame('bar', $renamedColumns['foo']->getObjectName()->toString());
     }
 
     public function testDetectRenameColumnDisabled(): void
@@ -767,8 +767,8 @@ abstract class AbstractComparatorTestCase extends TestCase
 
         $tableDiff = $this->comparator->compareTables($tableA, $tableB);
 
-        self::assertEquals(['baz'], $this->getObjectNames($tableDiff->getAddedColumns()));
-        self::assertEquals(['foo', 'bar'], $this->getObjectNames($tableDiff->getDroppedColumns()));
+        self::assertSame(['baz'], $this->getObjectNames($tableDiff->getAddedColumns()));
+        self::assertSame(['foo', 'bar'], $this->getObjectNames($tableDiff->getDroppedColumns()));
         self::assertCount(0, RenameColumnTest::getRenamedColumns($tableDiff));
     }
 
@@ -809,7 +809,7 @@ abstract class AbstractComparatorTestCase extends TestCase
 
         $renamedIndexes = $tableDiff->getRenamedIndexes();
         self::assertArrayHasKey('idx_foo', $renamedIndexes);
-        self::assertEquals('idx_bar', $renamedIndexes['idx_foo']->getObjectName()->toString());
+        self::assertSame('idx_bar', $renamedIndexes['idx_foo']->getObjectName()->toString());
 
         self::assertEquals([
             new IndexRename(
@@ -903,8 +903,8 @@ abstract class AbstractComparatorTestCase extends TestCase
 
         $tableDiff = $this->comparator->compareTables($table1, $table2);
 
-        self::assertEquals(['idx_baz'], $this->getObjectNames($tableDiff->getAddedIndexes()));
-        self::assertEquals(['idx_foo', 'idx_bar'], $this->getObjectNames($tableDiff->getDroppedIndexes()));
+        self::assertSame(['idx_baz'], $this->getObjectNames($tableDiff->getAddedIndexes()));
+        self::assertSame(['idx_foo', 'idx_bar'], $this->getObjectNames($tableDiff->getDroppedIndexes()));
         self::assertCount(0, $tableDiff->getRenamedIndexes());
     }
 
@@ -946,8 +946,8 @@ abstract class AbstractComparatorTestCase extends TestCase
 
         $tableDiff = $this->comparator->compareTables($table1, $table2);
 
-        self::assertEquals(['idx_bar', 'idx_baz'], $this->getObjectNames($tableDiff->getAddedIndexes()));
-        self::assertEquals(['idx_foo'], $this->getObjectNames($tableDiff->getDroppedIndexes()));
+        self::assertSame(['idx_bar', 'idx_baz'], $this->getObjectNames($tableDiff->getAddedIndexes()));
+        self::assertSame(['idx_foo'], $this->getObjectNames($tableDiff->getDroppedIndexes()));
         self::assertCount(0, $tableDiff->getRenamedIndexes());
     }
 
@@ -980,7 +980,7 @@ abstract class AbstractComparatorTestCase extends TestCase
         self::assertCount(1, $modifiedColumns);
         /** @var ColumnDiff $modifiedColumn */
         $modifiedColumn = current($modifiedColumns);
-        self::assertEquals('id', $modifiedColumn->getOldColumn()->getObjectName()->toString());
+        self::assertSame('id', $modifiedColumn->getOldColumn()->getObjectName()->toString());
     }
 
     public function testReportModifiedIndexesEnabled(): void
@@ -1097,8 +1097,8 @@ abstract class AbstractComparatorTestCase extends TestCase
 
         $tableDiff = $this->comparator->compareTables($table, $newtable);
 
-        self::assertEquals(['twitterId', 'displayName'], array_keys(RenameColumnTest::getRenamedColumns($tableDiff)));
-        self::assertEquals(['logged_in_at'], $this->getObjectNames($tableDiff->getAddedColumns()));
+        self::assertSame(['twitterId', 'displayName'], array_keys(RenameColumnTest::getRenamedColumns($tableDiff)));
+        self::assertSame(['logged_in_at'], $this->getObjectNames($tableDiff->getAddedColumns()));
         self::assertCount(0, $tableDiff->getDroppedColumns());
     }
 
@@ -1163,7 +1163,7 @@ abstract class AbstractComparatorTestCase extends TestCase
 
         $diff = $this->comparator->compareSchemas($oldSchema, $newSchema);
 
-        self::assertEquals(['bar', 'baz'], $diff->getCreatedSchemas());
+        self::assertSame(['bar', 'baz'], $diff->getCreatedSchemas());
         self::assertCount(2, $diff->getCreatedTables());
     }
 
@@ -1285,8 +1285,8 @@ abstract class AbstractComparatorTestCase extends TestCase
 
         $diff = $this->comparator->compareSchemas($oldSchema, $newSchema);
 
-        self::assertEquals(['baz'], $diff->getCreatedSchemas());
-        self::assertEquals(['foo'], $diff->getDroppedSchemas());
+        self::assertSame(['baz'], $diff->getCreatedSchemas());
+        self::assertSame(['foo'], $diff->getDroppedSchemas());
     }
 
     #[DataProvider('getCompareColumnComments')]
@@ -1407,7 +1407,7 @@ abstract class AbstractComparatorTestCase extends TestCase
 
         $addedForeignKeys = $alteredTables[0]->getAddedForeignKeys();
         self::assertCount(1, $addedForeignKeys, 'FK to table3 should be added.');
-        self::assertEquals('table3', $addedForeignKeys[0]->getForeignTableName());
+        self::assertSame('table3', $addedForeignKeys[0]->getForeignTableName());
     }
 
     public function testWillNotProduceSchemaDiffOnTableWithAddedCustomSchemaDefinition(): void

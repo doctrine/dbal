@@ -150,7 +150,7 @@ final class SchemaTest extends TestCase
             $schema->getSequence('a_seq')->getObjectName(),
         );
 
-        self::assertEquals([$sequence], $schema->getSequences());
+        self::assertSame([$sequence], $schema->getSequences());
     }
 
     public function testSequenceAccessCaseInsensitive(): void
@@ -167,9 +167,9 @@ final class SchemaTest extends TestCase
         self::assertTrue($schema->hasSequence('a_Seq'));
         self::assertTrue($schema->hasSequence('A_SEQ'));
 
-        self::assertEquals($sequence, $schema->getSequence('a_seq'));
-        self::assertEquals($sequence, $schema->getSequence('a_Seq'));
-        self::assertEquals($sequence, $schema->getSequence('A_SEQ'));
+        self::assertSame($sequence, $schema->getSequence('a_seq'));
+        self::assertSame($sequence, $schema->getSequence('a_Seq'));
+        self::assertSame($sequence, $schema->getSequence('A_SEQ'));
     }
 
     public function testGetUnknownSequenceThrowsException(): void
@@ -202,7 +202,7 @@ final class SchemaTest extends TestCase
             $schema->getSequence('a_seq')->getObjectName(),
         );
 
-        self::assertEquals([$sequence], $schema->getSequences());
+        self::assertSame([$sequence], $schema->getSequences());
     }
 
     public function testDropSequence(): void

@@ -39,7 +39,7 @@ final class DateTest extends BaseDateTypeTestCase
     {
         $date = $this->type->convertToPHPValue('1985-09-01', $this->platform);
 
-        self::assertEquals('00:00:00', $date->format('H:i:s'));
+        self::assertSame('00:00:00', $date->format('H:i:s'));
     }
 
     public function testDateRestsSummerTimeAffection(): void
@@ -47,12 +47,12 @@ final class DateTest extends BaseDateTypeTestCase
         date_default_timezone_set('Europe/Berlin');
 
         $date = $this->type->convertToPHPValue('2009-08-01', $this->platform);
-        self::assertEquals('00:00:00', $date->format('H:i:s'));
-        self::assertEquals('2009-08-01', $date->format('Y-m-d'));
+        self::assertSame('00:00:00', $date->format('H:i:s'));
+        self::assertSame('2009-08-01', $date->format('Y-m-d'));
 
         $date = $this->type->convertToPHPValue('2009-11-01', $this->platform);
-        self::assertEquals('00:00:00', $date->format('H:i:s'));
-        self::assertEquals('2009-11-01', $date->format('Y-m-d'));
+        self::assertSame('00:00:00', $date->format('H:i:s'));
+        self::assertSame('2009-11-01', $date->format('Y-m-d'));
     }
 
     public function testInvalidDateFormatConversion(): void

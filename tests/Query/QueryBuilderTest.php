@@ -516,7 +516,7 @@ final class QueryBuilderTest extends TestCase
         $qb = new QueryBuilder($this->conn);
         $qb->setMaxResults($maxResults);
 
-        self::assertEquals($maxResults, $qb->getMaxResults());
+        self::assertSame($maxResults, $qb->getMaxResults());
     }
 
     /** @return array<string, array{?int}> */
@@ -617,7 +617,7 @@ final class QueryBuilderTest extends TestCase
         );
 
         self::assertSame('SELECT u.* FROM users u WHERE u.name = :dcValue1', (string) $qb);
-        self::assertEquals(10, $qb->getParameter('dcValue1'));
+        self::assertSame(10, $qb->getParameter('dcValue1'));
         self::assertSame(ParameterType::INTEGER, $qb->getParameterType('dcValue1'));
     }
 
@@ -630,7 +630,7 @@ final class QueryBuilderTest extends TestCase
         );
 
         self::assertSame('SELECT u.* FROM users u WHERE u.name = :test', (string) $qb);
-        self::assertEquals(10, $qb->getParameter('test'));
+        self::assertSame(10, $qb->getParameter('test'));
         self::assertSame(ParameterType::INTEGER, $qb->getParameterType('test'));
     }
 
@@ -643,7 +643,7 @@ final class QueryBuilderTest extends TestCase
         );
 
         self::assertSame('SELECT u.* FROM users u WHERE u.name = ?', (string) $qb);
-        self::assertEquals(10, $qb->getParameter(0));
+        self::assertSame(10, $qb->getParameter(0));
         self::assertSame(ParameterType::INTEGER, $qb->getParameterType(0));
     }
 
@@ -1020,7 +1020,7 @@ final class QueryBuilderTest extends TestCase
             ->setParameters($parameters, $parameterTypes)
             ->fetchAssociative();
 
-        self::assertEquals(['username' => 'jwage', 'password' => 'changeme'], $row);
+        self::assertSame(['username' => 'jwage', 'password' => 'changeme'], $row);
     }
 
     /**
@@ -1054,7 +1054,7 @@ final class QueryBuilderTest extends TestCase
             ->setParameters($parameters, $parameterTypes)
             ->fetchNumeric();
 
-        self::assertEquals(['jwage', 'changeme'], $row);
+        self::assertSame(['jwage', 'changeme'], $row);
     }
 
     /**
@@ -1088,7 +1088,7 @@ final class QueryBuilderTest extends TestCase
             ->setParameters($parameters, $parameterTypes)
             ->fetchOne();
 
-        self::assertEquals('jwage', $username);
+        self::assertSame('jwage', $username);
     }
 
     /**
@@ -1127,7 +1127,7 @@ final class QueryBuilderTest extends TestCase
             ->setParameters($parameters, $parameterTypes)
             ->fetchAllAssociative();
 
-        self::assertEquals(
+        self::assertSame(
             [
                 ['username' => 'jwage', 'password' => 'changeme'],
                 ['username' => 'support', 'password' => 'p@ssword'],
@@ -1172,7 +1172,7 @@ final class QueryBuilderTest extends TestCase
             ->setParameters($parameters, $parameterTypes)
             ->fetchAllNumeric();
 
-        self::assertEquals(
+        self::assertSame(
             [
                 ['jwage', 'changeme'],
                 ['support', 'p@ssword'],
@@ -1217,7 +1217,7 @@ final class QueryBuilderTest extends TestCase
             ->setParameters($parameters, $parameterTypes)
             ->fetchAllKeyValue();
 
-        self::assertEquals(
+        self::assertSame(
             [
                 'jwage' => 'changeme',
                 'support' => 'p@ssw0rd',
@@ -1264,7 +1264,7 @@ final class QueryBuilderTest extends TestCase
             ->setParameters($parameters, $parameterTypes)
             ->fetchAllAssociativeIndexed();
 
-        self::assertEquals(
+        self::assertSame(
             [
                 1 => [
                     'username' => 'jwage',
@@ -1311,7 +1311,7 @@ final class QueryBuilderTest extends TestCase
             ->setParameters($parameters, $parameterTypes)
             ->fetchFirstColumn();
 
-        self::assertEquals(
+        self::assertSame(
             [
                 'jwage',
                 'support',
