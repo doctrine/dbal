@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Doctrine\DBAL;
 
+use Doctrine\DBAL\Driver\Connection as DriverConnection;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
+use WeakReference;
 
 use function is_string;
 
@@ -38,9 +40,10 @@ class Statement
      *
      * @internal The statement can be only instantiated by {@see Connection}.
      *
-     * @param Connection       $conn The connection for handling statement errors.
-     * @param Driver\Statement $stmt The underlying driver-level statement.
-     * @param string           $sql  The SQL of the statement.
+     * @param Connection                           $conn             The connection for handling statement errors.
+     * @param Driver\Statement                     $stmt             The underlying driver-level statement.
+     * @param string                               $sql              The SQL of the statement.
+     * @param WeakReference<DriverConnection>|null $driverConnection The driver connection that prepared the statement.
      *
      * @throws Exception
      */
@@ -48,6 +51,7 @@ class Statement
         protected Connection $conn,
         protected Driver\Statement $stmt,
         protected string $sql,
+        private readonly ?WeakReference $driverConnection = null,
     ) {
         $this->platform = $conn->getDatabasePlatform();
     }
@@ -92,7 +96,7 @@ class Statement
         try {
             $this->stmt->bindValue($param, $value, $bindingType);
         } catch (Driver\Exception $e) {
-            throw $this->conn->convertException($e);
+            throw $this->conn->convertException($e, $this->driverConnection);
         }
     }
 
@@ -103,9 +107,16 @@ class Statement
             return new Result(
                 $this->stmt->execute(),
                 $this->conn,
+                $this->driverConnection,
             );
         } catch (Driver\Exception $ex) {
-            throw $this->conn->convertExceptionDuringQuery($ex, $this->sql, $this->params, $this->types);
+            throw $this->conn->convertExceptionDuringQuery(
+                $ex,
+                $this->sql,
+                $this->params,
+                $this->types,
+                $this->driverConnection,
+            );
         }
     }
 
