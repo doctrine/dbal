@@ -14,6 +14,7 @@ use Doctrine\DBAL\SQL\Parser;
 use Doctrine\DBAL\Types\Type;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use TypeError;
 
 use function hex2bin;
 
@@ -449,6 +450,48 @@ final class ExpandArrayParametersTest extends TestCase
         $this->expectException(MissingNamedParameter::class);
 
         $this->expandArrayParameters($query, $params, $types);
+    }
+
+    /**
+     * @param array<int, mixed>|array<string, mixed> $params
+     * @phpstan-param WrapperParameterTypeArray $types
+     */
+    #[DataProvider('nonArrayValueProvider')]
+    public function testNonArrayValueForArrayParameter(
+        string $query,
+        array $params,
+        array $types,
+        string $message,
+    ): void {
+        $this->expectException(TypeError::class);
+        $this->expectExceptionMessage($message);
+
+        $this->expandArrayParameters($query, $params, $types);
+    }
+
+    /**
+     * @return iterable<string, array{
+     *             string,
+     *             array<int, mixed>|array<string, mixed>,
+     *             WrapperParameterTypeArray,
+     *             string
+     *         }>
+     */
+    public static function nonArrayValueProvider(): iterable
+    {
+        yield 'Positional' => [
+            'SELECT * FROM foo WHERE bar = ? AND id IN (?)',
+            [1, 12],
+            [ParameterType::INTEGER, ArrayParameterType::STRING],
+            'Parameter "1" must be an array, int given.',
+        ];
+
+        yield 'Named' => [
+            'SELECT * FROM foo WHERE id IN (:ids)',
+            ['ids' => '12'],
+            ['ids' => ArrayParameterType::INTEGER],
+            'Parameter "ids" must be an array, string given.',
+        ];
     }
 
     /** @param list<mixed> $params */
