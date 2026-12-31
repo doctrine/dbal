@@ -110,4 +110,15 @@ class DateTimeImmutableTypeTest extends TestCase
 
         $this->type->convertToPHPValue('invalid datetime string', $platform);
     }
+    public function testThrowsExceptionDuringConversionToPHPValueWithEmptyString(): void
+    {
+        $this->platform
+            ->method('getDateTimeFormatString')
+            ->willReturn('Y-m-d H:i:s');
+
+        $this->expectException(ConversionException::class);
+
+        // An empty string must not be silently converted to the current time.
+        $this->type->convertToPHPValue('', $this->platform);
+    }
 }

@@ -12,6 +12,9 @@ use Doctrine\DBAL\Types\Exception\InvalidType;
 use Doctrine\Deprecations\Deprecation;
 use Throwable;
 
+use function is_string;
+use function trim;
+
 /**
  * Mutable variant of {@see DateTimeUtcImmutableType}.
  *
@@ -81,6 +84,12 @@ class DateTimeUtcType extends Type implements PhpDateTimeMappingType
 
         if ($dateTime !== false) {
             return $dateTime;
+        }
+
+        if (is_string($value) && trim($value) === '') {
+            // An empty string would otherwise be parsed as the current time
+            // by the DateTime constructor fallback below.
+            throw InvalidFormat::new($value, static::class, $platform->getDateTimeFormatString());
         }
 
         try {

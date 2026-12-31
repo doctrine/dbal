@@ -10,6 +10,9 @@ use Doctrine\DBAL\Types\Exception\InvalidType;
 use Doctrine\DBAL\Types\Exception\ValueNotConvertible;
 use Exception;
 
+use function is_string;
+use function trim;
+
 /**
  * Variable DateTime Type using {@see DateTimeImmutable::__construct()} instead
  * of {@see DateTimeImmutable::createFromFormat()}.
@@ -55,6 +58,11 @@ class VarDateTimeImmutableType extends DateTimeImmutableType
     {
         if ($value === null || $value instanceof DateTimeImmutable) {
             return $value;
+        }
+
+        if (is_string($value) && trim($value) === '') {
+            // An empty string would otherwise be parsed as the current time.
+            throw ValueNotConvertible::new($value, DateTimeImmutable::class, 'Empty string is not a valid date/time value.');
         }
 
         try {

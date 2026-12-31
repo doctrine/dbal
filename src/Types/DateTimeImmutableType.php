@@ -10,6 +10,9 @@ use Doctrine\DBAL\Types\Exception\InvalidFormat;
 use Doctrine\DBAL\Types\Exception\InvalidType;
 use Exception;
 
+use function is_string;
+use function trim;
+
 /**
  * Type that maps an SQL DATETIME/TIMESTAMP to a PHP {@see DateTimeImmutable} object.
  */
@@ -64,6 +67,12 @@ class DateTimeImmutableType extends Type implements PhpDateTimeMappingType
 
         if ($dateTime !== false) {
             return $dateTime;
+        }
+
+        if (is_string($value) && trim($value) === '') {
+            // An empty string would otherwise be parsed as the current time
+            // by the DateTime constructor fallback below.
+            throw InvalidFormat::new($value, static::class, $platform->getDateTimeFormatString());
         }
 
         try {

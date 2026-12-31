@@ -82,4 +82,11 @@ class VarDateTimeImmutableTypeTest extends TestCase
 
         $this->type->convertToPHPValue('invalid date-ish string', $this->platform);
     }
+    public function testThrowsExceptionDuringConversionToPHPValueWithEmptyString(): void
+    {
+        $this->expectException(ConversionException::class);
+
+        // An empty string must not be silently converted to the current time.
+        $this->type->convertToPHPValue('   ', $this->platform);
+    }
 }
