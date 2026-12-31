@@ -8,6 +8,7 @@ use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Platforms\SQLite;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Result;
+use Doctrine\DBAL\Schema\Exception\ForeignKeyConstraintViolation;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Deprecations\Deprecation;
 
@@ -29,6 +30,7 @@ use function rtrim;
 use function sprintf;
 use function str_contains;
 use function str_replace;
+use function str_starts_with;
 use function strcasecmp;
 use function strtolower;
 
@@ -41,6 +43,48 @@ use const CASE_LOWER;
  */
 class SQLiteSchemaManager extends AbstractSchemaManager
 {
+    public function alterTable(TableDiff $tableDiff): void
+    {
+        $sql = $this->platform->getAlterTableSQL($tableDiff);
+
+        if (! $this->containsTableRebuild($sql)) {
+            $this->executeSQL($sql);
+
+            return;
+        }
+
+        $this->executeTableRebuild($sql, [$tableDiff->getOldTable()]);
+    }
+
+    public function alterSchema(SchemaDiff $schemaDiff): void
+    {
+        $alteredTableSql = [];
+        $rebuiltTables   = [];
+
+        foreach ($schemaDiff->getAlteredTables() as $tableDiff) {
+            $tableSql        = $this->platform->getAlterTableSQL($tableDiff);
+            $alteredTableSql = array_merge($alteredTableSql, $tableSql);
+
+            if ($this->containsTableRebuild($tableSql)) {
+                $rebuiltTables[] = $tableDiff->getOldTable();
+            }
+        }
+
+        if (count($rebuiltTables) === 0) {
+            parent::alterSchema($schemaDiff);
+
+            return;
+        }
+
+        $sql = array_merge(
+            $this->platform->getCreateTablesSQL($schemaDiff->getCreatedTables()),
+            $this->platform->getDropTablesSQL($schemaDiff->getDroppedTables()),
+            $alteredTableSql,
+        );
+
+        $this->executeTableRebuild($sql, $rebuiltTables, $schemaDiff->getDroppedTables());
+    }
+
     public function createForeignKey(ForeignKeyConstraint $foreignKey, string $table): void
     {
         $table = $this->introspectTable($table);
@@ -55,6 +99,149 @@ class SQLiteSchemaManager extends AbstractSchemaManager
         $foreignKey = $table->getForeignKey($name);
 
         $this->alterTable(new TableDiff($table, droppedForeignKeys: [$foreignKey]));
+    }
+
+    /** @param list<string> $sql */
+    private function containsTableRebuild(array $sql): bool
+    {
+        foreach ($sql as $statement) {
+            if (str_starts_with($statement, 'DROP TABLE ')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<string> $sql
+     * @param list<Table>  $rebuiltTables
+     * @param array<Table> $droppedTables
+     *
+     * @throws Exception
+     */
+    private function executeTableRebuild(array $sql, array $rebuiltTables, array $droppedTables = []): void
+    {
+        $disableForeignKeys = ! $this->connection->isTransactionActive()
+            && (int) $this->connection->fetchOne('PRAGMA foreign_keys') === 1;
+
+        if (! $disableForeignKeys) {
+            $this->executeSQL($sql);
+
+            return;
+        }
+
+        // SQLite ignores PRAGMA foreign_keys inside transactions, so toggle it outside
+        // the transaction per SQLite's documented table-rebuild procedure.
+        $this->connection->executeStatement('PRAGMA foreign_keys = OFF');
+
+        try {
+            $this->connection->transactional(function () use ($sql, $rebuiltTables, $droppedTables): void {
+                $this->executeSQL($sql);
+                $this->checkForeignKeysForTables($rebuiltTables, $droppedTables);
+            });
+        } finally {
+            $this->connection->executeStatement('PRAGMA foreign_keys = ON');
+        }
+    }
+
+    /**
+     * @param list<Table>  $rebuiltTables
+     * @param array<Table> $droppedTables
+     *
+     * @throws Exception
+     */
+    private function checkForeignKeysForTables(array $rebuiltTables, array $droppedTables = []): void
+    {
+        /** @var array<string, array{?string, string}> $tablesToCheck */
+        $tablesToCheck = [];
+        /** @var array<string, true> $rebuiltKeys */
+        $rebuiltKeys = [];
+        /** @var array<string, array<string, true>> $targetParentsBySchema */
+        $targetParentsBySchema = [];
+
+        foreach ($rebuiltTables as $table) {
+            $objectName      = $table->getObjectName();
+            $schemaName      = $objectName->getQualifier()?->getValue();
+            $unqualifiedName = $objectName->getUnqualifiedName()->getValue();
+            $schemaKey       = strtolower($schemaName ?? '');
+            $tableKey        = $schemaKey . "\0" . strtolower($unqualifiedName);
+
+            $tablesToCheck[$tableKey] = [$schemaName, $unqualifiedName];
+            $rebuiltKeys[$tableKey]   = true;
+
+            $targetParentsBySchema[$schemaKey][strtolower($unqualifiedName)] = true;
+        }
+
+        foreach ($droppedTables as $table) {
+            $objectName      = $table->getObjectName();
+            $schemaName      = $objectName->getQualifier()?->getValue();
+            $unqualifiedName = $objectName->getUnqualifiedName()->getValue();
+            $schemaKey       = strtolower($schemaName ?? '');
+
+            $targetParentsBySchema[$schemaKey][strtolower($unqualifiedName)] = true;
+        }
+
+        foreach (array_merge($rebuiltTables, $droppedTables) as $table) {
+            $objectName      = $table->getObjectName();
+            $schemaName      = $objectName->getQualifier()?->getValue();
+            $unqualifiedName = $objectName->getUnqualifiedName()->getValue();
+            $schemaKey       = strtolower($schemaName ?? '');
+
+            // Unqualified PRAGMAs can pick a temporary table that shadows the main table.
+            $database          = $schemaName ?? 'main';
+            $masterTable       = $this->platform->quoteSingleIdentifier($database) . '.sqlite_master';
+            $referencingQuery  = sprintf(
+                'SELECT DISTINCT t.name FROM %s t JOIN pragma_foreign_key_list(t.name, ?) p'
+                . ' WHERE t.type = \'table\' AND LOWER(p."table") = LOWER(?)',
+                $masterTable,
+            );
+            $referencingParams = [$database, $unqualifiedName];
+
+            foreach ($this->connection->fetchFirstColumn($referencingQuery, $referencingParams) as $referencingTable) {
+                $referencingTableName = (string) $referencingTable;
+                $key                  = $schemaKey . "\0" . strtolower($referencingTableName);
+
+                $tablesToCheck[$key] = [$schemaName, $referencingTableName];
+            }
+        }
+
+        foreach ($tablesToCheck as $key => [$schemaName, $tableName]) {
+            $pragma = sprintf(
+                'PRAGMA %s.foreign_key_check(%s)',
+                $this->platform->quoteSingleIdentifier($schemaName ?? 'main'),
+                $this->platform->quoteSingleIdentifier($tableName),
+            );
+
+            $violations = $this->connection->fetchAllAssociative($pragma);
+            $isRebuilt  = isset($rebuiltKeys[$key]);
+            $schemaKey  = strtolower($schemaName ?? '');
+
+            foreach ($violations as $violation) {
+                $parentName = (string) $violation['parent'];
+
+                if (! $isRebuilt && ! isset($targetParentsBySchema[$schemaKey][strtolower($parentName)])) {
+                    continue;
+                }
+
+                throw ForeignKeyConstraintViolation::duringTableRebuild(
+                    (string) $violation['table'],
+                    $parentName,
+                );
+            }
+        }
+    }
+
+    /**
+     * @param list<string> $sql
+     *
+     * @throws Exception
+     */
+    private function executeSQL(array $sql): void
+    {
+        foreach ($sql as $query) {
+            $this->connection->executeStatement($query);
+        }
     }
 
     /**
