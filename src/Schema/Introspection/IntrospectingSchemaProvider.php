@@ -17,11 +17,11 @@ use Doctrine\DBAL\Schema\Introspection\MetadataProcessor\SequenceMetadataProcess
 use Doctrine\DBAL\Schema\Introspection\MetadataProcessor\UniqueConstraintColumnMetadataProcessor;
 use Doctrine\DBAL\Schema\Introspection\MetadataProcessor\ViewMetadataProcessor;
 use Doctrine\DBAL\Schema\Metadata\ForeignKeyConstraintColumnMetadataRow;
-use Doctrine\DBAL\Schema\Metadata\IndexColumnMetadataRow;
 use Doctrine\DBAL\Schema\Metadata\MetadataProvider;
 use Doctrine\DBAL\Schema\Metadata\UniqueConstraintColumnMetadataRow;
 use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
+use Doctrine\DBAL\Schema\ObjectOrigin;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use Doctrine\DBAL\Schema\PrimaryKeyConstraintEditor;
 use Doctrine\DBAL\Schema\SchemaProvider;
@@ -33,6 +33,7 @@ use Doctrine\Deprecations\Deprecation;
 
 use function array_map;
 use function array_values;
+use function assert;
 use function method_exists;
 
 /**
@@ -89,7 +90,7 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
     public function getAllTables(): array
     {
         $tableColumnsByTable          = $this->getColumnsForAllTables();
-        $indexesByTable               = $this->getIndexesForAllTables();
+        $indexesByTable               = $this->getIndexEditorsForAllTables();
         $primaryKeyConstraintsByTable = $this->getPrimaryKeyConstraintsForAllTables();
         $uniqueConstraintsByTable     = $this->getUniqueConstraintsForAllTables();
         $foreignKeyConstraintsByTable = $this->getForeignKeyConstraintsForAllTables();
@@ -109,22 +110,18 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
                     ->setName(
                         OptionallyQualifiedName::quoted($unqualifiedName, $schemaName),
                     )
-                    ->setColumns(...$tableColumns)
-                    ->setIndexes(
-                        ...$indexesByTable[$schemaNameKey][$unqualifiedName] ?? [],
-                    );
+                    ->setColumns(...$tableColumns);
 
-                if (isset($primaryKeyConstraintsByTable[$schemaNameKey][$unqualifiedName])) {
-                    $editor->setPrimaryKeyConstraint(
-                        $primaryKeyConstraintsByTable[$schemaNameKey][$unqualifiedName],
-                    );
-                }
+                [$indexes, $primaryKeyConstraint, $uniqueConstraints] = $this->createIndexesAndConstraints(
+                    $indexesByTable[$schemaNameKey][$unqualifiedName] ?? [],
+                    $primaryKeyConstraintsByTable[$schemaNameKey][$unqualifiedName] ?? null,
+                    $uniqueConstraintsByTable[$schemaNameKey][$unqualifiedName] ?? [],
+                );
 
-                if (isset($uniqueConstraintsByTable[$schemaNameKey][$unqualifiedName])) {
-                    $editor->setUniqueConstraints(
-                        ...$uniqueConstraintsByTable[$schemaNameKey][$unqualifiedName],
-                    );
-                }
+                $editor
+                    ->setIndexes(...$indexes)
+                    ->setPrimaryKeyConstraint($primaryKeyConstraint)
+                    ->setUniqueConstraints(...$uniqueConstraints);
 
                 if (isset($foreignKeyConstraintsByTable[$schemaNameKey][$unqualifiedName])) {
                     $editor->setForeignKeyConstraints(
@@ -143,6 +140,116 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
         }
 
         return $tables;
+    }
+
+    /**
+     * Creates the indexes and constraints of a table, attached to each other. The returned indexes don't include the
+     * index that backs the primary key.
+     *
+     * @param array<non-empty-string, IndexEditor>                 $indexEditors
+     * @param ?IntrospectedConstraint<PrimaryKeyConstraintEditor>  $introspectedPrimaryKeyConstraint
+     * @param list<IntrospectedConstraint<UniqueConstraintEditor>> $introspectedUniqueConstraints
+     *
+     * @return array{list<Index>, ?PrimaryKeyConstraint, list<UniqueConstraint>}
+     */
+    private function createIndexesAndConstraints(
+        array $indexEditors,
+        ?IntrospectedConstraint $introspectedPrimaryKeyConstraint,
+        array $introspectedUniqueConstraints,
+    ): array {
+        $derivedUniqueConstraints = [];
+
+        foreach ($introspectedUniqueConstraints as $key => $introspectedUniqueConstraint) {
+            if ($introspectedUniqueConstraint->getOrigin() !== ObjectOrigin::DERIVED) {
+                continue;
+            }
+
+            $derivedUniqueConstraint = $introspectedUniqueConstraint->getEditor()->create();
+            $backingIndexName        = $introspectedUniqueConstraint->getBackingIndexName();
+
+            if ($backingIndexName !== null) {
+                assert(isset($indexEditors[$backingIndexName]));
+
+                $indexEditors[$backingIndexName]->setDerivedUniqueConstraint($derivedUniqueConstraint);
+            }
+
+            $derivedUniqueConstraints[$key] = $derivedUniqueConstraint;
+        }
+
+        $indexes = array_map(static fn (IndexEditor $editor): Index => $editor->create(), $indexEditors);
+
+        $primaryKeyConstraint = null;
+
+        if ($introspectedPrimaryKeyConstraint !== null) {
+            $editor           = $introspectedPrimaryKeyConstraint->getEditor();
+            $backingIndexName = $introspectedPrimaryKeyConstraint->getBackingIndexName();
+
+            if ($backingIndexName !== null) {
+                assert(isset($indexes[$backingIndexName]));
+
+                $editor->setBackingIndex($indexes[$backingIndexName]);
+
+                // For backward compatibility, remove the index that backs the primary key.
+                unset($indexes[$backingIndexName]);
+            }
+
+            $primaryKeyConstraint = $editor->create();
+        }
+
+        $uniqueConstraints = [];
+
+        foreach ($introspectedUniqueConstraints as $key => $introspectedUniqueConstraint) {
+            if (isset($derivedUniqueConstraints[$key])) {
+                $uniqueConstraints[] = $derivedUniqueConstraints[$key];
+
+                continue;
+            }
+
+            $editor           = $introspectedUniqueConstraint->getEditor();
+            $backingIndexName = $introspectedUniqueConstraint->getBackingIndexName();
+
+            if ($backingIndexName !== null) {
+                assert(isset($indexes[$backingIndexName]));
+
+                $editor->setBackingIndex($indexes[$backingIndexName]);
+            }
+
+            $uniqueConstraints[] = $editor->create();
+        }
+
+        return [array_values($indexes), $primaryKeyConstraint, $uniqueConstraints];
+    }
+
+    /** {@inheritDoc} */
+    public function getTable(?string $schemaName, string $tableName): ?Table
+    {
+        $columns = $this->getColumnsForTable($schemaName, $tableName);
+
+        if ($columns === []) {
+            return null;
+        }
+
+        [$indexes, $primaryKeyConstraint, $uniqueConstraints] = $this->createIndexesAndConstraints(
+            $this->getIndexEditorsForTable($schemaName, $tableName),
+            $this->getIntrospectedPrimaryKeyConstraintForTable($schemaName, $tableName),
+            $this->getIntrospectedUniqueConstraintsForTable($schemaName, $tableName),
+        );
+
+        $editor = Table::editor()
+            ->setName(OptionallyQualifiedName::quoted($tableName, $schemaName))
+            ->setColumns(...$columns)
+            ->setIndexes(...$indexes)
+            ->setPrimaryKeyConstraint($primaryKeyConstraint)
+            ->setUniqueConstraints(...$uniqueConstraints)
+            ->setForeignKeyConstraints(...$this->getForeignKeyConstraintsForTable($schemaName, $tableName));
+
+        $options = $this->getOptionsForTable($schemaName, $tableName);
+
+        if ($options !== null) {
+            $editor->setOptions($options);
+        }
+
+        return $editor->create();
     }
 
     /** {@inheritDoc} */
@@ -202,6 +309,32 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
     /** {@inheritDoc} */
     public function getIndexesForTable(?string $schemaName, string $tableName): array
     {
+        $editors = $this->getIndexEditorsForTable($schemaName, $tableName);
+
+        $backingIndexName = $this->getIntrospectedPrimaryKeyConstraintForTable($schemaName, $tableName)
+            ?->getBackingIndexName();
+
+        // For backward compatibility, remove the index that backs the primary key.
+        if ($backingIndexName !== null) {
+            unset($editors[$backingIndexName]);
+        }
+
+        return array_map(
+            static fn (IndexEditor $e): Index => $e->create(),
+            array_values($editors),
+        );
+    }
+
+    /**
+     * @param ?non-empty-string $schemaName
+     * @param non-empty-string  $tableName
+     *
+     * @return array<non-empty-string, IndexEditor>
+     *
+     * @throws Exception
+     */
+    private function getIndexEditorsForTable(?string $schemaName, string $tableName): array
+    {
         $editors   = [];
         $processor = new IndexColumnMetadataProcessor();
 
@@ -215,46 +348,71 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
             $processor->applyRow($editors[$indexName], $row);
         }
 
-        return array_map(
-            static fn (IndexEditor $e): Index => $e->create(),
-            array_values($editors),
-        );
+        return $editors;
     }
 
     /**
-     * Returns indexes for all tables, grouped by schema and table.
+     * Returns index editors for all tables, grouped by schema and table, and keyed by index name.
      *
      * If the underlying database does not support schemas, the schema key will be {@link NULL_SCHEMA_KEY}.
      *
-     * @return array<string, array<non-empty-string, list<Index>>>
+     * @return array<string, array<non-empty-string, array<non-empty-string, IndexEditor>>>
      *
      * @throws Exception
      */
-    private function getIndexesForAllTables(): array
+    private function getIndexEditorsForAllTables(): array
     {
+        $editors   = [];
         $processor = new IndexColumnMetadataProcessor();
 
-        return $this->groupByTable(
-            static fn (IndexColumnMetadataRow $row): string => $row->getIndexName(),
-            $processor->initializeEditor(...),
-            $processor->applyRow(...),
-            static fn (IndexEditor $editor): Index => $editor->create(),
-            $this->metadataProvider->getIndexColumnsForAllTables(),
-        );
+        foreach ($this->metadataProvider->getIndexColumnsForAllTables() as $row) {
+            $schemaName = $row->getSchemaName() ?? self::NULL_SCHEMA_KEY;
+            $tableName  = $row->getTableName();
+            $indexName  = $row->getIndexName();
+
+            if (! isset($editors[$schemaName][$tableName][$indexName])) {
+                $editors[$schemaName][$tableName][$indexName] = $processor->initializeEditor($row);
+            }
+
+            $processor->applyRow($editors[$schemaName][$tableName][$indexName], $row);
+        }
+
+        return $editors;
     }
 
     public function getPrimaryKeyConstraintForTable(?string $schemaName, string $tableName): ?PrimaryKeyConstraint
     {
-        $editor    = null;
-        $processor = new PrimaryKeyConstraintColumnMetadataProcessor();
+        return $this->getIntrospectedPrimaryKeyConstraintForTable($schemaName, $tableName)
+            ?->getEditor()
+            ->create();
+    }
+
+    /**
+     * @param ?non-empty-string $schemaName
+     * @param non-empty-string  $tableName
+     *
+     * @return ?IntrospectedConstraint<PrimaryKeyConstraintEditor>
+     *
+     * @throws Exception
+     */
+    private function getIntrospectedPrimaryKeyConstraintForTable(
+        ?string $schemaName,
+        string $tableName,
+    ): ?IntrospectedConstraint {
+        $constraint = null;
+        $processor  = new PrimaryKeyConstraintColumnMetadataProcessor();
 
         foreach ($this->metadataProvider->getPrimaryKeyConstraintColumnsForTable($schemaName, $tableName) as $row) {
-            $editor ??= $processor->initializeEditor($row);
+            $constraint ??= new IntrospectedConstraint(
+                $processor->initializeEditor($row),
+                $row->getBackingIndexName(),
+                ObjectOrigin::DECLARED,
+            );
 
-            $processor->applyRow($editor, $row);
+            $processor->applyRow($constraint->getEditor(), $row);
         }
 
-        return $editor?->create();
+        return $constraint;
     }
 
     /**
@@ -262,7 +420,7 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
      *
      * If the underlying database does not support schemas, the schema key will be {@link NULL_SCHEMA_KEY}.
      *
-     * @return array<string, array<non-empty-string, PrimaryKeyConstraint>>
+     * @return array<string, array<non-empty-string, IntrospectedConstraint<PrimaryKeyConstraintEditor>>>
      *
      * @throws Exception
      */
@@ -276,23 +434,37 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
             $tableName  = $row->getTableName();
 
             if (! isset($editors[$schemaName][$tableName])) {
-                $editors[$schemaName][$tableName] = $processor->initializeEditor($row);
+                $editors[$schemaName][$tableName] = new IntrospectedConstraint(
+                    $processor->initializeEditor($row),
+                    $row->getBackingIndexName(),
+                    ObjectOrigin::DECLARED,
+                );
             }
 
-            $processor->applyRow($editors[$schemaName][$tableName], $row);
+            $processor->applyRow($editors[$schemaName][$tableName]->getEditor(), $row);
         }
 
-        return array_map(
-            static fn (array $editors): array => array_map(
-                static fn (PrimaryKeyConstraintEditor $editor): PrimaryKeyConstraint => $editor->create(),
-                $editors,
-            ),
-            $editors,
-        );
+        return $editors;
     }
 
     /** {@inheritDoc} */
     public function getUniqueConstraintsForTable(?string $schemaName, string $tableName): array
+    {
+        return array_map(
+            static fn (IntrospectedConstraint $constraint): UniqueConstraint => $constraint->getEditor()->create(),
+            $this->getIntrospectedUniqueConstraintsForTable($schemaName, $tableName),
+        );
+    }
+
+    /**
+     * @param ?non-empty-string $schemaName
+     * @param non-empty-string  $tableName
+     *
+     * @return list<IntrospectedConstraint<UniqueConstraintEditor>>
+     *
+     * @throws Exception
+     */
+    private function getIntrospectedUniqueConstraintsForTable(?string $schemaName, string $tableName): array
     {
         if (! method_exists($this->metadataProvider, 'getUniqueConstraintColumnsForTable')) {
             Deprecation::trigger(
@@ -306,23 +478,24 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
             return [];
         }
 
-        $editors   = [];
-        $processor = new UniqueConstraintColumnMetadataProcessor();
+        $constraints = [];
+        $processor   = new UniqueConstraintColumnMetadataProcessor();
 
         foreach ($this->metadataProvider->getUniqueConstraintColumnsForTable($schemaName, $tableName) as $row) {
             $id = $row->getId();
 
-            if (! isset($editors[$id])) {
-                $editors[$id] = $processor->initializeEditor($row);
+            if (! isset($constraints[$id])) {
+                $constraints[$id] = new IntrospectedConstraint(
+                    $processor->initializeEditor($row),
+                    $row->getBackingIndexName(),
+                    $row->getOrigin(),
+                );
             }
 
-            $processor->applyRow($editors[$id], $row);
+            $processor->applyRow($constraints[$id]->getEditor(), $row);
         }
 
-        return array_map(
-            static fn (UniqueConstraintEditor $e): UniqueConstraint => $e->create(),
-            array_values($editors),
-        );
+        return array_values($constraints);
     }
 
     /**
@@ -330,7 +503,7 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
      *
      * If the underlying database does not support schemas, the schema key will be {@link NULL_SCHEMA_KEY}.
      *
-     * @return array<string, array<non-empty-string, list<UniqueConstraint>>>
+     * @return array<string, array<non-empty-string, list<IntrospectedConstraint<UniqueConstraintEditor>>>>
      *
      * @throws Exception
      */
@@ -352,9 +525,18 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
 
         return $this->groupByTable(
             static fn (UniqueConstraintColumnMetadataRow $row): int|string => $row->getId(),
-            $processor->initializeEditor(...),
-            $processor->applyRow(...),
-            static fn (UniqueConstraintEditor $editor): UniqueConstraint => $editor->create(),
+            static fn (UniqueConstraintColumnMetadataRow $row): IntrospectedConstraint => new IntrospectedConstraint(
+                $processor->initializeEditor($row),
+                $row->getBackingIndexName(),
+                $row->getOrigin(),
+            ),
+            static function (
+                IntrospectedConstraint $constraint,
+                UniqueConstraintColumnMetadataRow $row,
+            ) use ($processor): void {
+                $processor->applyRow($constraint->getEditor(), $row);
+            },
+            static fn (IntrospectedConstraint $constraint): IntrospectedConstraint => $constraint,
             $this->metadataProvider->getUniqueConstraintColumnsForAllTables(),
         );
     }
@@ -416,7 +598,7 @@ final readonly class IntrospectingSchemaProvider implements SchemaProvider
      *
      * @return array<string, array<non-empty-string, list<T>>>
      *
-     * @template R of ForeignKeyConstraintColumnMetadataRow|IndexColumnMetadataRow|UniqueConstraintColumnMetadataRow
+     * @template R of ForeignKeyConstraintColumnMetadataRow|UniqueConstraintColumnMetadataRow
      * @template E of object
      * @template T of object
      */

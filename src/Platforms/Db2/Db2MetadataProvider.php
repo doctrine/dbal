@@ -256,19 +256,21 @@ final readonly class Db2MetadataProvider implements MetadataProvider
                    I.UNIQUERULE,
                    ICU.COLNAME,
                    CASE
-                       WHEN I.USER_DEFINED = 0 AND EXISTS (
-                           SELECT 1
-                           FROM SYSCAT.CONSTDEP AS CD
-                                    JOIN SYSCAT.TABCONST AS TC
-                                         ON TC.TABSCHEMA = CD.TABSCHEMA
-                                             AND TC.TABNAME = CD.TABNAME
-                                             AND TC.CONSTNAME = CD.CONSTNAME
-                           WHERE CD.BTYPE = 'I'
-                             AND CD.BSCHEMA = I.INDSCHEMA
-                             AND CD.BNAME = I.INDNAME
-                             AND TC.TABSCHEMA = I.TABSCHEMA
-                             AND TC.TABNAME = I.TABNAME
-                             AND TC.TYPE = 'U'
+                       WHEN I.USER_DEFINED = 0 AND (
+                           I.UNIQUERULE = 'P' OR EXISTS (
+                               SELECT 1
+                               FROM SYSCAT.CONSTDEP AS CD
+                                        JOIN SYSCAT.TABCONST AS TC
+                                             ON TC.TABSCHEMA = CD.TABSCHEMA
+                                                 AND TC.TABNAME = CD.TABNAME
+                                                 AND TC.CONSTNAME = CD.CONSTNAME
+                               WHERE CD.BTYPE = 'I'
+                                 AND CD.BSCHEMA = I.INDSCHEMA
+                                 AND CD.BNAME = I.INDNAME
+                                 AND TC.TABSCHEMA = I.TABSCHEMA
+                                 AND TC.TABNAME = I.TABNAME
+                                 AND TC.TYPE = 'U'
+                           )
                        ) THEN 1
                        ELSE 0
                    END
@@ -281,7 +283,6 @@ final readonly class Db2MetadataProvider implements MetadataProvider
                                  AND I.INDNAME = ICU.INDNAME
             WHERE %s
               AND T.TYPE = 'T'
-              AND I.UNIQUERULE != 'P'
             ORDER BY I.TABNAME,
                 I.INDNAME,
                 ICU.COLSEQ
@@ -329,6 +330,7 @@ final readonly class Db2MetadataProvider implements MetadataProvider
     /**
      * @link https://www.ibm.com/docs/en/db2/12.1.0?topic=views-syscatcoluse
      * @link https://www.ibm.com/docs/en/db2/12.1.0?topic=views-syscattabconst
+     * @link https://www.ibm.com/docs/en/db2/12.1.0?topic=views-syscatconstdep
      *
      * @return iterable<PrimaryKeyConstraintColumnRow>
      *
@@ -342,12 +344,18 @@ final readonly class Db2MetadataProvider implements MetadataProvider
             <<<'SQL'
             SELECT TC.TABNAME,
                    TC.CONSTNAME,
-                   KCU.COLNAME
+                   KCU.COLNAME,
+                   CD.BNAME
             FROM SYSCAT.TABCONST TC
                      JOIN SYSCAT.KEYCOLUSE KCU
                           ON KCU.TABSCHEMA = TC.TABSCHEMA
                               AND KCU.TABNAME = TC.TABNAME
                               AND KCU.CONSTNAME = TC.CONSTNAME
+                     LEFT JOIN SYSCAT.CONSTDEP CD
+                          ON CD.TABSCHEMA = TC.TABSCHEMA
+                              AND CD.TABNAME = TC.TABNAME
+                              AND CD.CONSTNAME = TC.CONSTNAME
+                              AND CD.BTYPE = 'I'
             WHERE %s
               AND TC.TYPE = 'P'
             ORDER BY TC.TABNAME,
@@ -364,6 +372,7 @@ final readonly class Db2MetadataProvider implements MetadataProvider
                 constraintName: $row[1],
                 isClustered: true,
                 columnName: $row[2],
+                backingIndexName: $row[3],
             );
         }
     }
@@ -408,12 +417,18 @@ final readonly class Db2MetadataProvider implements MetadataProvider
             <<<'SQL'
             SELECT TC.TABNAME,
                    TC.CONSTNAME,
-                   KCU.COLNAME
+                   KCU.COLNAME,
+                   CD.BNAME
             FROM SYSCAT.TABCONST TC
                      JOIN SYSCAT.KEYCOLUSE KCU
                           ON KCU.TABSCHEMA = TC.TABSCHEMA
                               AND KCU.TABNAME = TC.TABNAME
                               AND KCU.CONSTNAME = TC.CONSTNAME
+                     LEFT JOIN SYSCAT.CONSTDEP CD
+                          ON CD.TABSCHEMA = TC.TABSCHEMA
+                              AND CD.TABNAME = TC.TABNAME
+                              AND CD.CONSTNAME = TC.CONSTNAME
+                              AND CD.BTYPE = 'I'
             WHERE %s
               AND TC.TYPE = 'U'
             ORDER BY TC.TABNAME,
@@ -432,6 +447,7 @@ final readonly class Db2MetadataProvider implements MetadataProvider
                 columnName: $row[2],
                 isClustered: false,
                 origin: ObjectOrigin::DECLARED,
+                backingIndexName: $row[3],
             );
         }
     }

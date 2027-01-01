@@ -299,7 +299,7 @@ final readonly class OracleMetadataProvider implements MetadataProvider
             $isDerivedColumnSQL = <<<'SQL'
                 ,
                 CASE
-                    WHEN C.CONSTRAINT_TYPE = 'U' AND I.CONSTRAINT_INDEX = 'YES' THEN 1
+                    WHEN C.CONSTRAINT_TYPE IN ('P', 'U') AND I.CONSTRAINT_INDEX = 'YES' THEN 1
                     ELSE 0
                 END
                 SQL;
@@ -319,7 +319,6 @@ final readonly class OracleMetadataProvider implements MetadataProvider
                      JOIN USER_IND_COLUMNS IC
                           ON IC.INDEX_NAME = I.INDEX_NAME
             WHERE %s
-              AND (C.CONSTRAINT_TYPE IS NULL OR C.CONSTRAINT_TYPE != 'P')
             ORDER BY I.TABLE_NAME,
                      I.INDEX_NAME,
                      IC.COLUMN_POSITION
@@ -381,7 +380,8 @@ final readonly class OracleMetadataProvider implements MetadataProvider
             <<<'SQL'
             SELECT C.TABLE_NAME,
                    C.CONSTRAINT_NAME,
-                   CC.COLUMN_NAME
+                   CC.COLUMN_NAME,
+                   C.INDEX_NAME
             FROM USER_CONSTRAINTS C
                      JOIN USER_CONS_COLUMNS CC
                           ON CC.TABLE_NAME = C.TABLE_NAME
@@ -402,6 +402,7 @@ final readonly class OracleMetadataProvider implements MetadataProvider
                 constraintName: $row[1],
                 isClustered: true,
                 columnName: $row[2],
+                backingIndexName: $row[3],
             );
         }
     }
@@ -446,7 +447,8 @@ final readonly class OracleMetadataProvider implements MetadataProvider
             <<<'SQL'
             SELECT C.TABLE_NAME,
                    C.CONSTRAINT_NAME,
-                   CC.COLUMN_NAME
+                   CC.COLUMN_NAME,
+                   C.INDEX_NAME
             FROM USER_CONSTRAINTS C
                      JOIN USER_CONS_COLUMNS CC
                           ON CC.TABLE_NAME = C.TABLE_NAME
@@ -469,6 +471,7 @@ final readonly class OracleMetadataProvider implements MetadataProvider
                 columnName: $row[2],
                 isClustered: false,
                 origin: ObjectOrigin::DECLARED,
+                backingIndexName: $row[3],
             );
         }
     }
