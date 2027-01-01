@@ -42,6 +42,7 @@ use function implode;
 use function sprintf;
 use function str_replace;
 use function strpos;
+use function strrpos;
 use function strtolower;
 use function substr;
 
@@ -680,13 +681,14 @@ class SQLitePlatform extends AbstractPlatform
         $tableName = $table->getName();
         $pos       = strpos($tableName, '.');
         if ($pos !== false) {
-            $tableName = substr($tableName, $pos + 1);
+            $schemaPrefix = substr($tableName, 0, $pos + 1);
+            $tableName    = substr($tableName, $pos + 1);
+        } else {
+            $schemaPrefix = '';
         }
 
-        $dataTable = new Table('__temp__' . $tableName);
-
         $newTable = new Table(
-            $table->getQuotedName($this),
+            $schemaPrefix . '__temp__' . $tableName,
             $columns,
             $this->getPrimaryIndexForAlteredTable($diff),
             $this->getUniqueConstraintsForAlteredTable($diff),
@@ -696,25 +698,27 @@ class SQLitePlatform extends AbstractPlatform
 
         $newTable->addOption('alter', true);
 
-        $sql = $this->getPreAlterTableIndexForeignKeySQL($diff);
+        $quotedTableName = $table->getQuotedName($this);
+        $quotedNewTable  = $newTable->getQuotedName($this);
+        $renameTargetPos = strrpos($quotedTableName, '.');
 
-        $sql[] = sprintf(
-            'CREATE TEMPORARY TABLE %s AS SELECT %s FROM %s',
-            $dataTable->getQuotedName($this),
-            implode(', ', $oldColumnNames),
-            $table->getQuotedName($this),
-        );
-        $sql[] = $this->getDropTableSQL($table->getQuotedName($this));
+        if ($renameTargetPos === false) {
+            $renameTarget = $quotedTableName;
+        } else {
+            $renameTarget = substr($quotedTableName, $renameTargetPos + 1);
+        }
 
+        $sql   = $this->getPreAlterTableIndexForeignKeySQL($diff);
         $sql   = array_merge($sql, $this->getCreateTableSQL($newTable));
         $sql[] = sprintf(
             'INSERT INTO %s (%s) SELECT %s FROM %s',
-            $newTable->getQuotedName($this),
+            $quotedNewTable,
             implode(', ', $newColumnNames),
             implode(', ', $oldColumnNames),
-            $dataTable->getQuotedName($this),
+            $quotedTableName,
         );
-        $sql[] = $this->getDropTableSQL($dataTable->getQuotedName($this));
+        $sql[] = $this->getDropTableSQL($quotedTableName);
+        $sql[] = $this->getRenameTableSQL($quotedNewTable, $renameTarget);
 
         return array_merge($sql, $this->getPostAlterTableIndexForeignKeySQL($diff));
     }

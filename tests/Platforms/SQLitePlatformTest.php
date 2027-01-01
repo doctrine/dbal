@@ -451,9 +451,7 @@ class SQLitePlatformTest extends AbstractPlatformTestCase
         );
 
         $sql = [
-            'CREATE TEMPORARY TABLE __temp__user AS SELECT id, article, post FROM user',
-            'DROP TABLE user',
-            'CREATE TABLE user ('
+            'CREATE TABLE __temp__user ('
                 . '"key" INTEGER NOT NULL, article INTEGER NOT NULL, comment INTEGER NOT NULL'
                 . ', PRIMARY KEY ("key")'
                 . ', FOREIGN KEY (article)'
@@ -461,8 +459,9 @@ class SQLitePlatformTest extends AbstractPlatformTestCase
                 . ', FOREIGN KEY (comment)'
                 . ' REFERENCES post (id) DEFERRABLE INITIALLY DEFERRED'
                 . ')',
-            'INSERT INTO user ("key", article, comment) SELECT id, article, post FROM __temp__user',
-            'DROP TABLE __temp__user',
+            'INSERT INTO __temp__user ("key", article, comment) SELECT id, article, post FROM user',
+            'DROP TABLE user',
+            'ALTER TABLE __temp__user RENAME TO user',
             'CREATE INDEX IDX_8D93D64923A0E66 ON user (article)',
             'CREATE INDEX IDX_8D93D6495A8A6C8D ON user (comment)',
         ];
@@ -544,11 +543,10 @@ class SQLitePlatformTest extends AbstractPlatformTestCase
     protected function getAlterTableRenameIndexSQL(): array
     {
         return [
-            'CREATE TEMPORARY TABLE __temp__mytable AS SELECT id FROM mytable',
+            'CREATE TABLE __temp__mytable (id INTEGER NOT NULL, PRIMARY KEY (id))',
+            'INSERT INTO __temp__mytable (id) SELECT id FROM mytable',
             'DROP TABLE mytable',
-            'CREATE TABLE mytable (id INTEGER NOT NULL, PRIMARY KEY (id))',
-            'INSERT INTO mytable (id) SELECT id FROM __temp__mytable',
-            'DROP TABLE __temp__mytable',
+            'ALTER TABLE __temp__mytable RENAME TO mytable',
             'CREATE INDEX idx_bar ON mytable (id)',
         ];
     }
@@ -559,11 +557,10 @@ class SQLitePlatformTest extends AbstractPlatformTestCase
     protected function getQuotedAlterTableRenameIndexSQL(): array
     {
         return [
-            'CREATE TEMPORARY TABLE __temp__table AS SELECT id FROM "table"',
+            'CREATE TABLE __temp__table (id INTEGER NOT NULL, PRIMARY KEY (id))',
+            'INSERT INTO __temp__table (id) SELECT id FROM "table"',
             'DROP TABLE "table"',
-            'CREATE TABLE "table" (id INTEGER NOT NULL, PRIMARY KEY (id))',
-            'INSERT INTO "table" (id) SELECT id FROM __temp__table',
-            'DROP TABLE __temp__table',
+            'ALTER TABLE __temp__table RENAME TO "table"',
             'CREATE INDEX "select" ON "table" (id)',
             'CREATE INDEX "bar" ON "table" (id)',
         ];
@@ -616,11 +613,10 @@ class SQLitePlatformTest extends AbstractPlatformTestCase
         ]);
 
         self::assertSame([
-            'CREATE TEMPORARY TABLE __temp__t AS SELECT a FROM main.t',
+            'CREATE TABLE main.__temp__t (b INTEGER NOT NULL)',
+            'INSERT INTO main.__temp__t (b) SELECT a FROM main.t',
             'DROP TABLE main.t',
-            'CREATE TABLE main.t (b INTEGER NOT NULL)',
-            'INSERT INTO main.t (b) SELECT a FROM __temp__t',
-            'DROP TABLE __temp__t',
+            'ALTER TABLE main.__temp__t RENAME TO t',
         ], $this->platform->getAlterTableSQL($tableDiff));
     }
 
@@ -729,11 +725,10 @@ class SQLitePlatformTest extends AbstractPlatformTestCase
     protected function getAlterStringToFixedStringSQL(): array
     {
         return [
-            'CREATE TEMPORARY TABLE __temp__mytable AS SELECT name FROM mytable',
+            'CREATE TABLE __temp__mytable (name CHAR(2) NOT NULL)',
+            'INSERT INTO __temp__mytable (name) SELECT name FROM mytable',
             'DROP TABLE mytable',
-            'CREATE TABLE mytable (name CHAR(2) NOT NULL)',
-            'INSERT INTO mytable (name) SELECT name FROM __temp__mytable',
-            'DROP TABLE __temp__mytable',
+            'ALTER TABLE __temp__mytable RENAME TO mytable',
         ];
     }
 
@@ -743,15 +738,14 @@ class SQLitePlatformTest extends AbstractPlatformTestCase
     protected function getGeneratesAlterTableRenameIndexUsedByForeignKeySQL(): array
     {
         return [
-            'CREATE TEMPORARY TABLE __temp__mytable AS SELECT foo, bar, baz FROM mytable',
-            'DROP TABLE mytable',
-            'CREATE TABLE mytable (foo INTEGER NOT NULL, bar INTEGER NOT NULL, baz INTEGER NOT NULL, '
+            'CREATE TABLE __temp__mytable (foo INTEGER NOT NULL, bar INTEGER NOT NULL, baz INTEGER NOT NULL, '
                 . 'CONSTRAINT fk_foo FOREIGN KEY (foo) REFERENCES foreign_table (id)'
                 . ' NOT DEFERRABLE INITIALLY IMMEDIATE, '
                 . 'CONSTRAINT fk_bar FOREIGN KEY (bar) REFERENCES foreign_table (id)'
                 . ' NOT DEFERRABLE INITIALLY IMMEDIATE)',
-            'INSERT INTO mytable (foo, bar, baz) SELECT foo, bar, baz FROM __temp__mytable',
-            'DROP TABLE __temp__mytable',
+            'INSERT INTO __temp__mytable (foo, bar, baz) SELECT foo, bar, baz FROM mytable',
+            'DROP TABLE mytable',
+            'ALTER TABLE __temp__mytable RENAME TO mytable',
             'CREATE INDEX idx_bar ON mytable (bar)',
             'CREATE INDEX idx_foo_renamed ON mytable (foo)',
         ];

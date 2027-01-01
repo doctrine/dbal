@@ -41,6 +41,20 @@ use const CASE_LOWER;
  */
 class SQLiteSchemaManager extends AbstractSchemaManager
 {
+    public function alterSchema(SchemaDiff $schemaDiff): void
+    {
+        $this->connection->transactional(function () use ($schemaDiff): void {
+            parent::alterSchema($schemaDiff);
+        });
+    }
+
+    public function alterTable(TableDiff $tableDiff): void
+    {
+        $this->connection->transactional(function () use ($tableDiff): void {
+            parent::alterTable($tableDiff);
+        });
+    }
+
     public function createForeignKey(ForeignKeyConstraint $foreignKey, string $table): void
     {
         $table = $this->introspectTable($table);
