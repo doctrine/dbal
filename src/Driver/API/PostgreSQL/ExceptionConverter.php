@@ -82,6 +82,12 @@ final class ExceptionConverter implements ExceptionConverterInterface
         if (
             str_contains($exception->getMessage(), 'terminating connection')
             || str_contains($exception->getMessage(), 'server closed the connection')
+            || str_contains($exception->getMessage(), 'could not receive data from server')
+            || str_contains($exception->getMessage(), 'could not send data to server')
+            || str_contains($exception->getMessage(), 'SSL SYSCALL error')
+            || str_contains($exception->getMessage(), 'SSL connection has been closed unexpectedly')
+            || str_contains($exception->getMessage(), 'SSL error:')
+            || str_contains($exception->getMessage(), 'no connection to the server')
         ) {
             return new ConnectionLost($exception, $query);
         }
