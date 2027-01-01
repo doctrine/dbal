@@ -30,7 +30,7 @@ adapts the immutable one by converting between `DateTime` and `DateTimeImmutable
 replacement for the `datetime` type:
 
 ```php
-final class MutableDateTimeType extends Type implements PhpDateTimeMappingType
+final class MutableDateTimeType extends Type
 {
     public function __construct(
         private DateTimeImmutableType $inner,
@@ -62,6 +62,9 @@ final class MutableDateTimeType extends Type implements PhpDateTimeMappingType
     }
 }
 ```
+
+For columns that default to the current timestamp, use a
+`Doctrine\DBAL\Schema\DefaultExpression\CurrentTimestamp` instance as the default value.
 
 ## Deprecated not passing `$isClustered` to the `UniqueConstraintColumnMetadataRow` constructor
 
