@@ -438,6 +438,23 @@ abstract class AbstractMySQLPlatform extends AbstractPlatform
             $diff->unsetDroppedIndex($droppedIndexes['primary']);
         }
 
+        // Replace indexes in the same statement so that they use the new column definitions.
+        foreach ($diff->getDroppedIndexes() as $droppedIndex) {
+            foreach ($diff->getAddedIndexes() as $addedIndex) {
+                if ($droppedIndex->getUnquotedColumns() !== $addedIndex->getUnquotedColumns()) {
+                    continue;
+                }
+
+                $queryParts[] = 'DROP INDEX ' . $droppedIndex->getQuotedName($this);
+                $queryParts[] = 'ADD ' . $this->getIndexDeclarationSQL($addedIndex);
+
+                $diff->unsetAddedIndex($addedIndex);
+                $diff->unsetDroppedIndex($droppedIndex);
+
+                break;
+            }
+        }
+
         if (count($queryParts) > 0) {
             $tableSql[] = 'ALTER TABLE ' . $diff->getOldTable()->getQuotedName($this) . ' '
                 . implode(', ', $queryParts);
@@ -457,39 +474,12 @@ abstract class AbstractMySQLPlatform extends AbstractPlatform
     {
         $sql = [];
 
-        $tableNameSQL = $diff->getOldTable()->getQuotedName($this);
-
         foreach ($diff->getModifiedIndexes() as $changedIndex) {
             $sql = array_merge($sql, $this->getPreAlterTableAlterPrimaryKeySQL($diff, $changedIndex));
         }
 
         foreach ($diff->getDroppedIndexes() as $droppedIndex) {
             $sql = array_merge($sql, $this->getPreAlterTableAlterPrimaryKeySQL($diff, $droppedIndex));
-
-            foreach ($diff->getAddedIndexes() as $addedIndex) {
-                if ($droppedIndex->getUnquotedColumns() !== $addedIndex->getUnquotedColumns()) {
-                    continue;
-                }
-
-                $indexClause = 'INDEX ' . $addedIndex->getName();
-
-                if ($addedIndex->isPrimary()) {
-                    $indexClause = 'PRIMARY KEY';
-                } elseif ($addedIndex->isUnique()) {
-                    $indexClause = 'UNIQUE INDEX ' . $addedIndex->getName();
-                }
-
-                $query  = 'ALTER TABLE ' . $tableNameSQL . ' DROP INDEX ' . $droppedIndex->getName() . ', ';
-                $query .= 'ADD ' . $indexClause;
-                $query .= ' (' . implode(', ', $addedIndex->getQuotedColumns($this)) . ')';
-
-                $sql[] = $query;
-
-                $diff->unsetAddedIndex($addedIndex);
-                $diff->unsetDroppedIndex($droppedIndex);
-
-                break;
-            }
         }
 
         return array_merge(
