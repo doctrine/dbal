@@ -385,6 +385,8 @@ final readonly class PostgreSQLMetadataProvider implements MetadataProvider
                               AND a.attnum = keys.attnum
             WHERE %s
               AND i.indisprimary = false
+              -- exclude indexes on expressions
+              AND i.indexprs IS NULL
             ORDER BY n.nspname,
                      c.relname,
                      ic.relname,

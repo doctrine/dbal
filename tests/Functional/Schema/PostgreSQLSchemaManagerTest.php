@@ -24,6 +24,7 @@ use Doctrine\DBAL\Types\TextType;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\Types\Types;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 use function sprintf;
 use function version_compare;
@@ -466,6 +467,40 @@ class PostgreSQLSchemaManagerTest extends SchemaManagerFunctionalTestCase
         self::assertTrue($onlineTable->hasIndex('simple_partial_index'));
         self::assertTrue($onlineTable->getIndex('simple_partial_index')->hasOption('where'));
         self::assertSame('(id IS NULL)', $onlineTable->getIndex('simple_partial_index')->getOption('where'));
+    }
+
+    #[TestWith(['LOWER(name)'])]
+    #[TestWith(['id, LOWER(name)'])]
+    public function testIntrospectTableWithIndexOnExpression(string $keyParts): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('expression_index')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::INTEGER)
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('name')
+                    ->setTypeName(Types::STRING)
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        $this->connection->executeStatement(
+            sprintf('CREATE INDEX expression_index_expr ON expression_index (%s)', $keyParts),
+        );
+
+        self::assertEmpty($this->schemaManager->introspectTableIndexesByUnquotedName('expression_index'));
+        self::assertEmpty($this->schemaManager->listTableIndexes('expression_index'));
+
+        self::assertTrue(
+            $this->schemaManager->createComparator()
+                ->compareTables($this->schemaManager->introspectTableByUnquotedName('expression_index'), $table)
+                ->isEmpty(),
+        );
     }
 
     public function testJsonbColumn(): void
