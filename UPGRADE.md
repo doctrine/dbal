@@ -351,6 +351,22 @@ instead:
 - `Table::addOption()` - use `TableEditor::setOptions()`.
 - `Table::setComment()` - use `TableEditor::setComment()`.
 
+When migrating from `Table::setPrimaryKey(['id'])`, build the constraint from the column names and assign
+the table returned by the editor:
+
+```php
+use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
+
+$primaryKey = PrimaryKeyConstraint::editor()
+    ->setUnquotedColumnNames('id')
+    ->create();
+
+$table = $table->edit()->addPrimaryKeyConstraint($primaryKey)->create();
+```
+
+This example assumes `$table` already has an `id` column but no primary key. To replace an existing primary key,
+use `TableEditor::setPrimaryKeyConstraint()` instead of `addPrimaryKeyConstraint()`.
+
 ## Deprecated `TableDiff::getRenamedIndexes()`
 
 The `TableDiff::getRenamedIndexes()` method has been deprecated. Use `TableDiff::getIndexRenames()` instead, which
@@ -566,6 +582,22 @@ The following conflicting index configurations have been deprecated:
       the constraint via `Table::addPrimaryKeyConstraint()`.
    - Using `Table::renameIndex()` to rename the primary key constraint. Use `Table::dropPrimaryKey()` and
       `Table::addPrimaryKeyConstraint()` instead.
+
+   For example, to migrate `$table->setPrimaryKey(['id'], 'orders_pk')` on a table with an existing `id` column:
+
+   ```php
+   use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
+
+   $table->addPrimaryKeyConstraint(
+       PrimaryKeyConstraint::editor()
+           ->setUnquotedColumnNames('id')
+           ->setUnquotedName('orders_pk')
+           ->create(),
+   );
+   ```
+
+   Omit `setUnquotedName()` for an unnamed constraint. Pass each column name as a separate argument to
+   `setUnquotedColumnNames()` for a composite key. For DBAL 4.5 and later, see the table editor migration above.
 
 ## Deprecated invalid auto-increment column definitions on SQLite
 
