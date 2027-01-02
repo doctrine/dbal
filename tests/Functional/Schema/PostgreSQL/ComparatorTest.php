@@ -13,9 +13,13 @@ use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Tests\Functional\Schema\ComparatorTestUtils;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 final class ComparatorTest extends FunctionalTestCase
 {
+    use VerifyDeprecations;
+
     private AbstractSchemaManager $schemaManager;
 
     private Comparator $comparator;
@@ -74,6 +78,68 @@ final class ComparatorTest extends FunctionalTestCase
         });
     }
 
+    #[DataProvider('jsonbComparisons')]
+    public function testCompareNativeJsonbColumn(
+        string $actualType,
+        string $desiredType,
+        bool $desiredNotNull,
+        bool $expectEmptyDiff,
+    ): void {
+        $desiredTable = $this->createJsonColumnTable($actualType)->edit()
+            ->modifyColumnByUnquotedName(
+                'data',
+                static function (ColumnEditor $editor) use ($desiredType, $desiredNotNull): void {
+                    $editor->setTypeName($desiredType)->setNotNull($desiredNotNull);
+                },
+            )
+            ->create();
+
+        $this->expectNoDeprecationWithIdentifier('https://github.com/doctrine/dbal/pull/6939');
+
+        self::assertSame($expectEmptyDiff, ComparatorTestUtils::diffFromActualToDesiredTable(
+            $this->schemaManager,
+            $this->comparator,
+            $desiredTable,
+        )->isEmpty());
+
+        self::assertSame($expectEmptyDiff, ComparatorTestUtils::diffFromDesiredToActualTable(
+            $this->schemaManager,
+            $this->comparator,
+            $desiredTable,
+        )->isEmpty());
+    }
+
+    /** @return iterable<string, array{string, string, bool, bool}> */
+    public static function jsonbComparisons(): iterable
+    {
+        yield 'existing JSONB column' => [Types::JSONB, Types::JSONB, true, true];
+        yield 'existing JSONB column declared as JSONB_OBJECT' => [Types::JSONB, Types::JSONB_OBJECT, true, true];
+        yield 'change nullability of a JSONB column' => [Types::JSONB, Types::JSONB, false, false];
+        yield 'change JSON to JSONB' => [Types::JSON, Types::JSONB, true, false];
+    }
+
+    public function testCompareJsonbWithCustomPlatformDeclaration(): void
+    {
+        $table = $this->createJsonColumnTable(Types::JSONB);
+
+        $platform = new class extends PostgreSQLPlatform {
+            /** {@inheritDoc} */
+            public function getJsonbTypeDeclarationSQL(array $column): string
+            {
+                return 'JSON';
+            }
+        };
+        $platform->setTypeProvider($this->connection->getConfiguration()->getTypeProvider());
+
+        $schemaManager = $platform->createSchemaManager($this->connection);
+
+        self::assertFalse(ComparatorTestUtils::diffFromActualToDesiredTable(
+            $schemaManager,
+            $schemaManager->createComparator(),
+            $table,
+        )->isEmpty());
+    }
+
     public function testPlatformOptionsChangedColumnComparison(): void
     {
         $table = Table::editor()
@@ -90,6 +156,8 @@ final class ComparatorTest extends FunctionalTestCase
         $table->getColumn('test')
             ->setPlatformOption('jsonb', true);
 
+        $this->expectDeprecationWithIdentifier('https://github.com/doctrine/dbal/pull/6939');
+
         $compareResult = $this->comparator->compareTables($onlineTable, $table);
         self::assertCount(1, $compareResult->getChangedColumns());
         self::assertCount(1, $compareResult->getModifiedColumns());
@@ -98,6 +166,23 @@ final class ComparatorTest extends FunctionalTestCase
 
         self::assertTrue($changedColumn->hasPlatformOptionsChanged());
         self::assertEquals(1, $changedColumn->countChangedProperties());
+    }
+
+    private function createJsonColumnTable(string $typeName): Table
+    {
+        $table = Table::editor()
+            ->setUnquotedName('comparator_test')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('data')
+                    ->setTypeName($typeName)
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        return $table;
     }
 
     /**
