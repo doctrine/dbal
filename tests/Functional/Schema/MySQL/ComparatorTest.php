@@ -13,6 +13,10 @@ use Doctrine\DBAL\Schema\AbstractSchemaManager;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ColumnEditor;
 use Doctrine\DBAL\Schema\Comparator;
+use Doctrine\DBAL\Schema\ForeignKeyConstraint;
+use Doctrine\DBAL\Schema\Index;
+use Doctrine\DBAL\Schema\Index\IndexType;
+use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Tests\Functional\Schema\ComparatorTestUtils;
 use Doctrine\DBAL\Tests\FunctionalTestCase;
@@ -243,6 +247,300 @@ final class ComparatorTest extends FunctionalTestCase
             'utf8mb4',
             null,
         ];
+    }
+
+    /** @param positive-int $indexColumnLength */
+    #[DataProvider('indexColumnLengthProvider')]
+    public function testIndexColumnLength(
+        string $typeName,
+        ?int $columnLength,
+        bool $fixed,
+        IndexType $indexType,
+        int $indexColumnLength,
+    ): void {
+        $table = Table::editor()
+            ->setUnquotedName('comparator_test')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('indexed_column')
+                    ->setTypeName($typeName)
+                    ->setLength($columnLength)
+                    ->setFixed($fixed)
+                    ->create(),
+            )
+            ->setIndexes(
+                Index::editor()
+                    ->setUnquotedName('idx_indexed_column')
+                    ->setType($indexType)
+                    ->addUnquotedColumnName('indexed_column', $indexColumnLength)
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        self::assertTrue(ComparatorTestUtils::diffFromActualToDesiredTable(
+            $this->schemaManager,
+            $this->comparator,
+            $table,
+        )->isEmpty());
+
+        self::assertTrue(ComparatorTestUtils::diffFromDesiredToActualTable(
+            $this->schemaManager,
+            $this->comparator,
+            $table,
+        )->isEmpty());
+    }
+
+    /** @return iterable<string, array{string, ?int, bool, IndexType, positive-int}> */
+    public static function indexColumnLengthProvider(): iterable
+    {
+        yield 'String, length equal to column length' => [Types::STRING, 20, false, IndexType::REGULAR, 20];
+        yield 'Fixed string, length equal to column length' => [Types::STRING, 20, true, IndexType::REGULAR, 20];
+        yield 'ASCII string, length equal to column length' => [Types::ASCII_STRING, 20, false, IndexType::REGULAR, 20];
+        yield 'Binary, length equal to column length' => [Types::BINARY, 16, false, IndexType::REGULAR, 16];
+        yield 'Fixed binary, length equal to column length' => [Types::BINARY, 16, true, IndexType::REGULAR, 16];
+        yield 'GUID, length equal to column length' => [Types::GUID, null, false, IndexType::REGULAR, 36];
+        yield 'Unique index, length equal to column length' => [Types::STRING, 20, false, IndexType::UNIQUE, 20];
+        yield 'String, length shorter than column length' => [Types::STRING, 20, false, IndexType::REGULAR, 10];
+        yield 'Text, length equal to column length' => [Types::TEXT, 50, false, IndexType::REGULAR, 50];
+        yield 'Blob, length equal to column length' => [Types::BLOB, 100, false, IndexType::REGULAR, 100];
+    }
+
+    public function testCompositeIndexColumnLengths(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('comparator_test')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('short_column')
+                    ->setTypeName(Types::STRING)
+                    ->setLength(20)
+                    ->create(),
+                Column::editor()
+                    ->setUnquotedName('long_column')
+                    ->setTypeName(Types::STRING)
+                    ->setLength(30)
+                    ->create(),
+            )
+            ->setIndexes(
+                Index::editor()
+                    ->setUnquotedName('idx_columns')
+                    ->addUnquotedColumnName('short_column', 20)
+                    ->addUnquotedColumnName('long_column', 10)
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        self::assertTrue(ComparatorTestUtils::diffFromActualToDesiredTable(
+            $this->schemaManager,
+            $this->comparator,
+            $table,
+        )->isEmpty());
+
+        self::assertTrue(ComparatorTestUtils::diffFromDesiredToActualTable(
+            $this->schemaManager,
+            $this->comparator,
+            $table,
+        )->isEmpty());
+    }
+
+    public function testIndexColumnLengthOnForeignKeyColumn(): void
+    {
+        $referencedTable = Table::editor()
+            ->setUnquotedName('comparator_test_referenced')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('id')
+                    ->setTypeName(Types::STRING)
+                    ->setLength(20)
+                    ->create(),
+            )
+            ->setPrimaryKeyConstraint(
+                PrimaryKeyConstraint::editor()
+                    ->setUnquotedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $table = Table::editor()
+            ->setUnquotedName('comparator_test')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('referenced_id')
+                    ->setTypeName(Types::STRING)
+                    ->setLength(20)
+                    ->create(),
+            )
+            ->setIndexes(
+                Index::editor()
+                    ->setUnquotedName('idx_referenced_id')
+                    ->addUnquotedColumnName('referenced_id', 20)
+                    ->create(),
+            )
+            ->setForeignKeyConstraints(
+                ForeignKeyConstraint::editor()
+                    ->setUnquotedReferencingColumnNames('referenced_id')
+                    ->setUnquotedReferencedTableName('comparator_test_referenced')
+                    ->setUnquotedReferencedColumnNames('id')
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropTableIfExists('comparator_test');
+        $this->dropAndCreateTable($referencedTable);
+        $this->dropAndCreateTable($table);
+
+        self::assertTrue(ComparatorTestUtils::diffFromActualToDesiredTable(
+            $this->schemaManager,
+            $this->comparator,
+            $table,
+        )->isEmpty());
+
+        self::assertTrue(ComparatorTestUtils::diffFromDesiredToActualTable(
+            $this->schemaManager,
+            $this->comparator,
+            $table,
+        )->isEmpty());
+    }
+
+    public function testIndexColumnLengthChangedToColumnLength(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('comparator_test')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('indexed_column')
+                    ->setTypeName(Types::STRING)
+                    ->setLength(20)
+                    ->create(),
+            )
+            ->setIndexes(
+                Index::editor()
+                    ->setUnquotedName('idx_indexed_column')
+                    ->addUnquotedColumnName('indexed_column', 10)
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        $table = $table->edit()
+            ->dropIndexByUnquotedName('idx_indexed_column')
+            ->addIndex(
+                Index::editor()
+                    ->setUnquotedName('idx_indexed_column')
+                    ->addUnquotedColumnName('indexed_column', 20)
+                    ->create(),
+            )
+            ->create();
+
+        ComparatorTestUtils::assertDiffNotEmpty($this->connection, $this->comparator, $table);
+    }
+
+    public function testColumnLengthReducedToIndexColumnLength(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('comparator_test')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('indexed_column')
+                    ->setTypeName(Types::STRING)
+                    ->setLength(30)
+                    ->create(),
+            )
+            ->setIndexes(
+                Index::editor()
+                    ->setUnquotedName('idx_indexed_column')
+                    ->addUnquotedColumnName('indexed_column', 20)
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        $table = $table->edit()
+            ->modifyColumnByUnquotedName('indexed_column', static function (ColumnEditor $editor): void {
+                $editor->setLength(20);
+            })
+            ->create();
+
+        ComparatorTestUtils::assertDiffNotEmpty($this->connection, $this->comparator, $table);
+    }
+
+    public function testRenameColumnWithIndexColumnLength(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('comparator_test')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('old_name')
+                    ->setTypeName(Types::STRING)
+                    ->setLength(20)
+                    ->create(),
+            )
+            ->setIndexes(
+                Index::editor()
+                    ->setUnquotedName('idx_indexed_column')
+                    ->addUnquotedColumnName('old_name', 10)
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        $table = $table->edit()
+            ->renameColumnByUnquotedName('old_name', 'new_name')
+            ->create();
+
+        ComparatorTestUtils::assertDiffNotEmpty($this->connection, $this->comparator, $table);
+    }
+
+    public function testRemoveIndexColumnLengthOnColumnWithDefinition(): void
+    {
+        $table = Table::editor()
+            ->setUnquotedName('comparator_test')
+            ->setColumns(
+                Column::editor()
+                    ->setUnquotedName('indexed_column')
+                    ->setTypeName(Types::STRING)
+                    ->setLength(20)
+                    ->setColumnDefinition('VARCHAR(50) NOT NULL')
+                    ->create(),
+            )
+            ->setIndexes(
+                Index::editor()
+                    ->setUnquotedName('idx_indexed_column')
+                    ->addUnquotedColumnName('indexed_column', 20)
+                    ->create(),
+            )
+            ->create();
+
+        $this->dropAndCreateTable($table);
+
+        $table = $table->edit()
+            ->dropIndexByUnquotedName('idx_indexed_column')
+            ->addIndex(
+                Index::editor()
+                    ->setUnquotedName('idx_indexed_column')
+                    ->addUnquotedColumnName('indexed_column')
+                    ->create(),
+            )
+            ->create();
+
+        $this->schemaManager->alterTable(ComparatorTestUtils::diffFromActualToDesiredTable(
+            $this->schemaManager,
+            $this->comparator,
+            $table,
+        ));
+
+        $indexedColumns = $this->schemaManager->introspectTable('comparator_test')
+            ->getIndex('idx_indexed_column')
+            ->getIndexedColumns();
+
+        self::assertNull($indexedColumns[0]->getLength());
     }
 
     public function testMariaDb1043NativeJsonUpgradeDetected(): void

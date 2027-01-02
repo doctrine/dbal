@@ -8,10 +8,14 @@ use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\Comparator as BaseComparator;
 use Doctrine\DBAL\Schema\ComparatorConfig;
+use Doctrine\DBAL\Schema\Index;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Schema\TableDiff;
+use Doctrine\DBAL\Types\Types;
 
 use function array_diff_assoc;
+use function array_shift;
+use function in_array;
 
 /**
  * Compares schemas in the context of MySQL platform.
@@ -20,10 +24,16 @@ use function array_diff_assoc;
  * table. So during comparison, an omitted value and the value that matches the default value of table in the
  * desired schema must be considered equal.
  *
+ * Likewise, MySQL ignores an index column length that equals the length of a CHAR, VARCHAR, BINARY or VARBINARY
+ * column. So during comparison, such a length and an omitted one must be considered equal.
+ *
  * @phpstan-import-type PlatformOptions from Column
  */
 class Comparator extends BaseComparator
 {
+    /** The table whose columns the index column lengths are compared with while two tables are being compared. */
+    private ?Table $newTable = null;
+
     /** @internal The comparator can be only instantiated by a schema manager. */
     public function __construct(
         AbstractMySQLPlatform $platform,
@@ -37,9 +47,23 @@ class Comparator extends BaseComparator
 
     public function compareTables(Table $oldTable, Table $newTable): TableDiff
     {
-        return parent::compareTables(
-            $this->normalizeTable($oldTable),
-            $this->normalizeTable($newTable),
+        $oldTable       = $this->normalizeTable($oldTable);
+        $newTable       = $this->normalizeTable($newTable);
+        $this->newTable = $newTable;
+
+        try {
+            return parent::compareTables($oldTable, $newTable);
+        } finally {
+            $this->newTable = null;
+        }
+    }
+
+    /** Ignores the index column lengths that MySQL ignores, but only while {@see compareTables()} runs. */
+    protected function diffIndex(Index $index1, Index $index2): bool
+    {
+        return parent::diffIndex(
+            $this->normalizeIndexColumnLengths($index1),
+            $this->normalizeIndexColumnLengths($index2),
         );
     }
 
@@ -77,6 +101,67 @@ class Comparator extends BaseComparator
         }
 
         return $table;
+    }
+
+    private function normalizeIndexColumnLengths(Index $index): Index
+    {
+        if ($this->newTable === null || ! $index->hasOption('lengths')) {
+            return $index;
+        }
+
+        $lengths           = $index->getOption('lengths');
+        $normalizedLengths = [];
+        $normalized        = false;
+
+        foreach ($index->getColumns() as $columnName) {
+            $length = array_shift($lengths);
+
+            if ($length !== null && $this->isFullColumnLength($this->newTable, $columnName, (int) $length)) {
+                $length     = null;
+                $normalized = true;
+            }
+
+            $normalizedLengths[] = $length;
+        }
+
+        if (! $normalized) {
+            return $index;
+        }
+
+        $options            = $index->getOptions();
+        $options['lengths'] = $normalizedLengths;
+
+        return new Index(
+            $index->getName(),
+            $index->getColumns(),
+            $index->isUnique(),
+            $index->isPrimary(),
+            $index->getFlags(),
+            $options,
+        );
+    }
+
+    private function isFullColumnLength(Table $table, string $columnName, int $length): bool
+    {
+        if (! $table->hasColumn($columnName)) {
+            return false;
+        }
+
+        $column = $table->getColumn($columnName);
+
+        if ($column->getColumnDefinition() !== null) {
+            return false;
+        }
+
+        if ($column->getTypeName() === Types::GUID) {
+            return $length === 36;
+        }
+
+        if (! in_array($column->getTypeName(), [Types::STRING, Types::ASCII_STRING, Types::BINARY], true)) {
+            return false;
+        }
+
+        return $column->getLength() === $length;
     }
 
     /**
