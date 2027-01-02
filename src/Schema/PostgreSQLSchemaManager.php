@@ -452,6 +452,8 @@ SQL;
                         ON a.attrelid = c.oid
                             AND a.attnum = keys.attnum
              WHERE %s
+               -- exclude indexes on expressions
+               AND i.indexprs IS NULL
              ORDER BY 1, 2, keys.ord;
             SQL,
             implode(' AND ', $this->buildQueryConditions($tableName, $params)),
